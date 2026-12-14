@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plataforma Concurso TI | Trilha Unificada</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- Barra Lateral Esquerda (Fases e Tópicos) -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-title">Trilha Concurso TI</div>
+        <div class="brand-sub">Edital Mestre Unificado</div>
+        <div class="sidebar-filters">
+          <select id="filterNivel" onchange="renderSidebar()">
+            <option value="TODOS">Todos os Níveis</option>
+            <option value="medio">Nível Médio / Base</option>
+            <option value="superior">Nível Superior</option>
+          </select>
+        </div>
+      </div>
+      <nav id="sidebarNav" class="sidebar-nav"></nav>
+    </aside>
+
+    <!-- Área Principal Direita -->
+    <main class="main-content" id="mainContent"></main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
