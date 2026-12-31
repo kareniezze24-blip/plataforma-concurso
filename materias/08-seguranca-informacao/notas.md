@@ -1,2 +1,0 @@
-# Notas - Segurança da informação
-

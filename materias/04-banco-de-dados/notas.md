@@ -1,2 +1,0 @@
-# Notas - Banco de dados
-

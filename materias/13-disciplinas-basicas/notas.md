@@ -1,2 +1,0 @@
-# Notas - Disciplinas básicas
-
