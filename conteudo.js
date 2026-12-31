@@ -143,435 +143,7 @@ Agrupa vários discos para ganhar desempenho e/ou tolerância a falhas.
 
 ## Regra de ouro
 **RAID não substitui backup.** Ele protege contra falha de disco, mas não contra exclusão acidental, ransomware ou incêndio.`}
-,"nucleo0_0":{q:[["Em uma transferência bancária, o servidor cai depois de debitar a conta A e antes de creditar a B. Qual propriedade ACID garante que o débito seja desfeito?",["Isolamento","Atomicidade","Durabilidade"],1,"Atomicidade: a transação é tudo ou nada. Sem o COMMIT, o banco usa o log para desfazer o débito na recuperação."],["T1 lê um saldo de 1000. T2 altera para 500 e confirma. T1 lê de novo e vê 500. Essa anomalia se chama:",["Leitura suja","Leitura não repetível","Leitura fantasma"],1,"Mesma linha lida duas vezes com valores diferentes, porque outra transação confirmou no meio: leitura não repetível."],["Qual par está correto quanto ao nível de isolamento padrão?",["PostgreSQL: Read Committed; MySQL/InnoDB: Repeatable Read","PostgreSQL: Serializable; MySQL/InnoDB: Read Committed","PostgreSQL: Repeatable Read; Oracle: Serializable"],0,"PostgreSQL, SQL Server e Oracle usam Read Committed por padrão. O InnoDB do MySQL usa Repeatable Read."],["No PostgreSQL, ao pedir o nível Read Uncommitted, você obtém na prática:",["Leitura suja permitida","Comportamento de Read Committed","Serializable"],1,"A documentação do PostgreSQL informa que Read Uncommitted se comporta como Read Committed: leitura suja nunca ocorre."],["Duas transações esperam, cada uma, um bloqueio que a outra detém. O que o SGBD faz?",["Espera para sempre","Detecta o deadlock e aborta uma das transações (a vítima)","Desliga o servidor"],1,"O SGBD detecta o ciclo de espera e cancela uma das transações. A aplicação deve tentar de novo."],["Qual o efeito de criar um índice em uma coluna?",["Acelera consultas, mas deixa INSERT, UPDATE e DELETE mais lentos","Acelera tudo, inclusive escritas","Só ocupa espaço, sem efeito na velocidade"],0,"Ao escrever, o banco também precisa atualizar o índice. Por isso não se indexa tudo."],["Qual a diferença entre uma view comum e uma view materializada?",["Nenhuma","A materializada armazena o resultado da consulta; a comum é só uma consulta salva","A comum armazena dados; a materializada não"],1,"A view comum executa a consulta a cada uso. A materializada guarda o resultado e precisa ser atualizada (refresh)."],["A linguagem procedural PL/SQL pertence a qual SGBD?",["Oracle","SQL Server","PostgreSQL"],0,"PL/SQL é do Oracle, T-SQL do SQL Server e PL/pgSQL do PostgreSQL."]],b:`## O que é um SGBD e por que ele existe
-Imagine guardar os dados de um banco em arquivos de texto. Dois atendentes salvando o mesmo arquivo ao mesmo tempo corrompem tudo, ninguém controla quem pode ler o quê e, se a energia cair no meio de uma gravação, o arquivo fica pela metade. O **Sistema Gerenciador de Banco de Dados (SGBD)** é o software que resolve esses problemas. Um **banco de dados** é o conjunto organizado de dados. O **SGBD** é o programa que o gerencia. O conjunto dos dois, mais as aplicações, forma o **sistema de banco de dados**.
-
-O que o SGBD faz:
-- **Armazena e recupera** dados com eficiência (índices e otimizador de consultas).
-- Garante **integridade**: chaves, restrições (NOT NULL, UNIQUE, CHECK, chave estrangeira).
-- Controla **acesso**: usuários, papéis e permissões (GRANT e REVOKE).
-- Controla **concorrência**: muitos usuários ao mesmo tempo sem se atrapalharem.
-- **Recupera** dados após falhas, usando log de transações e backup.
-- Mantém o **dicionário de dados (catálogo)**: o banco que descreve o próprio banco (tabelas, colunas, índices).
-
-## Como o SGBD funciona por dentro (visão geral)
-Quando você envia um comando SQL:
-1. O **analisador** confere a sintaxe e as permissões.
-2. O **otimizador** escolhe o **plano de execução** (por exemplo, usar um índice ou varrer a tabela inteira). O comando EXPLAIN mostra esse plano.
-3. O **executor** roda o plano, lendo páginas de dados do **buffer (cache em memória)** e, se faltar, do disco.
-4. Alterações são primeiro registradas no **log de transações** (write-ahead log, no PostgreSQL; redo log, no Oracle e no MySQL; transaction log, no SQL Server) e só depois gravadas nos arquivos de dados. Esse log é o que permite a recuperação.
-
-## Transação e propriedades ACID
-**Transação** é um conjunto de operações tratado como uma unidade. Exemplo clássico, transferir R$ 100 da conta A para a B:
-    BEGIN
-    UPDATE conta SET saldo = saldo - 100 WHERE id = 'A'
-    UPDATE conta SET saldo = saldo + 100 WHERE id = 'B'
-    COMMIT
-- **Atomicidade**: ou as duas atualizações valem, ou nenhuma. Se o servidor cair depois da primeira, na recuperação o SGBD **desfaz** o débito usando o log.
-- **Consistência**: o banco passa de um estado válido para outro válido. Se existe a regra CHECK (saldo >= 0) e o débito deixaria a conta negativa, a transação é rejeitada.
-- **Isolamento**: se outra transação consultar as contas durante a transferência, não enxerga um estado intermediário (dinheiro sumido).
-- **Durabilidade**: depois do COMMIT, o resultado sobrevive a queda de energia, porque o log foi gravado em disco antes de confirmar.
-
-Comandos: BEGIN (ou START TRANSACTION), **COMMIT** (confirma), **ROLLBACK** (desfaz tudo), **SAVEPOINT** (ponto de retorno parcial).
-
-## Isolamento: as três anomalias
-Com várias transações simultâneas, podem ocorrer:
-
-**Leitura suja (dirty read)**: ler dado que outra transação alterou e ainda não confirmou.
-    T1: UPDATE conta SET saldo = 500 WHERE id = 'A'    (era 1000, sem COMMIT)
-    T2: SELECT saldo FROM conta WHERE id = 'A'          (lê 500)
-    T1: ROLLBACK                                         (saldo volta a 1000)
-T2 usou um valor que **nunca existiu** de fato.
-
-**Leitura não repetível (non-repeatable read)**: ler a mesma linha duas vezes e obter valores diferentes.
-    T1: SELECT saldo ... (lê 1000)
-    T2: UPDATE saldo = 500 e COMMIT
-    T1: SELECT saldo ... (lê 500)
-
-**Leitura fantasma (phantom read)**: repetir uma consulta por condição e obter **linhas a mais ou a menos**.
-    T1: SELECT COUNT(*) FROM funcionario WHERE depto_id = 1    (2)
-    T2: INSERT de novo funcionário no depto 1 e COMMIT
-    T1: SELECT COUNT(*) FROM funcionario WHERE depto_id = 1    (3)
-A diferença: não repetível é sobre **uma linha que mudou**. Fantasma é sobre **um conjunto que ganhou ou perdeu linhas**.
-
-## Níveis de isolamento do padrão SQL
-    Nível            | Leitura suja | Não repetível | Fantasma
-    Read Uncommitted | possível     | possível      | possível
-    Read Committed   | não          | possível      | possível
-    Repeatable Read  | não          | não           | possível
-    Serializable     | não          | não           | não
-Quanto mais forte o nível, mais proteção e **menos desempenho** (mais espera ou mais transações abortadas). **Serializable** faz o resultado equivaler a executar as transações uma de cada vez.
-
-Padrões que as provas cobram:
-- **PostgreSQL**: padrão **Read Committed**. Internamente só implementa três níveis: pedir Read Uncommitted resulta em Read Committed, e o Repeatable Read dele também impede fantasmas (é mais forte que o mínimo do padrão).
-- **MySQL (InnoDB)**: padrão **Repeatable Read**.
-- **SQL Server**: padrão **Read Committed**.
-- **Oracle**: padrão **Read Committed**. Oferece também Serializable e somente leitura, mas não tem Read Uncommitted nem Repeatable Read.
-
-## Como o SGBD implementa isolamento
-- **Bloqueios (locks)**: compartilhado (S) para leitura e exclusivo (X) para escrita. O protocolo **two-phase locking (2PL)** garante serializabilidade: fase de aquisição e fase de liberação, sem voltar a adquirir.
-- **MVCC (controle de concorrência multiversão)**: guarda versões das linhas, e cada transação enxerga um instantâneo (snapshot). **Leitores não bloqueiam escritores e vice-versa.** PostgreSQL, Oracle e MySQL/InnoDB usam MVCC.
-- **Deadlock**: T1 espera um bloqueio de T2, e T2 espera um de T1. O SGBD detecta o ciclo e **aborta uma das transações** (a vítima), que a aplicação deve repetir.
-
-## Os SGBDs que mais caem em edital
-**PostgreSQL**
-- Código aberto, licença permissiva (licença PostgreSQL). Modelo **objeto-relacional**: tipos próprios, herança de tabelas, arrays, JSON e JSONB.
-- MVCC com versões antigas guardadas na própria tabela, limpas pelo **VACUUM**. Log: **WAL**.
-- Linguagem procedural: **PL/pgSQL**. Extensível (por exemplo, PostGIS para dados geográficos). Replicação por streaming.
-
-**MySQL**
-- Código aberto (GPL, com versão comercial), mantido pela Oracle. Arquitetura com **mecanismos de armazenamento plugáveis**: o **InnoDB** é transacional (ACID, chaves estrangeiras, MVCC, padrão atual) e o antigo **MyISAM** não tem transações nem chave estrangeira.
-- Replicação nativa. Procedimentos armazenados no estilo SQL/PSM.
-
-**SQL Server (Microsoft)**
-- Comercial, roda em Windows e Linux. Linguagem **T-SQL**. Ferramenta principal: SSMS.
-- Alta disponibilidade: Always On, espelhamento e log shipping. Tem edição gratuita limitada (Express).
-
-**Oracle Database**
-- Comercial, muito usado em grandes empresas. Linguagem **PL/SQL**. Usa **undo** para versões antigas e **redo log** para recuperação.
-- **RAC** (Real Application Clusters): várias instâncias acessando o mesmo banco para alta disponibilidade. Tem edição gratuita (XE).
-
-## Objetos de um banco de dados
-- **Tabela**: onde ficam os dados. **Restrições**: PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK, DEFAULT.
-- **Índice**: estrutura auxiliar que acelera buscas. O tipo mais comum é a **árvore B (B-tree)**. Existem também índices hash e bitmap (Oracle). **Custo**: ocupa espaço e deixa escritas mais lentas. A chave primária já cria um índice automaticamente.
-- **View**: consulta salva com nome, funciona como tabela virtual. Serve para simplificar consultas e restringir acesso. A **view materializada** guarda o resultado e precisa ser atualizada (refresh).
-- **Stored procedure**: código guardado no servidor, executado por CALL ou EXEC. **Function**: devolve um valor e pode ser usada dentro de um SELECT.
-- **Trigger**: dispara automaticamente em INSERT, UPDATE ou DELETE, **antes (BEFORE)** ou **depois (AFTER)**, por linha ou por comando. Uso típico: auditoria.
-- **Sequence / auto incremento**: geração de números únicos para chaves.
-
-## Backup e recuperação
-- **Completo (full)**: copia tudo. **Incremental**: só o que mudou desde o último backup de qualquer tipo. **Diferencial**: o que mudou desde o último completo.
-- **Lógico** (um script SQL, como pg_dump e mysqldump) x **físico** (cópia dos arquivos de dados).
-- **Recuperação até um ponto no tempo (PITR)**: restaura o backup completo e reaplica o log até o momento desejado, por exemplo, um minuto antes de um DELETE errado.
-- **Replicação** (cópia contínua para outro servidor) melhora disponibilidade, mas **não substitui backup**, pois um erro também é replicado.
-
-## Como estudar
-Saiba explicar ACID com o exemplo da transferência, desenhar a tabela de níveis de isolamento de memória e dar o padrão de cada SGBD. As bancas gostam de perguntas do tipo "qual anomalia ocorre neste cenário" e "qual SGBD usa PL/SQL".`},
-"nucleo0_1":{q:[["Na tabela de exemplo, quanto valem COUNT(*) e COUNT(depto_id) sobre funcionario?",["6 e 6","6 e 5","5 e 5"],1,"São 6 funcionários, mas Fábio tem depto_id NULL, e COUNT(coluna) ignora NULL. Logo, 6 e 5."],["Quantas linhas devolve o INNER JOIN entre funcionario e departamento?",["5","6","7"],0,"Só Ana, Bruno, Carla, Diego e Elisa têm departamento correspondente. Fábio (NULL) e Jurídico (sem funcionários) ficam de fora."],["Quantas linhas devolve o FULL JOIN entre as duas tabelas?",["6","7","5"],1,"5 correspondências, mais Fábio sem departamento e mais Jurídico sem funcionário: 7."],["A consulta SELECT nome FROM departamento WHERE id NOT IN (SELECT depto_id FROM funcionario) devolve:",["Jurídico","Nenhuma linha","Todos os departamentos"],1,"A subconsulta contém NULL (Fábio). Com NOT IN, a comparação com NULL vira desconhecida e nenhuma linha passa. Use NOT EXISTS ou filtre IS NOT NULL."],["Qual o DENSE_RANK de Bruno (salário 6000) ordenando por salário decrescente?",["2","3","4"],1,"Salários: 8000 (1), 7000 (2), 6000 e 6000 (3), 5000 (4), 4000 (5). Bruno fica em 3."],["Qual o RANK de Carla (salário 5000) na mesma ordenação?",["4","5","6"],1,"O RANK pula posições após empate: 1, 2, 3, 3, 5, 6. Carla fica em 5."],["Qual comando é inválido?",["SELECT depto_id, COUNT(*) FROM funcionario GROUP BY depto_id HAVING COUNT(*) > 1","SELECT depto_id FROM funcionario WHERE COUNT(*) > 1","SELECT AVG(salario) FROM funcionario"],1,"Funções de agregação não podem ficar no WHERE, pois ele filtra linhas antes de agrupar. Para filtrar grupos, use HAVING."],["SELECT salario * 12 AS anual FROM funcionario WHERE anual > 80000 gera:",["Erro, pois o alias não existe ainda no WHERE","Os funcionários com anual maior que 80000","Todas as linhas"],0,"O WHERE executa antes do SELECT, então o alias ainda não existe. Repita a expressão: WHERE salario * 12 > 80000."]],b:`## Antes de começar
-SQL (Structured Query Language) é a linguagem padrão para conversar com bancos relacionais. É **declarativa**: você diz **o que** quer, e o banco decide **como** buscar. Esta aula usa duas tabelas pequenas para você acompanhar cada resultado à mão.
-
-Tabela departamento (id, nome):
-    1 | TI
-    2 | RH
-    3 | Vendas
-    4 | Jurídico
-
-Tabela funcionario (id, nome, salario, depto_id):
-    1 | Ana    | 8000 | 1
-    2 | Bruno  | 6000 | 1
-    3 | Carla  | 5000 | 2
-    4 | Diego  | 7000 | 3
-    5 | Elisa  | 6000 | 3
-    6 | Fábio  | 4000 | NULL
-
-Repare em dois detalhes de propósito: Fábio **não tem departamento** (NULL) e o Jurídico **não tem funcionários**. Eles vão aparecer nas pegadinhas.
-
-## 1. SELECT, WHERE e ORDER BY
-O SELECT escolhe **colunas**, o WHERE escolhe **linhas**, o ORDER BY ordena.
-    SELECT nome, salario FROM funcionario WHERE salario BETWEEN 5000 AND 7000 ORDER BY salario DESC, nome
-Resultado, passo a passo: BETWEEN é inclusivo, então entram 5000, 6000 e 7000. Ana (8000) e Fábio (4000) saem.
-    Diego | 7000
-    Bruno | 6000
-    Elisa | 6000
-    Carla | 5000
-Os dois com 6000 foram desempatados pelo nome, na ordem alfabética.
-
-Operadores úteis no WHERE:
-- Comparação: igual (=), diferente (!= ou o símbolo menor-maior), maior, menor, maior ou igual, menor ou igual.
-- **IN** (lista de valores), **BETWEEN** (intervalo), **LIKE** (padrão de texto: % é qualquer sequência e _ é um caractere). Exemplo: nome LIKE 'A%' acha nomes que começam com A.
-- **IS NULL** e **IS NOT NULL**. Nunca escreva = NULL, pois a comparação com NULL nunca é verdadeira.
-- **DISTINCT** remove linhas repetidas do resultado. **LIMIT n** (PostgreSQL e MySQL), **TOP n** (SQL Server) ou **FETCH FIRST n ROWS ONLY** (Oracle e padrão SQL) limitam a quantidade.
-
-## 2. Funções de agregação, GROUP BY e HAVING
-**COUNT, SUM, AVG, MIN e MAX** resumem várias linhas em uma. Sem GROUP BY, o resultado é uma linha só:
-    SELECT COUNT(*), COUNT(depto_id), AVG(salario) FROM funcionario
-    6 | 5 | 6000
-COUNT(*) conta linhas (6). COUNT(depto_id) **ignora NULL** (5). A média é 36000 dividido por 6, igual a 6000.
-
-Com **GROUP BY**, o banco forma grupos e calcula por grupo:
-    SELECT depto_id, COUNT(*) AS qtd, AVG(salario) AS media FROM funcionario GROUP BY depto_id
-    1    | 2 | 7000
-    2    | 1 | 5000
-    3    | 2 | 6500
-    NULL | 1 | 4000
-Note que o NULL forma o **seu próprio grupo**. Regra de ouro: toda coluna do SELECT que não está dentro de uma função de agregação precisa estar no GROUP BY.
-
-**WHERE** filtra linhas **antes** de agrupar. **HAVING** filtra grupos **depois**:
-    SELECT depto_id, COUNT(*) FROM funcionario GROUP BY depto_id HAVING COUNT(*) >= 2
-Só os departamentos 1 e 3 passam. Escrever WHERE COUNT(*) >= 2 dá erro.
-
-## 3. JOIN: juntando tabelas
-O JOIN combina linhas de duas tabelas por uma condição, normalmente chave estrangeira igual a chave primária.
-
-**INNER JOIN**: só quem tem correspondência dos dois lados.
-    SELECT f.nome, d.nome FROM funcionario f INNER JOIN departamento d ON f.depto_id = d.id
-Devolve **5 linhas**: Ana-TI, Bruno-TI, Carla-RH, Diego-Vendas, Elisa-Vendas. Fábio some (sem departamento) e o Jurídico some (sem funcionário).
-
-**LEFT JOIN**: tudo da tabela da esquerda, mais as correspondências. Sem correspondência, as colunas da direita vêm NULL.
-    SELECT f.nome, d.nome FROM funcionario f LEFT JOIN departamento d ON f.depto_id = d.id
-Devolve **6 linhas**: as 5 anteriores mais Fábio com departamento NULL.
-
-**RIGHT JOIN** faz o inverso. Com funcionario RIGHT JOIN departamento saem **6 linhas**: as 5 mais o Jurídico com funcionário NULL.
-
-**FULL JOIN** traz tudo dos dois lados: 5 + Fábio + Jurídico = **7 linhas**.
-
-**CROSS JOIN** é o produto cartesiano: cada linha com todas da outra. Aqui seriam 6 vezes 4, igual a 24 linhas.
-
-**Anti-join** (quem não tem correspondência): LEFT JOIN e filtro IS NULL na chave da direita.
-    SELECT d.nome FROM departamento d LEFT JOIN funcionario f ON f.depto_id = d.id WHERE f.id IS NULL
-    Jurídico
-
-**Autojoin**: a tabela se junta a ela mesma, usando apelidos diferentes (por exemplo, funcionário e seu gerente).
-
-## 4. Subconsultas
-Um SELECT dentro de outro.
-
-**Escalar** (devolve um valor), no WHERE:
-    SELECT nome FROM funcionario WHERE salario > (SELECT AVG(salario) FROM funcionario)
-A média é 6000, então saem Ana (8000) e Diego (7000).
-
-**IN e EXISTS**: IN compara com uma lista, EXISTS pergunta se a subconsulta devolve alguma linha.
-
-**Correlacionada**: usa coluna da consulta externa e é reavaliada para cada linha. Quem ganha mais que a média do próprio departamento:
-    SELECT f.nome FROM funcionario f WHERE f.salario > (SELECT AVG(salario) FROM funcionario WHERE depto_id = f.depto_id)
-Média do depto 1 é 7000, e só Ana passa. No depto 2 a média é 5000, e Carla empata, então não passa. No depto 3 a média é 6500, e só Diego passa. Fábio fica de fora (comparação com NULL). Resultado: Ana e Diego.
-
-**A pegadinha clássica do NOT IN.** Querendo os departamentos sem funcionários:
-    SELECT nome FROM departamento WHERE id NOT IN (SELECT depto_id FROM funcionario)
-A lista contém um NULL (Fábio). Comparar com NULL dá "desconhecido", e **nenhuma linha** é devolvida, nem o Jurídico. Soluções: NOT EXISTS, o anti-join acima, ou acrescentar WHERE depto_id IS NOT NULL na subconsulta.
-
-## 5. Operações de conjunto
-- **UNION**: junta resultados e **remove duplicados**. **UNION ALL** junta e **mantém** duplicados (mais rápido).
-- **INTERSECT**: só o que está nos dois. **EXCEPT** (no Oracle, **MINUS**): o que está no primeiro e não no segundo.
-- As consultas precisam ter o mesmo número de colunas e tipos compatíveis.
-
-## 6. CASE e tratamento de NULL
-    SELECT nome, CASE WHEN salario >= 7000 THEN 'alto' WHEN salario >= 5000 THEN 'medio' ELSE 'baixo' END AS faixa FROM funcionario
-O CASE avalia na ordem e usa o primeiro WHEN verdadeiro. Para Ana, Diego: alto. Bruno, Carla, Elisa: médio. Fábio: baixo.
-**COALESCE(a, b)** devolve o primeiro valor não nulo. COALESCE(depto_id, 0) troca NULL por 0.
-
-## 7. Funções de janela
-Calculam sobre um conjunto de linhas **sem juntá-las**: cada linha continua no resultado. Forma geral: função() OVER (PARTITION BY ... ORDER BY ...). PARTITION BY divide em grupos, e ORDER BY define a ordem dentro do grupo.
-
-Ranking por salário decrescente:
-    SELECT nome, salario, ROW_NUMBER() OVER (ORDER BY salario DESC) AS rn, RANK() OVER (ORDER BY salario DESC) AS rk, DENSE_RANK() OVER (ORDER BY salario DESC) AS dr FROM funcionario
-    Ana   | 8000 | 1 | 1 | 1
-    Diego | 7000 | 2 | 2 | 2
-    Bruno | 6000 | 3 | 3 | 3
-    Elisa | 6000 | 4 | 3 | 3
-    Carla | 5000 | 5 | 5 | 4
-    Fábio | 4000 | 6 | 6 | 5
-- **ROW_NUMBER**: numeração única, sem empates (o desempate entre Bruno e Elisa é arbitrário se não houver outro critério).
-- **RANK**: empates dividem a posição e **há salto** depois (3, 3, 5).
-- **DENSE_RANK**: empates dividem a posição e **não há salto** (3, 3, 4).
-
-Soma por departamento em cada linha, sem agrupar:
-    SELECT nome, depto_id, SUM(salario) OVER (PARTITION BY depto_id) AS total_depto FROM funcionario
-Ana e Bruno mostram 14000, Carla 5000, Diego e Elisa 13000, Fábio 4000.
-
-**Total acumulado** (soma corrente) ordenando por id:
-    SELECT id, salario, SUM(salario) OVER (ORDER BY id) AS acumulado FROM funcionario
-    8000, 14000, 19000, 26000, 32000, 36000
-
-**LAG e LEAD** pegam o valor da linha anterior e da seguinte. **NTILE(n)** divide em n faixas.
-
-Padrão muito cobrado, **o maior salário de cada departamento**:
-    SELECT * FROM (SELECT nome, depto_id, salario, ROW_NUMBER() OVER (PARTITION BY depto_id ORDER BY salario DESC) AS rn FROM funcionario) t WHERE rn = 1
-Não dá para usar a função de janela direto no WHERE, por isso ela vai numa subconsulta.
-
-## 8. Ordem lógica de execução
-O banco executa nesta ordem, que é diferente da escrita: **FROM e JOIN, WHERE, GROUP BY, HAVING, SELECT (incluindo funções de janela), DISTINCT, ORDER BY, LIMIT**. Consequências:
-- O WHERE não enxerga apelidos criados no SELECT.
-- O ORDER BY enxerga os apelidos.
-- Funções de janela só podem aparecer no SELECT e no ORDER BY.
-
-## 9. Comandos de manipulação, em resumo
-    INSERT INTO departamento (id, nome) VALUES (5, 'Compras')
-    UPDATE funcionario SET salario = salario * 1.1 WHERE depto_id = 1
-    DELETE FROM funcionario WHERE id = 6
-**UPDATE e DELETE sem WHERE afetam a tabela inteira.** Em transações, COMMIT confirma e ROLLBACK desfaz. TRUNCATE esvazia a tabela (DDL, mais rápido, geralmente sem rollback). DROP apaga a estrutura.
-
-## Como estudar isto
-Refaça à mão cada resultado acima antes de olhar a resposta. Prova de concurso costuma dar uma tabela pequena como esta e pedir **quantas linhas** ou **qual resultado** uma consulta devolve. Os exercícios abaixo seguem esse formato.`},
-"nucleo0_2":{q:[["Matricula(aluno, disciplina, nome_disciplina, nota), com chave primária (aluno, disciplina). Qual forma normal é violada?",["1FN","2FN","3FN"],1,"nome_disciplina depende só de disciplina, que é parte da chave composta. É dependência parcial, e isso viola a 2FN."],["Funcionario(id, nome, id_cargo, nome_cargo), com chave primária id. Qual forma normal é violada?",["2FN","3FN","Nenhuma"],1,"id determina id_cargo, e id_cargo determina nome_cargo. É dependência transitiva entre atributos não chave: viola a 3FN. Não é 2FN porque a chave é simples."],["Qual dessas colunas viola a 1FN?",["telefones com valor 2199999, 2188888 numa mesma célula","nome com valor Ana Souza","data de nascimento"],0,"A 1FN exige valores atômicos. Vários telefones numa célula é atributo multivalorado: deve virar uma tabela própria."],["Aula(aluno, disciplina, professor), onde cada professor leciona uma única disciplina (professor determina disciplina). A tabela está:",["Em 3FN e BCNF","Em 3FN, mas não em BCNF","Na 1FN apenas"],1,"professor é determinante, mas não é chave candidata. Como disciplina é atributo primo, a 3FN passa, mas a BCNF exige que todo determinante seja chave candidata."],["Um relacionamento N:N entre Aluno e Curso vira, no modelo relacional:",["Uma FK na tabela Aluno","Uma tabela associativa com as chaves dos dois lados","Uma coluna multivalorada"],1,"Cria-se a tabela Matricula(id_aluno, id_curso) com duas chaves estrangeiras, que juntas formam a chave primária."],["Em Pedido(id_pedido, id_cliente) com FK para Cliente e ON DELETE CASCADE, excluir um cliente:",["Falha sempre","Exclui também os pedidos dele","Deixa id_cliente NULL nos pedidos"],1,"CASCADE propaga a exclusão. RESTRICT bloquearia e SET NULL poria NULL."],["Em uma tabela onde id é único, {id, nome} é:",["Chave candidata","Superchave, mas não chave candidata","Chave estrangeira"],1,"Superchave é qualquer conjunto que identifica a linha. Candidata é a superchave mínima, e aqui só id já basta."]],b:`## O problema que a modelagem resolve
-Imagine controlar pedidos numa única planilha, repetindo em cada linha o nome do cliente, o nome do produto e o preço. Isso causa três tipos de problema, as **anomalias**:
-- **Inserção**: para cadastrar um produto novo, é preciso inventar um pedido (ou deixar campos vazios).
-- **Atualização**: se o preço de um produto mudar, é preciso alterar todas as linhas onde ele aparece. Esquecer uma deixa o banco **inconsistente**.
-- **Exclusão**: ao apagar o último pedido de um cliente, os dados do cliente somem junto.
-
-A causa é a **redundância**. A modelagem e a normalização existem para eliminá-la.
-
-## As três etapas da modelagem
-- **Modelo conceitual (DER)**: independente de tecnologia. Descreve entidades, atributos e relacionamentos do negócio.
-- **Modelo lógico (relacional)**: tabelas, colunas, chaves. Aqui acontece a normalização.
-- **Modelo físico**: tipos de dados, índices e detalhes do SGBD escolhido.
-
-## Modelo entidade-relacionamento (DER)
-- **Entidade**: algo sobre o qual guardamos dados (Cliente, Pedido). **Entidade fraca**: só existe ligada a outra (por exemplo, Dependente de Funcionário) e herda parte da identificação dela.
-- **Atributo**: característica da entidade. Pode ser **simples**, **composto** (endereço = rua + número), **multivalorado** (vários telefones), **derivado** (idade, calculada a partir da data de nascimento) ou **identificador**.
-- **Relacionamento**: associação entre entidades (Cliente FAZ Pedido). **Grau**: quantas entidades participam (binário é o mais comum).
-- **Cardinalidade**: 1:1, 1:N e N:N. **Participação**: total (obrigatória) ou parcial (opcional).
-- **Generalização e especialização**: entidade geral e especializações (Pessoa, com Aluno e Professor).
-
-## Chaves e integridade
-- **Superchave**: qualquer conjunto de atributos que identifica a linha de forma única.
-- **Chave candidata**: superchave **mínima** (sem atributos sobrando).
-- **Chave primária (PK)**: a candidata escolhida. Única e **nunca nula**.
-- **Chave alternativa**: candidata que não foi escolhida como primária.
-- **Chave estrangeira (FK)**: coluna que referencia a PK de outra tabela.
-- **Integridade de entidade**: a PK não pode ser nula. **Integridade referencial**: toda FK deve ser NULL ou apontar para um valor que existe na tabela referenciada.
-- **Ações referenciais** quando a linha referenciada é excluída ou alterada: **RESTRICT/NO ACTION** (impede), **CASCADE** (propaga), **SET NULL** (coloca NULL) e **SET DEFAULT**.
-
-## Do DER para tabelas (mapeamento)
-- Entidade vira tabela, e atributo simples vira coluna.
-- **1:N**: a FK vai para o lado N. Exemplo: Pedido(id_pedido, data, id_cliente), com FK para Cliente.
-- **N:N**: cria-se uma **tabela associativa**. Exemplo: Matricula(id_aluno, id_curso, data), com PK composta pelas duas FKs.
-- **1:1**: a FK pode ir em qualquer lado (de preferência no lado de participação total), com restrição UNIQUE.
-- **Atributo multivalorado**: vira tabela própria. Exemplo: Telefone(id_cliente, numero).
-- **Atributo composto**: vira colunas separadas. **Atributo derivado**: em geral não se armazena.
-
-## Dependência funcional
-Dizemos que **X determina Y** (X → Y) quando cada valor de X corresponde a **um único** valor de Y. Exemplos: cpf → nome; cod_produto → nome_produto; (num_pedido, cod_produto) → quantidade.
-- **Dependência total**: o atributo depende da chave inteira.
-- **Dependência parcial**: com **chave composta**, o atributo depende só de **parte** da chave.
-- **Dependência transitiva**: A → B e B → C, com B **não chave**. Então A determina C por intermédio de B.
-- **Atributo primo**: faz parte de alguma chave candidata. **Não primo**: não faz parte de nenhuma.
-
-## Normalização passo a passo (exemplo completo)
-Partimos de dados de pedidos, na forma como chegariam de uma planilha. Suponha: num_pedido determina data e cliente; cod_cliente determina nome e cidade do cliente; cod_produto determina nome e preço; e a quantidade depende do pedido e do produto juntos.
-
-Dados originais (cada pedido tem uma lista de itens dentro da mesma linha):
-    Pedido 1 | 10/03 | C1 | Ana   | Niterói  | itens: (P1, Caneta, 2,00, qtd 10) e (P2, Caderno, 15,00, qtd 2)
-    Pedido 2 | 11/03 | C2 | Bruno | Campinas | itens: (P1, Caneta, 2,00, qtd 5)
-
-**1FN: valores atômicos, sem grupos repetidos.** Uma linha por item, com chave primária composta (num_pedido, cod_produto):
-    num_pedido | data  | cod_cliente | nome_cliente | cidade   | cod_produto | nome_produto | preco | qtd
-    1          | 10/03 | C1          | Ana          | Niterói  | P1          | Caneta       | 2,00  | 10
-    1          | 10/03 | C1          | Ana          | Niterói  | P2          | Caderno      | 15,00 | 2
-    2          | 11/03 | C2          | Bruno        | Campinas | P1          | Caneta       | 2,00  | 5
-Repare na redundância: o nome Ana e a cidade Niterói se repetem, e a Caneta com seu preço também.
-
-**2FN: está na 1FN e não tem dependência parcial.** Com a chave (num_pedido, cod_produto), as dependências parciais são: num_pedido → data, cod_cliente, nome_cliente, cidade (depende só do pedido) e cod_produto → nome_produto, preco (depende só do produto). Só a qtd depende da chave inteira. Decomposição:
-    Pedido(num_pedido, data, cod_cliente, nome_cliente, cidade)
-    Produto(cod_produto, nome_produto, preco)
-    ItemPedido(num_pedido, cod_produto, qtd)
-A chave de ItemPedido continua composta, e as duas partes são FKs.
-
-**3FN: está na 2FN e não tem dependência transitiva.** Em Pedido, num_pedido → cod_cliente e cod_cliente → nome_cliente, cidade. Atributos não chave dependem de outro não chave. Decomposição:
-    Cliente(cod_cliente, nome_cliente, cidade)
-    Pedido(num_pedido, data, cod_cliente)
-    Produto(cod_produto, nome_produto, preco)
-    ItemPedido(num_pedido, cod_produto, qtd)
-Pronto: o nome do cliente existe em **um só lugar**. Mudar a cidade da Ana é um único UPDATE, e as anomalias desapareceram. Na prática, em ItemPedido costuma-se guardar também o preço praticado na venda, porque o preço do produto muda com o tempo e o histórico não pode mudar. Isso é uma decisão de projeto, não uma violação.
-
-**Regra de memória para provas:** na 3FN, todo atributo não chave depende "da chave, de toda a chave e somente da chave".
-
-## BCNF (Boyce-Codd)
-**Definição:** uma relação está em BCNF se, para toda dependência funcional X → Y não trivial, **X é uma superchave** (todo determinante é chave candidata). A BCNF corrige um caso em que a 3FN deixa passar.
-
-Exemplo clássico: Aula(aluno, disciplina, professor), onde **cada professor leciona só uma disciplina** (professor → disciplina), e um aluno cursa cada disciplina com um professor. As chaves candidatas são (aluno, disciplina) e (aluno, professor).
-- Está em **3FN**: disciplina é atributo primo, e a 3FN abre exceção para dependências que levam a atributos primos.
-- **Não está em BCNF**: professor é determinante, mas professor sozinho não é chave candidata.
-Decomposição: Professor(professor, disciplina) e Matricula(aluno, professor).
-
-## Outras formas normais
-- **4FN**: elimina dependências multivaloradas (dois fatos independentes e multivalorados na mesma tabela, como habilidades e idiomas de uma pessoa).
-- **5FN**: elimina dependências de junção.
-- Nas provas e na prática, o foco é 1FN, 2FN, 3FN e BCNF.
-
-## Desnormalização
-Normalizar reduz redundância, mas exige mais JOINs. Em consultas muito frequentes ou em **data warehouses**, aceita-se redundância de forma planejada para ganhar desempenho de leitura.
-
-## Como as provas cobram
-- Dada uma tabela com a chave e as dependências, dizer **qual forma normal é violada**: chave composta com atributo ligado a só uma parte indica 2FN, e atributo não chave determinando outro não chave indica 3FN.
-- Identificar chaves candidatas, superchaves e atributos primos.
-- Decompor a tabela e dizer quais tabelas e FKs resultam.
-- Mapear DER para tabelas, sobretudo N:N com tabela associativa.`},
-"nucleo0_3":{q:[["Qual nome de arquivo é uma migração versionada válida do Flyway?",["V2__adicionar_coluna_email.sql","V2_adicionar_coluna_email.sql","2__adicionar_coluna_email.sql"],0,"O padrão exige o prefixo V, a versão, DOIS sublinhados, a descrição e a extensão .sql."],["Existem as migrações V1, V2, V10 e V3. Em que ordem o Flyway as aplica?",["V1, V10, V2, V3","V1, V2, V3, V10","V10, V3, V2, V1"],1,"A ordem é pelo número da versão (comparação numérica), e não alfabética."],["Quando uma migração repetível (R__) é executada?",["Uma única vez","Sempre que o checksum do arquivo muda, depois das versionadas pendentes","A cada nova versão, antes das versionadas"],1,"Repetíveis não têm versão. São reaplicadas quando o conteúdo muda e rodam depois das versionadas."],["Você editou o arquivo V2, que já tinha sido aplicado. O que acontece no próximo migrate?",["O Flyway reaplica o V2 automaticamente","A validação falha por diferença de checksum","Nada, o arquivo é ignorado"],1,"O checksum gravado no histórico não bate com o do arquivo. Para mudar algo, crie uma nova migração."],["Qual comando coloca sob controle do Flyway um banco que já existia e já tem dados?",["clean","baseline","repair"],1,"O baseline registra um ponto de partida, e as migrações com versão até esse ponto são ignoradas."],["Qual o nome da tabela que o Flyway cria para registrar as migrações?",["schema_log","flyway_schema_history","migrations_table"],1,"Por padrão, flyway_schema_history. Nas versões antigas chamava-se schema_version."],["O que o comando clean faz?",["Remove migrações com erro","Apaga todos os objetos dos schemas configurados","Recalcula os checksums"],1,"O clean elimina tabelas, views e demais objetos. Nunca deve ser usado em produção."]],b:`## O problema que o Flyway resolve
-Pense num sistema com três ambientes: desenvolvimento, homologação e produção. Um desenvolvedor cria uma coluna nova no banco dele, o código passa a depender dela, e alguém precisa lembrar de rodar o mesmo ALTER TABLE nos outros dois ambientes, na ordem certa. Quando alguém esquece, o sistema quebra só em produção. Além disso, ninguém sabe dizer em qual versão do banco cada ambiente está.
-
-A solução é tratar o esquema do banco como **código**: cada mudança vira um arquivo de script, versionado junto com a aplicação (no Git), e uma ferramenta aplica esses scripts **em ordem, uma única vez**, em qualquer ambiente, guardando um registro do que já foi aplicado. O **Flyway** é uma dessas ferramentas. Isso se chama **migração de banco de dados** (database migration), e o conjunto da prática é o **versionamento de banco de dados**.
-
-## Conceitos fundamentais
-**Migração (migration)** é toda mudança no banco, seja de estrutura (criar, alterar ou remover tabelas, índices e chaves) ou de dados (carga inicial, correções). Podem ser escritas em **SQL** ou em **Java**, e podem ter vários comandos.
-
-Existem três tipos:
-- **Versionadas (V)**: têm **versão** (única), **descrição** e **checksum**. São as mais comuns. São aplicadas **em ordem e exatamente uma vez**. Usos típicos: criar, alterar e remover tabelas, índices e chaves estrangeiras, e carregar dados de referência.
-- **Repetíveis (R)**: têm descrição e checksum, mas **não têm versão**. Em vez de rodar uma vez, são **reaplicadas toda vez que o checksum muda**. Dentro de uma execução, **sempre rodam por último**, depois de todas as versionadas pendentes, em ordem alfabética da descrição. Usos típicos: recriar views, procedures, functions e triggers.
-- **Undo (U)**: desfazem uma migração versionada. Estão disponíveis apenas nas edições pagas (Teams).
-
-## Como nomear os arquivos
-O Flyway só reconhece arquivos que seguem o padrão:
-    V1__criar_tabela_cliente.sql
-    V1_1__adicionar_email_ao_cliente.sql
-    V2__popular_tabela_de_estados.sql
-    R__views_de_relatorios.sql
-Partes do nome:
-- **Prefixo**: V (versionada), U (undo) ou R (repetível).
-- **Versão**: números separados por **sublinhado simples**, que viram pontos (V1_1 é a versão 1.1). Repetíveis não têm versão.
-- **Separador**: **dois sublinhados** (__).
-- **Descrição**: os sublinhados viram espaços. É só informativa.
-- **Sufixo**: .sql por padrão.
-Prefixos, separador e sufixo são configuráveis. A ordem de aplicação é **numérica pela versão**: V1, V2, V3, V10 (e não V1, V10, V2, V3).
-
-## A tabela de histórico
-Na primeira execução, o Flyway cria no banco a tabela **flyway_schema_history** (nas versões antigas chamava-se schema_version). Ela guarda, para cada migração aplicada: a **ordem de instalação**, a **versão**, a **descrição**, o tipo (SQL, Java, BASELINE...), o **script**, o **checksum**, **quem aplicou**, **quando**, o **tempo de execução** e se teve **sucesso**. É por ela que o Flyway sabe em que versão o banco está.
-
-O **checksum** é um número calculado a partir do conteúdo do arquivo (CRC32 nas migrações SQL). Serve para **detectar alterações acidentais** em migrações já aplicadas.
-
-## O que acontece quando você roda o migrate
-1. O Flyway procura os scripts nas **locations** configuradas (por exemplo, db/migration).
-2. Lê a tabela de histórico (criando-a se o banco for novo).
-3. **Valida** as migrações já aplicadas, comparando checksum, versão e descrição com os arquivos. Isso acontece por padrão (validateOnMigrate).
-4. Aplica as **pendentes**, em ordem de versão, cada uma dentro de uma transação. Em bancos com DDL transacional (como o PostgreSQL), uma falha desfaz a migração inteira. Em bancos em que comandos DDL fazem commit implícito (como MySQL e Oracle), uma falha no meio pode deixar o banco parcialmente alterado.
-5. Registra cada uma na tabela de histórico.
-6. Por fim, aplica as **repetíveis** cujo checksum mudou.
-
-## Exemplo passo a passo
-Pasta db/migration com três arquivos: V1__criar_cliente.sql, V2__criar_pedido.sql, V3__adicionar_email.sql.
-- **Execução 1** num banco vazio: aplica V1, V2 e V3 nessa ordem. O histórico terá 3 linhas.
-- Você cria **V4__criar_indice_email.sql**. **Execução 2**: o Flyway vê que V1 a V3 já constam no histórico, valida os checksums e aplica **só o V4**.
-- Alguém edita o V2, que já foi aplicado, para acrescentar uma coluna. **Execução 3**: o checksum do V2 é diferente do registrado, e a validação **falha**. O migrate não prossegue.
-- **Como corrigir**: reverter o arquivo ao conteúdo original e criar uma **nova migração** (V5) com a mudança desejada. Se a edição foi proposital e inofensiva (por exemplo, só um comentário), o comando **repair** realinha o checksum no histórico.
-**Regra de ouro: migração já aplicada é imutável.** Mudou de ideia? Crie uma nova.
-
-## Comandos principais
-- **migrate**: leva o banco até a última versão, aplicando as pendentes.
-- **info**: mostra o estado de cada migração. Estados comuns: **Pending** (ainda não aplicada), **Success**, **Failed**, **Missing** (aplicada, mas o arquivo sumiu), **Out of order** (aplicada fora de ordem), **Ignored**, **Future** (no histórico com versão maior que qualquer arquivo local) e, nas repetíveis, **Outdated** (aplicada, mas o arquivo mudou) e **Superseded**.
-- **validate**: confere se o histórico bate com os arquivos (checksums, versões, descrições e arquivos faltantes).
-- **baseline**: para um banco **que já existia** com dados e estrutura. Registra uma versão de partida (padrão: 1) no histórico, e as migrações com versão menor ou igual a ela são ignoradas. A partir daí, só as novas são aplicadas.
-- **repair**: remove do histórico as entradas de migrações que falharam e realinha checksums e descrições com os arquivos atuais.
-- **clean**: **apaga todos os objetos** dos schemas configurados. Serve para ambientes de teste. **Nunca em produção**, e as versões recentes vêm com ele desabilitado por padrão.
-- **undo**: desfaz a última migração versionada (edição paga).
-
-## Ordem de aplicação e migrações fora de ordem
-Por padrão, o Flyway **não aplica** uma migração com versão menor que a última já aplicada: ela fica como **ignorada**, e isso é tratado como erro na validação. Isso evita que duas pessoas criem migrações concorrentes e o banco fique diferente entre ambientes. Existe a opção **outOfOrder**, desligada por padrão, que permite aplicar a migração atrasada.
-
-## Onde o Flyway roda
-- **Linha de comando (CLI)**, **Maven** e **Gradle** (plugins) e em **contêineres Docker**.
-- Integrado a frameworks como o **Spring Boot**: com a dependência do Flyway no projeto, ele roda **automaticamente quando a aplicação sobe**, antes de ela usar o banco. Por padrão, procura os scripts em db/migration, no classpath.
-- Em esteiras de **CI/CD**, como etapa antes da implantação.
-Também aceita **placeholders** (variáveis substituídas nos scripts) e **callbacks** (scripts ou código executados em eventos, como antes e depois do migrate).
-
-## Boas práticas
-- **Uma mudança lógica por migração**, com nomes descritivos.
-- **Nunca editar** migração aplicada.
-- Manter **estrutura (DDL)** e **carga de dados** em migrações separadas.
-- Guardar as migrações no **Git**, junto com o código.
-- Testar a migração numa **cópia** do banco antes de produção.
-- Para mudanças sem parada do sistema, usar o padrão **expandir e contrair**: primeiro **adicionar** a coluna nova (compatível com o código antigo), depois publicar o código que a usa e só **numa migração posterior** remover a coluna antiga.
-
-## Flyway x Liquibase
-- **Flyway**: abordagem centrada em **scripts SQL** versionados por nome de arquivo. Simples.
-- **Liquibase**: descreve as mudanças em **changelogs** (XML, YAML, JSON ou SQL) formados por **changesets**, cada um identificado por **id, autor e arquivo**, e registra tudo na tabela **DATABASECHANGELOG**. Dá mais suporte a **rollback** e a mudanças independentes de SGBD.
-
-## Como as provas cobram
-- Reconhecer o **nome correto** do arquivo (dois sublinhados e prefixo V ou R).
-- Saber que migração **aplicada não pode ser alterada** (falha por checksum) e o papel do **repair**.
-- Diferenciar **versionada** (uma vez, em ordem) de **repetível** (quando o checksum muda, por último).
-- Usar **baseline** para bancos legados e conhecer a tabela **flyway_schema_history**.
-- Saber que o Flyway **migra o esquema**, enquanto o SGBD (PostgreSQL, MySQL etc.) é quem armazena os dados.`},
-"nucleo1_0":{q:[
+,"nucleo1_0":{q:[
 ["Qual o valor de 17 mod 5?",["3","2","4"],1,"17 dividido por 5 dá 3 e sobra 2. O mod devolve o resto, que é 2."],
 ["Qual o resultado de 17 div 5 (divisão inteira)?",["3","2","3,4"],0,"A divisão inteira descarta a parte decimal: 5 cabe 3 vezes em 17."],
 ["A condicional P → Q (se P então Q) é falsa somente quando:",["P é falsa e Q é verdadeira","P é verdadeira e Q é falsa","P e Q são falsas"],1,"Uma promessa só é quebrada quando a condição acontece (P verdadeira) e a consequência não (Q falsa)."],
@@ -5604,6 +5176,6490 @@ Toda classe herda de Object. Alguns métodos herdados: toString(), equals(Object
 - **Upcasting** é automático; **downcasting** exige cast e pode lançar ClassCastException; use **instanceof**.
 - **final** impede herança (classe) ou sobrescrita (método).
 - Prefira **composição** quando a relação for "tem um".`},
+"nucleo7_6":{q:[["O que acontece ao tentar fazer 'new Forma()' se Forma é abstrata?", ["Cria o objeto normalmente", "Erro de compilação", "Lança exceção em execução"], 1, "Classes abstratas não podem ser instanciadas."], ["Quantas interfaces uma classe pode implementar?", ["Apenas uma", "Várias", "Nenhuma"], 1, "Uma classe estende uma classe, mas pode implementar várias interfaces."], ["Quais modificadores os atributos de uma interface possuem implicitamente?", ["private final", "public static final", "protected"], 1, "Atributos de interface são constantes: public static final."], ["Uma classe concreta que implementa uma interface deve:", ["Implementar todos os métodos abstratos da interface", "Declarar-se final", "Ter construtor private"], 0, "Senão, ela mesma deve ser abstrata."], ["Qual palavra-chave usa-se para uma classe cumprir uma interface?", ["extends", "implements", "inherits"], 1, "Classe implements Interface. Interface extends Interface."], ["Qual característica é exclusiva da classe abstrata em relação à interface?", ["Ter atributos de instância e construtor", "Ser usada com polimorfismo", "Ter métodos"], 0, "Interfaces não têm construtor nem estado de instância."], ["Para que foram criados os métodos default nas interfaces?", ["Para permitir evoluir interfaces sem quebrar as classes que já as implementam", "Para criar atributos", "Para substituir classes abstratas por completo"], 0, "Assim o Java adicionou novos métodos às interfaces sem exigir mudanças nas implementações antigas."], ["O que retorna compareTo quando o objeto atual deve vir ANTES do outro?", ["Um valor positivo", "Zero", "Um valor negativo"], 2, "Negativo: este objeto é menor, ou seja, vem antes."], ["Uma interface funcional é aquela que:", ["Tem exatamente um método abstrato", "Não tem nenhum método", "Só tem métodos default"], 0, "Pode ser implementada com expressões lambda."], ["Qual afirmação é verdadeira?", ["Uma classe com um método abstrato pode ser concreta", "Uma classe com um método abstrato deve ser abstrata", "Métodos abstratos podem ser private"], 1, "Se há método abstrato, a classe precisa ser abstrata. Métodos abstratos não podem ser private."]],e:[["Crie a classe abstrata **Funcionario** (nome, salario) com o método abstrato **bonus()**. Crie Gerente (bônus de 20% do salário) e Analista (10%). Some os bônus de um vetor.", "    abstract class Funcionario {\n        protected String nome; protected double salario;\n        Funcionario(String n, double s) { nome = n; salario = s; }\n        abstract double bonus();\n    }\n    class Gerente extends Funcionario {\n        Gerente(String n, double s) { super(n, s); }\n        double bonus() { return salario * 0.20; }\n    }\n    class Analista extends Funcionario {\n        Analista(String n, double s) { super(n, s); }\n        double bonus() { return salario * 0.10; }\n    }\n\n    Funcionario[] f = { new Gerente(\"A\", 10000), new Analista(\"B\", 5000) };\n    double t = 0;\n    for (Funcionario x : f) t += x.bonus();   // 2000 + 500 = 2500"], ["Crie a interface **Notificador** com o método enviar(String msg) e duas implementações: Email e Sms. Escreva um método que receba um Notificador e envie uma mensagem.", "    interface Notificador { void enviar(String msg); }\n    class Email implements Notificador {\n        public void enviar(String m) { System.out.println(\"Email: \" + m); }\n    }\n    class Sms implements Notificador {\n        public void enviar(String m) { System.out.println(\"SMS: \" + m); }\n    }\n    static void avisar(Notificador n) { n.enviar(\"Prazo amanhã\"); }\n\navisar(new Email()) e avisar(new Sms()) usam o mesmo método com comportamentos diferentes."], ["Por que este código não compila?\n    interface A { void f(); }\n    class B implements A { void f() { } }", "O método da interface é **public** implicitamente, e a implementação em B ficou com acesso de pacote (mais restrito). Correção: public void f()."], ["Faça a classe **Produto** (nome, preco) implementar Comparable para ordenar pelo preço crescente.", "    class Produto implements Comparable<Produto> {\n        String nome; double preco;\n        Produto(String n, double p) { nome = n; preco = p; }\n        public int compareTo(Produto o) {\n            return Double.compare(this.preco, o.preco);\n        }\n    }\n\nDepois, Collections.sort(lista) ordena do mais barato ao mais caro."], ["Uma classe implementa duas interfaces que têm o mesmo método default saudar(). O que acontece e como resolver?", "Há **conflito** e o código não compila até a classe sobrescrever saudar(). Dentro dele pode-se escolher uma versão: A.super.saudar(); ou B.super.saudar();"], ["Escolha classe abstrata ou interface: (a) Cachorro, Gato e Pato compartilham nome e idade; (b) Pato, Avião e Drone precisam 'voar'.", "(a) **Classe abstrata** Animal, pois há atributos e código comuns e relação 'é um'. (b) **Interface** Voador, pois são classes sem parentesco que cumprem uma capacidade. O Pato pode ter os dois: extends Animal implements Voador."], ["Classifique V ou F: (1) interfaces têm construtor; (2) classe abstrata pode ter método concreto; (3) interface pode estender várias interfaces; (4) classe abstrata pode ser instanciada.", "(1) **F**: interfaces não têm construtor. (2) **V**. (3) **V**: interface extends A, B. (4) **F**: não pode usar new."]],b:`## Antes de começar
+Na aula anterior você viu herança: Animal, Cachorro, Gato. Mas pense: faz sentido alguém escrever new Animal("Bicho")? "Animal" é uma ideia geral, não um bicho concreto. Da mesma forma, "Forma" ou "Funcionário genérico" são conceitos. Para expressar isso, Java oferece as **classes abstratas**.
+
+E se quisermos dizer "qualquer coisa que **sabe voar**", seja pássaro, avião ou drone, que não têm parentesco entre si? Para isso existem as **interfaces**: um **contrato** de comportamentos.
+
+Ao final você será capaz de:
+- criar classes e métodos abstratos e entender por que não se instancia uma classe abstrata;
+- criar e implementar interfaces;
+- diferenciar classe abstrata de interface;
+- usar métodos default, static e constantes em interfaces;
+- aplicar polimorfismo com interfaces;
+- reconhecer interfaces importantes (Comparable, Runnable) e interfaces funcionais.
+
+## 1. Classes abstratas
+Uma **classe abstrata** é uma classe **que não pode ser instanciada**. Ela existe para ser **herdada**, servindo de modelo.
+
+**Analogia: a planta de um prédio.** A planta define como será a construção, mas você não mora na planta. Você mora em um prédio construído a partir dela. A classe abstrata é a planta; as subclasses são os prédios.
+
+    public abstract class Forma {
+        protected String cor;
+
+        public Forma(String cor) {
+            this.cor = cor;
+        }
+
+        // método abstrato: sem corpo, as filhas são obrigadas a implementar
+        public abstract double area();
+
+        // método concreto: já tem implementação, serve para todas
+        public void descrever() {
+            System.out.println("Forma " + cor + " de área " + area());
+        }
+    }
+
+    public class Circulo extends Forma {
+        private double raio;
+
+        public Circulo(String cor, double raio) {
+            super(cor);
+            this.raio = raio;
+        }
+
+        @Override
+        public double area() {
+            return Math.PI * raio * raio;
+        }
+    }
+
+    Forma f = new Forma("azul");        // ERRO: classe abstrata
+    Forma g = new Circulo("azul", 2);   // OK (polimorfismo)
+    g.descrever();
+
+### Regras das classes abstratas
+1. Declaram-se com **abstract**.
+2. **Não podem ser instanciadas** com new.
+3. Podem ter **atributos, construtores, métodos concretos** e **métodos abstratos**.
+4. **Método abstrato** não tem corpo (termina em ponto e vírgula) e **obriga** a subclasse a implementá-lo.
+5. Se uma classe tem **pelo menos um método abstrato**, ela **precisa ser abstrata**.
+6. Uma subclasse concreta **deve implementar todos** os métodos abstratos herdados. Se não implementar, também precisa ser abstrata.
+7. Uma classe abstrata **pode não ter nenhum método abstrato** (só para impedir instâncias).
+8. Método abstrato **não pode ser private, final ou static** (precisam poder ser sobrescritos).
+9. O construtor existe e é chamado pelas subclasses via super(...), embora você não consiga fazer new direto.
+
+### Para que serve
+Para **reunir código comum** (como descrever()) e **forçar um padrão** (toda forma tem área). É o padrão chamado **Template Method**: a classe abstrata define o "esqueleto" do algoritmo, e as filhas preenchem os passos.
+
+## 2. Interfaces
+Uma **interface** é um **contrato**: define **o que** uma classe faz (os métodos), sem dizer **como**.
+
+**Analogia: a tomada.** A tomada define o formato dos pinos. Não importa se o aparelho é uma TV ou uma geladeira: se tiver o plugue no padrão, funciona. A interface é o padrão da tomada, e as classes são os aparelhos.
+
+**Analogia: a carteira de habilitação.** Quem tem habilitação "categoria B" se **compromete** a saber dirigir carro. Não importa quem é a pessoa, o contrato é o mesmo.
+
+    public interface Voador {
+        void voar();                 // implicitamente public abstract
+        int ALTURA_MAXIMA = 10000;   // implicitamente public static final
+    }
+
+    public class Passaro implements Voador {
+        @Override
+        public void voar() {
+            System.out.println("Bater asas");
+        }
+    }
+
+    public class Aviao implements Voador {
+        @Override
+        public void voar() {
+            System.out.println("Ligar turbinas");
+        }
+    }
+
+    Voador v = new Aviao();
+    v.voar();
+
+Passaro e Aviao **não têm parentesco**, mas ambos **cumprem o contrato** Voador. O polimorfismo funciona entre elas.
+
+### Regras das interfaces
+1. Declaram-se com **interface**; as classes **implementam** com **implements**.
+2. Métodos são **public abstract** por padrão (você pode omitir as palavras).
+3. Atributos são **public static final** (constantes).
+4. **Não têm construtor** e **não podem ser instanciadas**.
+5. Uma classe pode implementar **várias interfaces**: class A implements X, Y, Z. É assim que Java resolve a falta de herança múltipla de classes.
+6. Uma interface pode **estender outras interfaces**, inclusive várias: interface C extends A, B.
+7. A classe concreta deve implementar **todos** os métodos abstratos, ou ser abstrata.
+
+### Métodos default, static e private em interfaces
+A partir do **Java 8**, interfaces podem ter **implementações**:
+
+    public interface Impressora {
+        void imprimir(String texto);              // abstrato
+
+        default void imprimirDuplicado(String t) {   // default
+            imprimir(t);
+            imprimir(t);
+        }
+
+        static Impressora padrao() {                 // static
+            return t -> System.out.println(t);
+        }
+    }
+
+- **default:** método com corpo, herdado pelas classes (que podem sobrescrevê-lo). Foi criado para **evoluir interfaces** sem quebrar quem já as implementa. Foi assim que o Java adicionou stream() e forEach() às coleções.
+- **static:** pertence à interface; chamado como Impressora.padrao().
+- **private** (Java 9): auxiliar interno para os defaults.
+
+**Conflito:** se uma classe implementa duas interfaces com o mesmo método default, ela **precisa sobrescrever** e pode escolher: Interface.super.metodo().
+
+## 3. Classe abstrata x interface
+| | classe abstrata | interface |
+|---|---|---|
+| relação | "**é um**" (família) | "**sabe fazer**" (capacidade) |
+| herança | uma só (extends) | várias (implements) |
+| atributos | de qualquer tipo | só constantes |
+| construtor | tem | não tem |
+| métodos | abstratos e concretos | abstratos, default, static |
+| estado | pode guardar | não guarda estado de instância |
+
+**Como decidir:**
+- Há **código e atributos comuns** a compartilhar entre classes parentes? Use **classe abstrata**.
+- Quer definir apenas um **contrato** que classes diferentes cumprem? Use **interface**.
+- Na dúvida, prefira interface, pela flexibilidade (uma classe só herda uma classe, mas implementa várias interfaces).
+- Dá para combinar: class Pato extends Animal implements Voador, Nadador.
+
+## 4. Polimorfismo com interfaces
+O uso mais poderoso: escrever código que **depende do contrato**, e não da classe concreta.
+
+    public interface Pagamento {
+        void pagar(double valor);
+    }
+
+    public class Cartao implements Pagamento {
+        public void pagar(double valor) { System.out.println("Cartão: " + valor); }
+    }
+
+    public class Pix implements Pagamento {
+        public void pagar(double valor) { System.out.println("Pix: " + valor); }
+    }
+
+    public class Loja {
+        public void finalizarCompra(Pagamento p, double total) {
+            p.pagar(total);
+        }
+    }
+
+    new Loja().finalizarCompra(new Pix(), 100);
+
+A Loja **não sabe** se é Pix ou cartão. Amanhã surge o "Boleto": basta criar a classe, e a Loja continua igual. Esse é o princípio de **programar para a interface, e não para a implementação**, base de frameworks como o Spring (injeção de dependências).
+
+## 5. Interfaces importantes do Java
+### Comparable
+Define a **ordem natural** dos objetos:
+
+    public class Aluno implements Comparable<Aluno> {
+        String nome;
+        double nota;
+
+        @Override
+        public int compareTo(Aluno outro) {
+            return Double.compare(this.nota, outro.nota);
+        }
+    }
+
+compareTo devolve **negativo** (este vem antes), **zero** (iguais) ou **positivo** (este vem depois). Com isso, Collections.sort(lista) e Arrays.sort sabem ordenar alunos.
+
+### Comparator
+Ordem **alternativa**, externa à classe:
+
+    lista.sort(Comparator.comparing(a -> a.nome));
+
+### Runnable
+Representa uma **tarefa** a ser executada, por exemplo, em uma thread. Tem um método: void run().
+
+### Interfaces funcionais
+Uma interface com **exatamente um método abstrato** é **funcional** e pode ser escrita com **lambda** (aula 10). Exemplos: Runnable, Comparator, Function, Predicate, Consumer, Supplier.
+
+## 6. Um exemplo completo
+    interface Taxavel {
+        double calcularImposto();
+    }
+
+    abstract class Veiculo implements Taxavel {
+        protected String placa;
+        protected double valor;
+
+        Veiculo(String placa, double valor) {
+            this.placa = placa;
+            this.valor = valor;
+        }
+
+        public abstract String tipo();
+
+        public void exibir() {
+            System.out.println(tipo() + " " + placa + " imposto R$ " + calcularImposto());
+        }
+    }
+
+    class Carro extends Veiculo {
+        Carro(String p, double v) { super(p, v); }
+        public String tipo() { return "Carro"; }
+        public double calcularImposto() { return valor * 0.04; }
+    }
+
+    class Moto extends Veiculo {
+        Moto(String p, double v) { super(p, v); }
+        public String tipo() { return "Moto"; }
+        public double calcularImposto() { return valor * 0.02; }
+    }
+
+    Veiculo[] garagem = { new Carro("ABC1D23", 50000), new Moto("XYZ9K88", 15000) };
+    for (Veiculo v : garagem) v.exibir();
+
+Saída:
+
+    Carro ABC1D23 imposto R$ 2000.0
+    Moto XYZ9K88 imposto R$ 300.0
+
+Veja a combinação: uma **interface** (Taxavel) define o contrato, uma **classe abstrata** (Veiculo) reúne o que é comum, e as **classes concretas** completam os detalhes.
+
+## 7. Erros comuns
+1. **Tentar instanciar** classe abstrata ou interface com new.
+2. **Esquecer de implementar** um método abstrato (erro de compilação).
+3. **Colocar corpo** em método abstrato.
+4. **Reduzir a visibilidade** ao implementar método de interface (ele é public; a implementação deve ser public).
+5. **Usar extends com interface** (classe usa implements; interface estende interface).
+6. **Esperar atributo de instância em interface** (são constantes).
+7. **Confundir** "classe abstrata não tem construtor" (tem, e é chamado pelas subclasses).
+8. **Declarar método abstrato como private ou final.**
+
+## 8. Resumo
+- **Classe abstrata** (abstract): não instancia; pode ter atributos, construtor, métodos concretos e abstratos; subclasses concretas implementam os abstratos. Relação "é um".
+- **Interface**: contrato com métodos public abstract, constantes public static final; desde o Java 8, também default e static. Uma classe implementa **várias** (implements).
+- Escolha: código comum entre parentes, classe abstrata; contrato entre classes diversas, interface.
+- **Programe para a interface**: o código fica flexível e extensível.
+- **Comparable** (ordem natural, compareTo), **Comparator** (ordem externa), **Runnable** (tarefa) e **interfaces funcionais** (um só método abstrato, usadas com lambdas).`},
+"nucleo7_7":{q:[["Qual bloco executa SEMPRE, com ou sem exceção?", ["catch", "finally", "throws"], 1, "finally executa em qualquer caso, normalmente usado para liberar recursos."], ["Qual destas é uma exceção verificada (checked)?", ["NullPointerException", "IOException", "ArithmeticException"], 1, "IOException exige tratamento ou declaração. As outras são RuntimeException."], ["Qual a diferença entre throw e throws?", ["throw lança a exceção; throws a declara na assinatura do método", "São sinônimos", "throws lança e throw declara"], 0, "throw é o comando que lança; throws avisa que o método pode lançar."], ["O que ocorre com 'Integer.parseInt(\"abc\")'?", ["Retorna 0", "Lança NumberFormatException", "Retorna null"], 1, "Texto que não é número válido gera NumberFormatException."], ["Qual é a ordem correta dos catch?", ["Do mais genérico para o mais específico", "Do mais específico para o mais genérico", "Tanto faz"], 1, "Se o genérico vier antes, o específico fica inalcançável e o compilador acusa erro."], ["Qual classe é a raiz de tudo que pode ser lançado em Java?", ["Exception", "Throwable", "Error"], 1, "Throwable é a superclasse de Exception e de Error."], ["Para que serve o try-with-resources?", ["Fechar automaticamente recursos AutoCloseable ao fim do bloco", "Impedir exceções", "Criar exceções personalizadas"], 0, "O recurso é fechado automaticamente, dispensando o finally."], ["Qual saída?\n    try { System.out.print(\"A\"); int x = 1/0; System.out.print(\"B\"); }\n    catch (ArithmeticException e) { System.out.print(\"C\"); }\n    finally { System.out.print(\"D\"); }", ["ABCD", "ACD", "ABD"], 1, "Imprime A, o erro pula para o catch (C) e depois o finally (D). O B nunca executa."], ["Uma exceção personalizada que estende RuntimeException é:", ["Verificada", "Não verificada", "Um Error"], 1, "RuntimeException e subclasses são não verificadas."], ["StackOverflowError normalmente é causado por:", ["Divisão por zero", "Recursão infinita", "Arquivo inexistente"], 1, "Chamadas recursivas sem caso base estouram a pilha. É um Error, não uma Exception."]],e:[["Escreva um método **dividir(a, b)** que lance IllegalArgumentException com mensagem 'Divisor zero' quando b for 0.", "    static int dividir(int a, int b) {\n        if (b == 0) {\n            throw new IllegalArgumentException(\"Divisor zero\");\n        }\n        return a / b;\n    }"], ["Qual a saída?\n    static int f() {\n        try { return 1; }\n        finally { System.out.print(\"X\"); }\n    }\n    System.out.print(f());", "O finally executa antes de o método devolver o valor: imprime **X** e depois **1**, formando **X1**."], ["Corrija: o código não compila.\n    try { ... }\n    catch (Exception e) { ... }\n    catch (IOException e) { ... }", "IOException é subclasse de Exception, então o segundo catch seria inalcançável. Inverta: primeiro catch (IOException e), depois catch (Exception e)."], ["Crie uma exceção verificada **IdadeInvalidaException** e um método que a lance quando a idade for negativa.", "    class IdadeInvalidaException extends Exception {\n        IdadeInvalidaException(String m) { super(m); }\n    }\n    static void validar(int idade) throws IdadeInvalidaException {\n        if (idade < 0) throw new IdadeInvalidaException(\"Idade negativa\");\n    }"], ["Reescreva usando try-with-resources:\n    Scanner sc = new Scanner(System.in);\n    try { int n = sc.nextInt(); }\n    finally { sc.close(); }", "    try (Scanner sc = new Scanner(System.in)) {\n        int n = sc.nextInt();\n    }\n\nO sc.close() é chamado automaticamente."], ["Classifique em verificada ou não verificada: SQLException, NullPointerException, FileNotFoundException, IllegalArgumentException.", "SQLException: **verificada**. NullPointerException: **não verificada**. FileNotFoundException: **verificada** (subclasse de IOException). IllegalArgumentException: **não verificada**."], ["Qual exceção ocorre em cada caso? (a) int[] v = new int[2]; v[2] = 1; (b) String s = null; s.length(); (c) Object o = \"a\"; Integer i = (Integer) o;", "(a) **ArrayIndexOutOfBoundsException** (índices válidos: 0 e 1). (b) **NullPointerException**. (c) **ClassCastException**."]],b:`## Antes de começar
+Programas reais enfrentam situações inesperadas: o arquivo não existe, o usuário digita "abc" onde se esperava um número, a rede cai, o banco de dados não responde, alguém divide por zero. O que o programa faz quando isso acontece? Se não tratar, ele **trava** e mostra uma mensagem assustadora. Em um sistema de tribunal, isso pode significar perder uma petição.
+
+As **exceções** são o mecanismo do Java para **detectar e tratar erros** de forma organizada.
+
+Ao final você será capaz de:
+- explicar o que é uma exceção e como o fluxo é desviado;
+- usar try, catch, finally e try-with-resources;
+- diferenciar exceções verificadas (checked) e não verificadas (unchecked);
+- usar throw e throws;
+- criar exceções próprias;
+- reconhecer a hierarquia de exceções e as mais comuns.
+
+## 1. O que é uma exceção
+Uma **exceção** é um **evento anormal** que interrompe o fluxo normal do programa. Quando ocorre, o Java cria um **objeto de exceção** com informações sobre o erro e o "lança" (throw). Se ninguém o tratar, o programa termina.
+
+**Analogia: o alarme de incêndio.** Quando o fogo começa (a exceção), o alarme toca (é lançada) e o prédio interrompe o expediente normal. Se há uma brigada preparada (o bloco catch), ela resolve e o expediente segue. Se ninguém trata, o prédio é evacuado (o programa cai).
+
+    int a = 10, b = 0;
+    System.out.println(a / b);    // ArithmeticException: / by zero
+    System.out.println("fim");    // nunca executa
+
+## 2. try e catch
+Colocamos o código **arriscado** no **try**, e a **resposta ao erro** no **catch**:
+
+    try {
+        int resultado = 10 / 0;
+        System.out.println(resultado);
+    } catch (ArithmeticException e) {
+        System.out.println("Não pode dividir por zero!");
+    }
+    System.out.println("O programa continua.");
+
+Saída:
+
+    Não pode dividir por zero!
+    O programa continua.
+
+Quando ocorre o erro dentro do try, o Java **abandona o resto do try** e **pula para o catch** correspondente. Depois do catch, o programa segue.
+
+### Vários catch
+    try {
+        String s = null;
+        int[] v = new int[3];
+        v[5] = 10;
+        s.length();
+    } catch (ArrayIndexOutOfBoundsException e) {
+        System.out.println("Índice inválido");
+    } catch (NullPointerException e) {
+        System.out.println("Objeto nulo");
+    } catch (Exception e) {
+        System.out.println("Outro erro: " + e.getMessage());
+    }
+
+Só **um** catch executa (o primeiro compatível). **Regra:** coloque os catch **mais específicos primeiro** e os mais genéricos (Exception) por último. Se o genérico vier antes, o compilador dá erro (o específico seria inalcançável).
+
+Dá para juntar tipos com **multi-catch**: catch (IOException | SQLException e).
+
+## 3. finally
+O bloco **finally** executa **sempre**, haja erro ou não. É usado para **liberar recursos** (fechar arquivos e conexões).
+
+    try {
+        System.out.println("Abrindo");
+        int x = 5 / 0;
+    } catch (ArithmeticException e) {
+        System.out.println("Erro");
+    } finally {
+        System.out.println("Fechando");
+    }
+
+Saída: Abrindo, Erro, Fechando. Sem erro, a saída seria Abrindo, Fechando.
+
+Detalhe: o finally executa mesmo se o try tiver um return. A única exceção é se o programa terminar antes (System.exit).
+
+## 4. try-with-resources
+Recursos que precisam ser fechados (arquivos, conexões, Scanner) implementam **AutoCloseable**. Com o **try-with-resources**, o Java fecha **automaticamente**:
+
+    try (Scanner sc = new Scanner(new File("dados.txt"))) {
+        while (sc.hasNextLine()) {
+            System.out.println(sc.nextLine());
+        }
+    } catch (FileNotFoundException e) {
+        System.out.println("Arquivo não encontrado");
+    }
+
+Sem precisar de finally, o sc.close() é chamado ao sair do bloco. É a forma **recomendada**.
+
+## 5. A hierarquia das exceções
+Tudo que pode ser lançado herda de **Throwable**:
+
+    Throwable
+      Error                      (problemas graves da JVM; não se trata)
+        OutOfMemoryError, StackOverflowError
+      Exception
+        IOException, SQLException ...        (verificadas)
+        RuntimeException                      (não verificadas)
+          NullPointerException
+          ArithmeticException
+          IllegalArgumentException
+          ArrayIndexOutOfBoundsException
+          ClassCastException
+          NumberFormatException
+
+### Verificadas (checked) x não verificadas (unchecked)
+| | verificada (checked) | não verificada (unchecked) |
+|---|---|---|
+| quem | Exception e subclasses, **exceto** RuntimeException | RuntimeException e subclasses, e Error |
+| compilador | **obriga** a tratar (try/catch) ou declarar (throws) | **não obriga** |
+| causa típica | situações externas previsíveis (arquivo, rede, banco) | erro de programação (null, índice, divisão) |
+| exemplos | IOException, SQLException, FileNotFoundException | NullPointerException, ArithmeticException |
+
+**Como lembrar:** se o erro pode acontecer mesmo com programa correto (o arquivo foi apagado), é **verificada**. Se é descuido do programador (acessar posição inexistente), é **não verificada**.
+
+### Error
+Representa problemas sérios, como falta de memória (OutOfMemoryError) ou pilha estourada por recursão infinita (StackOverflowError). Normalmente **não se captura**.
+
+### Exceções mais comuns
+- **NullPointerException:** usar um objeto que é null.
+- **ArithmeticException:** divisão inteira por zero.
+- **ArrayIndexOutOfBoundsException:** índice fora do vetor.
+- **NumberFormatException:** Integer.parseInt("abc").
+- **ClassCastException:** cast inválido.
+- **IllegalArgumentException:** argumento inválido.
+- **IllegalStateException:** objeto em estado inadequado.
+- **FileNotFoundException / IOException:** problemas com arquivos.
+
+## 6. throw e throws
+- **throw** **lança** uma exceção (comando, com new): throw new IllegalArgumentException("Valor negativo");
+- **throws** **declara** na assinatura do método que ele **pode lançar** uma exceção (quem chamar terá que tratar ou repassar).
+
+    public void sacar(double valor) {
+        if (valor > saldo) {
+            throw new IllegalStateException("Saldo insuficiente");
+        }
+        saldo -= valor;
+    }
+
+    public void lerArquivo(String nome) throws IOException {
+        FileReader fr = new FileReader(nome);   // pode lançar IOException
+        ...
+    }
+
+**Dica para não confundir:** throw (sem s) é a **ação** de lançar; throws (com s) é o **aviso** na assinatura.
+
+### Propagação
+Se um método não trata a exceção, ela **sobe** para o método que o chamou, e assim sucessivamente, até alguém tratar ou o programa terminar. O caminho percorrido é a **pilha de chamadas** (stack trace), que mostra a linha onde o erro nasceu.
+
+## 7. Exceções personalizadas
+Para erros do **seu domínio**, crie classes de exceção:
+
+    public class SaldoInsuficienteException extends Exception {
+        private double falta;
+
+        public SaldoInsuficienteException(String msg, double falta) {
+            super(msg);
+            this.falta = falta;
+        }
+
+        public double getFalta() { return falta; }
+    }
+
+    public void sacar(double valor) throws SaldoInsuficienteException {
+        if (valor > saldo) {
+            throw new SaldoInsuficienteException("Saldo insuficiente", valor - saldo);
+        }
+        saldo -= valor;
+    }
+
+    try {
+        conta.sacar(500);
+    } catch (SaldoInsuficienteException e) {
+        System.out.println(e.getMessage() + ": faltam R$ " + e.getFalta());
+    }
+
+- Estender **Exception** cria uma exceção **verificada**.
+- Estender **RuntimeException** cria uma **não verificada** (menos burocrática; muito usada em frameworks como o Spring).
+
+## 8. Métodos úteis de uma exceção
+- getMessage(): texto da mensagem.
+- printStackTrace(): imprime a pilha de chamadas (útil para depurar).
+- getCause(): a exceção original, quando houve encadeamento.
+
+    try {
+        ...
+    } catch (SQLException e) {
+        throw new RuntimeException("Falha ao consultar processo", e);   // preserva a causa
+    }
+
+## 9. Boas práticas
+1. **Capture exceções específicas**; evite catch (Exception e) genérico em tudo.
+2. **Nunca deixe o catch vazio** (engolir o erro). Pelo menos registre (log).
+3. **Não use exceções para controlar fluxo normal**, pois são lentas e confusas.
+4. **Feche recursos** com try-with-resources.
+5. **Valide cedo** e lance exceção clara com mensagem útil.
+6. **Preserve a causa** ao relançar.
+7. Não exponha detalhes técnicos (SQL, pilha) ao usuário final; mostre mensagem amigável e registre o detalhe no log.
+
+## 10. Exemplo completo: leitura segura de número
+    import java.util.Scanner;
+
+    public class Leitura {
+        static int lerInteiro(Scanner sc) {
+            while (true) {
+                System.out.print("Digite um número: ");
+                try {
+                    return Integer.parseInt(sc.nextLine());
+                } catch (NumberFormatException e) {
+                    System.out.println("Isso não é um número. Tente de novo.");
+                }
+            }
+        }
+
+        public static void main(String[] args) {
+            Scanner sc = new Scanner(System.in);
+            int n = lerInteiro(sc);
+            System.out.println("Dobro: " + (n * 2));
+        }
+    }
+
+O laço só termina quando a conversão funciona. Se o usuário digita "abc", o NumberFormatException é capturado e a pergunta se repete, sem derrubar o programa.
+
+## 11. Erros comuns
+1. **catch genérico antes do específico** (erro de compilação).
+2. **catch vazio.**
+3. **Confundir throw e throws.**
+4. **Esquecer de tratar/declarar uma exceção verificada** (erro de compilação).
+5. **Capturar uma verificada que o try não pode lançar** (erro de compilação para tipos checked específicos).
+6. **Esperar que finally não execute com return.** Ele executa.
+7. **Usar exceção para fluxo normal.**
+8. **Perder a causa** ao relançar uma nova exceção.
+
+## 12. Resumo
+- **Exceção** é um objeto lançado quando ocorre erro; se ninguém trata, o programa cai.
+- **try** (código arriscado), **catch** (tratamento, do mais específico ao mais genérico), **finally** (sempre executa), **try-with-resources** (fecha recursos sozinho).
+- **Verificadas** (Exception, exceto RuntimeException): o compilador obriga tratar ou declarar. **Não verificadas** (RuntimeException e Error): não obriga.
+- **throw** lança; **throws** declara na assinatura.
+- Crie exceções próprias estendendo **Exception** ou **RuntimeException**.
+- Boas práticas: específicas, sem catch vazio, preservar a causa, fechar recursos.`},
+"nucleo7_8":{q:[["Qual coleção NÃO permite elementos repetidos?", ["List", "Set", "ArrayList"], 1, "Set descarta duplicatas (usando equals/hashCode)."], ["Qual estrutura guarda pares chave-valor?", ["Set", "Queue", "Map"], 2, "Map associa cada chave única a um valor."], ["Qual declaração é inválida?", ["List<Integer> l = new ArrayList<>();", "List<int> l = new ArrayList<>();", "Map<String, Double> m = new HashMap<>();"], 1, "Generics não aceitam tipos primitivos. Use o wrapper Integer."], ["O que acontece ao chamar put com uma chave que já existe em um HashMap?", ["Lança exceção", "O valor antigo é substituído", "Cria uma segunda entrada"], 1, "Chaves são únicas, então o novo valor substitui o anterior."], ["Qual coleção mantém os elementos ORDENADOS automaticamente?", ["HashSet", "TreeSet", "LinkedHashSet"], 1, "TreeSet mantém ordem natural ou definida por Comparator."], ["Qual erro ocorre ao remover elementos de uma lista dentro de um for-each?", ["NullPointerException", "ConcurrentModificationException", "ArithmeticException"], 1, "A modificação durante a iteração é detectada. Use Iterator ou removeIf."], ["Em List<Integer> l, qual comando remove o VALOR 5?", ["l.remove(5)", "l.remove(Integer.valueOf(5))", "l.delete(5)"], 1, "remove(5) interpreta 5 como índice; para remover o valor, passa-se um objeto Integer."], ["Qual implementação de Map NÃO garante nenhuma ordem e é a mais usada?", ["TreeMap", "HashMap", "LinkedHashMap"], 1, "HashMap prioriza desempenho, sem garantir ordem."], ["Qual estrutura é adequada para uma fila (FIFO)?", ["Queue", "Set", "Map"], 0, "Queue (como LinkedList ou ArrayDeque) retira o primeiro que entrou."], ["Para que serve o Optional?", ["Representar a possível ausência de valor, evitando null", "Ordenar listas", "Criar threads"], 0, "Optional encapsula um valor que pode não existir."]],e:[["Escreva código que leia uma lista de nomes e imprima só os distintos, sem repetições.", "    List<String> nomes = List.of(\"Ana\", \"Bruno\", \"Ana\", \"Carla\", \"Bruno\");\n    Set<String> unicos = new LinkedHashSet<>(nomes);\n    for (String n : unicos) System.out.println(n);\n    // Ana, Bruno, Carla (LinkedHashSet mantém a ordem de entrada)"], ["Conte quantas vezes cada palavra aparece em {\"a\",\"b\",\"a\",\"c\",\"a\",\"b\"} e imprima.", "    Map<String,Integer> f = new HashMap<>();\n    for (String p : palavras) f.merge(p, 1, Integer::sum);\n    // a=3, b=2, c=1"], ["Corrija o erro:\n    List<Integer> l = new ArrayList<>(List.of(1,2,3,4));\n    for (Integer x : l) { if (x % 2 == 0) l.remove(x); }", "Remover dentro do for-each causa ConcurrentModificationException. Correção: l.removeIf(x -> x % 2 == 0); resultando em [1, 3]."], ["Crie uma classe genérica **Par<A,B>** com dois atributos, construtor e getters.", "    class Par<A, B> {\n        private A primeiro; private B segundo;\n        Par(A a, B b) { primeiro = a; segundo = b; }\n        A getPrimeiro() { return primeiro; }\n        B getSegundo() { return segundo; }\n    }\n    Par<String,Integer> p = new Par<>(\"Ana\", 20);"], ["Ordene uma List<String> por tamanho do texto, do menor para o maior.", "    lista.sort(Comparator.comparing(String::length));\n\nOu: lista.sort((a, b) -> a.length() - b.length());"], ["Escolha a coleção: (a) CPFs únicos de pessoas atendidas; (b) processos por número; (c) fila de atendimento; (d) lista de tarefas em ordem.", "(a) **Set** (HashSet). (b) **Map** (HashMap<String, Processo>), chave = número. (c) **Queue** (ArrayDeque/LinkedList). (d) **List** (ArrayList)."], ["Por que um HashSet<Pessoa> pode aceitar duas pessoas 'iguais' se a classe não implementou equals e hashCode?", "Sem sobrescrever, equals compara referências e hashCode usa o endereço, então dois objetos distintos com os mesmos dados são considerados diferentes. É preciso sobrescrever os dois para o Set detectar duplicatas por conteúdo."]],b:`## Antes de começar
+Vetores têm um problema: o **tamanho é fixo**. Se você criou um vetor de 10 posições e chegou o 11º aluno, não cabe. Também não têm métodos prontos para procurar, remover ou ordenar. Na vida real, queremos listas que **crescem sozinhas**, conjuntos sem repetição, dicionários que ligam uma chave a um valor.
+
+O Java oferece tudo isso no **Java Collections Framework**: um conjunto de interfaces e classes prontas para guardar e manipular grupos de objetos. E os **generics** garantem que cada coleção guarde um tipo específico, evitando erros.
+
+Ao final você será capaz de:
+- usar List, Set e Map e escolher a certa para cada problema;
+- criar e usar ArrayList, LinkedList, HashSet, TreeSet, HashMap e TreeMap;
+- percorrer coleções e ordená-las;
+- explicar o que são generics e escrever uma classe genérica simples;
+- usar Optional e Collections com segurança.
+
+## 1. Generics: o tipo entre os sinais < >
+Antes dos generics (Java 5), uma lista guardava "qualquer coisa" (Object) e era preciso converter manualmente, com risco de ClassCastException. Hoje declaramos **o tipo dos elementos**:
+
+    List<String> nomes = new ArrayList<>();
+    nomes.add("Ana");
+    nomes.add(10);        // ERRO de compilação: não é String
+    String n = nomes.get(0);   // sem cast
+
+**Analogia: a caixa etiquetada.** Uma caixa com a etiqueta "Parafusos" só deve conter parafusos. Os generics colocam essa etiqueta: o compilador impede que alguém guarde um martelo ali.
+
+### Regras
+- Generics funcionam só com **tipos de referência**. Para números, usa-se a classe **wrapper**: List<Integer>, e não List<int>. A conversão entre int e Integer é automática (**autoboxing** e **unboxing**).
+- O operador <> (diamante) deixa o Java deduzir o tipo: new ArrayList<>().
+- Em tempo de execução, o tipo genérico é "apagado" (**type erasure**); é uma verificação feita na compilação.
+
+### Classe genérica
+    public class Caixa<T> {
+        private T conteudo;
+
+        public void guardar(T c) { conteudo = c; }
+        public T pegar() { return conteudo; }
+    }
+
+    Caixa<String> c1 = new Caixa<>();
+    c1.guardar("texto");
+    Caixa<Integer> c2 = new Caixa<>();
+    c2.guardar(42);
+
+**T** é um parâmetro de tipo (por convenção: T de Type, E de Element, K de Key, V de Value). Também há **métodos genéricos** e restrições: <T extends Comparable<T>>.
+
+## 2. A visão geral do framework
+    Iterable
+      Collection
+        List     (ordenada, permite repetidos)  ArrayList, LinkedList
+        Set      (sem repetidos)                HashSet, LinkedHashSet, TreeSet
+        Queue    (fila)                         LinkedList, PriorityQueue, ArrayDeque
+    Map          (chave -> valor; NÃO é Collection)   HashMap, LinkedHashMap, TreeMap
+
+Memorize: **List** = lista com posições; **Set** = conjunto sem repetição; **Map** = dicionário (chave e valor); **Queue** = fila.
+
+## 3. List
+Mantém a **ordem de inserção**, permite **repetidos** e acesso por **índice** (começando em 0).
+
+    List<String> lista = new ArrayList<>();
+    lista.add("Ana");
+    lista.add("Bruno");
+    lista.add("Ana");           // repetido, permitido
+    lista.add(1, "Carla");      // insere na posição 1
+    lista.get(0);               // "Ana"
+    lista.set(0, "Alice");      // troca o elemento
+    lista.remove(2);            // remove pela posição
+    lista.remove("Bruno");      // remove pelo objeto
+    lista.size();               // quantidade
+    lista.contains("Ana");      // true/false
+    lista.indexOf("Carla");     // posição ou -1
+    lista.isEmpty();
+    lista.clear();
+
+Atenção: em List<Integer>, remove(1) remove **pelo índice 1**, enquanto remove(Integer.valueOf(1)) remove o **valor** 1.
+
+### ArrayList x LinkedList
+| | ArrayList | LinkedList |
+|---|---|---|
+| estrutura | vetor dinâmico | lista duplamente encadeada |
+| get(i) | **rápido** (acesso direto) | lento (percorre) |
+| inserir/remover no meio | lento (desloca elementos) | rápido (ajusta ponteiros) |
+| inserir no fim | rápido | rápido |
+| memória | menor | maior (guarda ponteiros) |
+
+Na prática, **ArrayList** é a escolha padrão. (Veja a aula de Estruturas de Dados.)
+
+### List.of
+    List<Integer> fixa = List.of(1, 2, 3);   // IMUTÁVEL (Java 9+)
+    fixa.add(4);                             // UnsupportedOperationException
+
+## 4. Set
+**Não permite elementos repetidos**. Ideal para "quais valores distintos existem".
+
+    Set<String> cidades = new HashSet<>();
+    cidades.add("Niterói");
+    cidades.add("Rio");
+    cidades.add("Niterói");     // ignorado: já existe
+    cidades.size();             // 2
+
+| implementação | ordem | características |
+|---|---|---|
+| **HashSet** | nenhuma garantida | mais rápido (busca por hash) |
+| **LinkedHashSet** | ordem de inserção | um pouco mais lento |
+| **TreeSet** | **ordenado** (ordem natural ou Comparator) | busca em árvore, O(log n) |
+
+Como o Set detecta repetidos? Pelo **equals** e **hashCode** (veja a aula de encapsulamento). Por isso as classes dos seus objetos precisam implementar os dois corretamente.
+
+Operações de conjuntos: addAll (união), retainAll (interseção), removeAll (diferença).
+
+## 5. Map
+Guarda **pares chave-valor**. A chave é **única**; o valor pode se repetir.
+
+**Analogia: a agenda telefônica.** O nome (chave) leva ao telefone (valor). Você procura pelo nome, e não percorrendo tudo.
+
+    Map<String, Integer> idades = new HashMap<>();
+    idades.put("Ana", 20);
+    idades.put("Bruno", 25);
+    idades.put("Ana", 21);            // chave repetida: SUBSTITUI o valor
+    idades.get("Ana");                // 21
+    idades.get("Zeca");               // null (não existe)
+    idades.getOrDefault("Zeca", 0);   // 0
+    idades.containsKey("Bruno");      // true
+    idades.containsValue(25);         // true
+    idades.remove("Bruno");
+    idades.size();
+
+| implementação | ordem |
+|---|---|
+| **HashMap** | nenhuma garantida; permite uma chave null; mais usado |
+| **LinkedHashMap** | ordem de inserção |
+| **TreeMap** | ordenado pelas chaves |
+
+(Hashtable é a versão antiga e sincronizada; evite.)
+
+### Percorrendo um Map
+    for (Map.Entry<String, Integer> e : idades.entrySet()) {
+        System.out.println(e.getKey() + " = " + e.getValue());
+    }
+    for (String chave : idades.keySet()) { ... }
+    for (Integer valor : idades.values()) { ... }
+
+### Contando ocorrências (padrão muito útil)
+    Map<String, Integer> freq = new HashMap<>();
+    for (String palavra : palavras) {
+        freq.put(palavra, freq.getOrDefault(palavra, 0) + 1);
+    }
+    // ou: freq.merge(palavra, 1, Integer::sum);
+
+## 6. Queue e Deque
+**Fila (FIFO):** o primeiro a entrar é o primeiro a sair.
+
+    Queue<String> fila = new LinkedList<>();
+    fila.offer("A");     // entra no fim
+    fila.offer("B");
+    fila.peek();         // olha o primeiro sem tirar: A
+    fila.poll();         // retira e devolve o primeiro: A
+
+**PriorityQueue** retira primeiro o de maior prioridade (menor valor, por padrão). **Deque** (ArrayDeque) permite entrar e sair pelos dois lados e é a escolha moderna para **pilha** (push, pop). A classe Stack é antiga e deve ser evitada.
+
+## 7. Percorrer coleções
+    // for-each
+    for (String n : nomes) { System.out.println(n); }
+
+    // Iterator (permite remover durante a iteração)
+    Iterator<String> it = nomes.iterator();
+    while (it.hasNext()) {
+        String n = it.next();
+        if (n.startsWith("A")) it.remove();
+    }
+
+    // forEach com lambda
+    nomes.forEach(n -> System.out.println(n));
+
+**Erro clássico:** remover elementos de uma lista **dentro de um for-each** lança **ConcurrentModificationException**. Use Iterator ou removeIf: nomes.removeIf(n -> n.startsWith("A"));
+
+## 8. Ordenação
+    List<Integer> nums = new ArrayList<>(List.of(5, 2, 9, 1));
+    Collections.sort(nums);                      // [1, 2, 5, 9]
+    nums.sort(Comparator.reverseOrder());        // [9, 5, 2, 1]
+
+    List<Aluno> alunos = ...;
+    alunos.sort(Comparator.comparing(Aluno::getNome));
+    alunos.sort(Comparator.comparingDouble(Aluno::getNota).reversed());
+
+Para ordenar objetos, a classe pode implementar **Comparable** (ordem natural) ou você passa um **Comparator** (ordem alternativa).
+
+## 9. A classe Collections e Arrays
+- Collections.sort, reverse, shuffle, max, min, unmodifiableList, frequency.
+- Arrays.asList(...), Arrays.sort(v), Arrays.toString(v) (para imprimir vetores).
+- Arrays.copyOf(v, novoTamanho) copia um vetor.
+
+## 10. Optional
+**Optional<T>** representa "um valor que pode estar ausente", evitando NullPointerException:
+
+    Optional<String> nome = Optional.ofNullable(buscar());
+    String n = nome.orElse("Desconhecido");
+    nome.ifPresent(x -> System.out.println(x));
+
+Muito usado em repositórios (findById devolve Optional) e em Streams.
+
+## 11. Exemplo completo: notas por aluno
+    Map<String, List<Double>> notas = new HashMap<>();
+
+    notas.computeIfAbsent("Ana", k -> new ArrayList<>()).add(8.0);
+    notas.computeIfAbsent("Ana", k -> new ArrayList<>()).add(6.0);
+    notas.computeIfAbsent("Bruno", k -> new ArrayList<>()).add(9.5);
+
+    for (Map.Entry<String, List<Double>> e : notas.entrySet()) {
+        double soma = 0;
+        for (double n : e.getValue()) soma += n;
+        System.out.println(e.getKey() + ": média " + soma / e.getValue().size());
+    }
+
+Saída (a ordem pode variar): Ana: média 7.0 / Bruno: média 9.5. Aqui o Map liga cada aluno à sua lista de notas.
+
+## 12. Como escolher a coleção
+- Preciso de **ordem e acesso por posição**, aceito repetidos: **ArrayList**.
+- Preciso de **valores únicos**: **HashSet** (ou TreeSet se quiser ordenado).
+- Preciso **buscar por chave**: **HashMap** (TreeMap se quiser chaves ordenadas).
+- Preciso de **fila**: ArrayDeque/LinkedList. De **pilha**: ArrayDeque.
+- Preciso **manter a ordem de inserção** num Set/Map: LinkedHashSet/LinkedHashMap.
+
+## 13. Erros comuns
+1. **Usar tipo primitivo** em generics (List<int>).
+2. **Esquecer equals/hashCode** em objetos guardados em Set ou chaves de Map.
+3. **Remover dentro do for-each** (ConcurrentModificationException).
+4. **Confundir remove(int) e remove(Object)** em List<Integer>.
+5. **Alterar List.of(...)** (imutável).
+6. **Acessar get(i) em índice inexistente** (IndexOutOfBoundsException).
+7. **Esperar ordem em HashSet/HashMap.**
+8. **Esquecer que Map não é Collection** e não tem add.
+9. **Usar get() de Map sem tratar null.**
+
+## 14. Resumo
+- **Generics** (<T>) dão segurança de tipos e dispensam casts; usam wrappers (Integer, Double).
+- **List**: ordenada, com repetidos, por índice (ArrayList é o padrão; LinkedList para inserções no meio).
+- **Set**: sem repetidos (HashSet rápido; LinkedHashSet mantém ordem; TreeSet ordena). Usa equals/hashCode.
+- **Map**: chave -> valor, chave única (HashMap, LinkedHashMap, TreeMap).
+- **Queue/Deque**: fila e pilha (ArrayDeque, PriorityQueue).
+- Percorra com for-each, Iterator ou forEach; ordene com Comparable/Comparator.
+- **Optional** representa ausência de valor sem null.`},
+"nucleo7_9":{q:[["O que caracteriza uma interface funcional?", ["Ter exatamente um método abstrato", "Não ter métodos", "Ter apenas métodos default"], 0, "Só assim pode ser implementada por uma lambda."], ["Qual interface funcional recebe um valor e devolve boolean?", ["Function", "Predicate", "Supplier"], 1, "Predicate<T> tem o método test, que devolve boolean."], ["Qual destas operações é TERMINAL?", ["filter", "map", "collect"], 2, "collect encerra o pipeline e produz o resultado. filter e map são intermediárias."], ["Qual o resultado?\n    List.of(1,2,3,4).stream().filter(n -> n % 2 == 0).map(n -> n * 10).toList()", ["[20, 40]", "[10, 30]", "[2, 4]"], 0, "Filtra os pares (2, 4) e multiplica por 10: [20, 40]."], ["O que acontece se um pipeline não tiver operação terminal?", ["Executa normalmente", "Nada é executado", "Erro de compilação"], 1, "As operações intermediárias são preguiçosas e só rodam quando há operação terminal."], ["Qual referência a método equivale a s -> s.length()?", ["String::length", "String.length", "length::String"], 0, "Classe::métodoDeInstância usa o próprio parâmetro como objeto."], ["Qual Collector é equivalente ao GROUP BY do SQL?", ["joining", "groupingBy", "counting"], 1, "groupingBy agrupa os elementos por uma chave."], ["Uma variável local usada dentro de uma lambda precisa ser:", ["static", "final ou efetivamente final", "volatile"], 1, "Não pode ser alterada depois de capturada."], ["O que ocorre ao usar um Stream duas vezes após uma operação terminal?", ["Funciona normalmente", "IllegalStateException", "Retorna lista vazia"], 1, "Um stream só pode ser consumido uma vez."], ["Qual interface funcional não recebe nada e devolve um valor?", ["Consumer", "Supplier", "Predicate"], 1, "Supplier<T> tem o método get() e fornece um valor."]],e:[["Dada List<Integer> n = List.of(3, 8, 12, 5, 20), obtenha a soma dos números maiores que 7.", "    int soma = n.stream()\n        .filter(x -> x > 7)\n        .mapToInt(Integer::intValue)\n        .sum();\n    // 8 + 12 + 20 = 40"], ["Dada List<String> nomes, gere uma String com os nomes em MAIÚSCULAS separados por vírgula.", "    String r = nomes.stream()\n        .map(String::toUpperCase)\n        .collect(Collectors.joining(\", \"));"], ["Reescreva com lambda:\n    Comparator<String> c = new Comparator<String>() {\n        public int compare(String a, String b) { return b.compareTo(a); }\n    };", "    Comparator<String> c = (a, b) -> b.compareTo(a);\n\nOu ainda: Comparator.reverseOrder()."], ["Dada uma List<Processo> com o método getVara(), conte quantos processos há por vara.", "    Map<String, Long> q = processos.stream()\n        .collect(Collectors.groupingBy(Processo::getVara, Collectors.counting()));"], ["Verifique se TODOS os números de uma lista são positivos e se ALGUM é maior que 100.", "    boolean todos = lista.stream().allMatch(x -> x > 0);\n    boolean algum = lista.stream().anyMatch(x -> x > 100);"], ["Por que este código não imprime nada?\n    lista.stream().filter(x -> x > 5).map(x -> x * 2);", "Falta a **operação terminal**. filter e map são intermediárias (preguiçosas) e nada executa sem uma terminal. Corrija com .forEach(System.out::println) ou .toList()."], ["Qual é a saída?\n    Stream.of(\"a\",\"bb\",\"ccc\",\"dd\")\n        .filter(s -> s.length() == 2)\n        .forEach(System.out::println);", "Imprime os textos de tamanho 2, um por linha: **bb** e **dd**."]],b:`## Antes de começar
+Você tem uma lista de 1.000 processos e quer: filtrar os do TRF-2, pegar só o número, ordenar e imprimir. Com o que você já sabe, escreveria um laço com if, uma lista auxiliar, outro laço para ordenar... É muito código para uma ideia simples.
+
+Desde o Java 8, as **expressões lambda** e a **Stream API** permitem escrever isso em poucas linhas, de forma **declarativa**: você diz **o que** quer, e não **como** fazer cada passo. É o estilo que mais aparece no Java moderno e nas provas recentes.
+
+Ao final você será capaz de:
+- escrever expressões lambda e referências a métodos;
+- usar as interfaces funcionais Predicate, Function, Consumer e Supplier;
+- construir pipelines de Stream com filter, map, sorted, collect, reduce;
+- diferenciar operações intermediárias e terminais;
+- agrupar e contar dados com Collectors.
+
+## 1. Expressão lambda
+Uma **lambda** é uma **função anônima**, um pedacinho de código que você passa como se fosse um valor.
+
+**Analogia: o bilhete de instrução.** Em vez de contratar um funcionário fixo para fazer uma tarefa (criar uma classe), você entrega um bilhete: "pegue um número e devolva o dobro". A lambda é esse bilhete.
+
+Sintaxe: **(parâmetros) -> corpo**
+
+    (a, b) -> a + b                  // recebe a e b, devolve a soma
+    x -> x * 2                       // um parâmetro: parênteses opcionais
+    () -> System.out.println("Oi")   // sem parâmetros
+    (a, b) -> {                      // corpo com várias linhas e return
+        int soma = a + b;
+        return soma;
+    }
+
+### Onde se usa: interfaces funcionais
+Uma lambda só pode ser usada onde se espera uma **interface funcional**: interface com **um único método abstrato**.
+
+Antes (classe anônima):
+
+    Comparator<String> c = new Comparator<String>() {
+        public int compare(String a, String b) {
+            return a.length() - b.length();
+        }
+    };
+
+Agora (lambda):
+
+    Comparator<String> c = (a, b) -> a.length() - b.length();
+
+Outro exemplo:
+
+    Runnable tarefa = () -> System.out.println("Executando!");
+    new Thread(tarefa).start();
+
+A anotação **@FunctionalInterface** deixa claro (e o compilador confere) que a interface é funcional.
+
+### Variáveis capturadas
+Uma lambda pode usar variáveis locais do método onde foi criada, mas elas devem ser **final ou efetivamente final** (não podem ser alteradas depois).
+
+    int limite = 10;
+    Predicate<Integer> maior = n -> n > limite;   // OK
+    // limite = 20;  (isso quebraria a lambda: erro de compilação)
+
+## 2. Referências a métodos (::)
+Atalho quando a lambda apenas **chama um método existente**:
+
+| tipo | lambda | referência |
+|---|---|---|
+| método estático | x -> Integer.parseInt(x) | Integer::parseInt |
+| método de instância de um objeto | x -> System.out.println(x) | System.out::println |
+| método de instância do parâmetro | s -> s.length() | String::length |
+| construtor | () -> new ArrayList<>() | ArrayList::new |
+
+## 3. As interfaces funcionais principais (java.util.function)
+| interface | método | recebe e devolve | exemplo |
+|---|---|---|---|
+| **Predicate<T>** | test | T -> boolean | n -> n > 0 |
+| **Function<T,R>** | apply | T -> R | s -> s.length() |
+| **Consumer<T>** | accept | T -> nada | s -> System.out.println(s) |
+| **Supplier<T>** | get | nada -> T | () -> "olá" |
+| **UnaryOperator<T>** | apply | T -> T | s -> s.toUpperCase() |
+| **BinaryOperator<T>** | apply | (T,T) -> T | (a, b) -> a + b |
+
+**Como lembrar:** Predicate **testa** (sim/não); Function **transforma**; Consumer **consome** (faz algo e não devolve); Supplier **fornece** (entrega sem receber nada).
+
+    Predicate<String> vazio = s -> s.isEmpty();
+    vazio.test("");                       // true
+    Predicate<String> naoVazio = vazio.negate();   // também há and() e or()
+
+    Function<Integer, Integer> dobro = x -> x * 2;
+    dobro.apply(5);                       // 10
+
+## 4. Streams
+Um **Stream** é uma **sequência de elementos** sobre a qual se aplicam operações em **cadeia** (pipeline). **Não guarda dados e não altera a fonte**: produz um novo resultado.
+
+**Analogia: a esteira de fábrica.** Os produtos (elementos) passam por estações em sequência: uma separa (filter), outra transforma (map), outra ordena (sorted) e, no fim, alguém empacota (collect).
+
+Um pipeline tem **três partes**:
+1. **Fonte**: lista.stream(), Arrays.stream(v), Stream.of(...), IntStream.range(1, 5).
+2. **Operações intermediárias** (devolvem outro Stream; são **preguiçosas**, só executam quando há operação terminal).
+3. **Operação terminal** (encerra e produz o resultado).
+
+    List<Integer> nums = List.of(5, 2, 8, 1, 9, 4);
+
+    List<Integer> resultado = nums.stream()
+        .filter(n -> n > 3)          // intermediária: 5, 8, 9, 4
+        .map(n -> n * 2)             // intermediária: 10, 16, 18, 8
+        .sorted()                    // intermediária: 8, 10, 16, 18
+        .collect(Collectors.toList());   // terminal
+
+    // resultado = [8, 10, 16, 18]
+
+### Operações intermediárias
+- **filter(Predicate)**: mantém só os que satisfazem a condição.
+- **map(Function)**: transforma cada elemento.
+- **sorted()** / sorted(Comparator): ordena.
+- **distinct()**: remove repetidos.
+- **limit(n)** e **skip(n)**: pega os n primeiros / pula os n primeiros.
+- **flatMap**: "achata" listas de listas em um fluxo só.
+- **peek(Consumer)**: espia (útil para depurar).
+
+### Operações terminais
+- **collect(...)**: reúne em lista, set, map.
+- **toList()** (Java 16+): atalho para lista imutável.
+- **forEach(Consumer)**: executa algo em cada elemento.
+- **count()**: quantidade.
+- **sum(), average(), min(), max()**: nas versões numéricas (IntStream etc.).
+- **reduce(...)**: combina todos em um valor.
+- **anyMatch / allMatch / noneMatch**: testes que devolvem boolean.
+- **findFirst() / findAny()**: devolvem Optional.
+
+    boolean temNegativo = nums.stream().anyMatch(n -> n < 0);
+    long pares = nums.stream().filter(n -> n % 2 == 0).count();
+    int soma = nums.stream().mapToInt(Integer::intValue).sum();
+    int total = nums.stream().reduce(0, (a, b) -> a + b);
+
+### Streams numéricos
+IntStream, LongStream e DoubleStream evitam o custo de boxing e oferecem sum, average, max.
+
+    IntStream.rangeClosed(1, 5).sum();                  // 15
+    nums.stream().mapToInt(n -> n).average();           // OptionalDouble
+
+**Regra importante:** um Stream **só pode ser usado uma vez**. Depois de uma operação terminal, tentar reutilizá-lo gera IllegalStateException.
+
+## 5. Collectors
+O collect usa os **Collectors** para montar o resultado:
+
+    // para lista, conjunto, mapa
+    stream.collect(Collectors.toList());
+    stream.collect(Collectors.toSet());
+    stream.collect(Collectors.toMap(p -> p.getNumero(), p -> p.getAssunto()));
+
+    // texto: junta tudo
+    nomes.stream().collect(Collectors.joining(", "));    // "Ana, Bruno, Carla"
+
+    // agrupar
+    Map<String, List<Processo>> porVara = processos.stream()
+        .collect(Collectors.groupingBy(Processo::getVara));
+
+    // contar por grupo
+    Map<String, Long> qtdPorVara = processos.stream()
+        .collect(Collectors.groupingBy(Processo::getVara, Collectors.counting()));
+
+    // dividir em dois grupos (true/false)
+    Map<Boolean, List<Integer>> parte = nums.stream()
+        .collect(Collectors.partitioningBy(n -> n % 2 == 0));
+
+groupingBy é o equivalente ao **GROUP BY** do SQL; filter é o WHERE; sorted é o ORDER BY; map é o SELECT de colunas.
+
+## 6. Um exemplo completo
+    record Servidor(String nome, String cargo, double salario) {}
+
+    List<Servidor> lista = List.of(
+        new Servidor("Ana", "Analista", 12000),
+        new Servidor("Bruno", "Técnico", 7000),
+        new Servidor("Carla", "Analista", 13000),
+        new Servidor("Davi", "Técnico", 7500)
+    );
+
+    // 1) nomes dos analistas, em ordem alfabética
+    List<String> analistas = lista.stream()
+        .filter(s -> s.cargo().equals("Analista"))
+        .map(Servidor::nome)
+        .sorted()
+        .toList();
+    // [Ana, Carla]
+
+    // 2) salário médio por cargo
+    Map<String, Double> media = lista.stream()
+        .collect(Collectors.groupingBy(Servidor::cargo,
+                 Collectors.averagingDouble(Servidor::salario)));
+    // {Analista=12500.0, Técnico=7250.0}
+
+    // 3) maior salário
+    Optional<Servidor> maior = lista.stream()
+        .max(Comparator.comparingDouble(Servidor::salario));
+    // Carla
+
+Cada pipeline equivale a laços com vários ifs e listas auxiliares, em muito menos código e com a intenção mais clara.
+
+(O **record** é um tipo compacto para dados imutáveis, disponível desde o Java 16; gera construtor, getters como nome(), equals, hashCode e toString.)
+
+## 7. Streams paralelos
+Trocar stream() por parallelStream() divide o trabalho entre núcleos do processador. Ajuda em grandes volumes e operações independentes, mas **não é sempre mais rápido** e exige cuidado com estado compartilhado.
+
+## 8. Erros comuns
+1. **Esquecer a operação terminal**: sem ela, nada executa (preguiça).
+2. **Reutilizar um stream** já consumido (IllegalStateException).
+3. **Alterar variável local dentro da lambda** (precisa ser efetivamente final).
+4. **Achar que o stream modifica a lista original**: ele produz um novo resultado.
+5. **Usar lambda onde a interface não é funcional.**
+6. **Confundir map e filter**: map transforma, filter seleciona.
+7. **Usar forEach para acumular resultados** em vez de collect/reduce.
+8. **Chamar get() em Optional vazio** (NoSuchElementException); prefira orElse, ifPresent.
+
+## 9. Resumo
+- **Lambda**: (parâmetros) -> corpo; só vale para **interfaces funcionais** (um método abstrato).
+- **Referência a método**: Classe::metodo.
+- Interfaces: **Predicate** (testa), **Function** (transforma), **Consumer** (consome), **Supplier** (fornece).
+- **Stream**: fonte, operações intermediárias (preguiçosas: filter, map, sorted, distinct, limit) e **uma** terminal (collect, forEach, count, reduce, anyMatch...). Não altera a fonte e se usa uma vez.
+- **Collectors**: toList, toSet, toMap, joining, groupingBy, counting, partitioningBy.
+- Correspondência com SQL: filter=WHERE, map=SELECT, sorted=ORDER BY, groupingBy=GROUP BY.`},
+"nucleo0_1":{q:[["Qual consulta devolve corretamente processos sem vara (vara_id nulo)?", ["WHERE vara_id = NULL", "WHERE vara_id IS NULL", "WHERE vara_id == 0"], 1, "NULL só se testa com IS NULL. Comparar com = dá resultado desconhecido."], ["Qual a diferença entre WHERE e HAVING?", ["WHERE filtra linhas antes de agrupar; HAVING filtra grupos depois", "São idênticos", "HAVING roda antes do GROUP BY"], 0, "HAVING aceita funções de agregação, pois atua sobre os grupos já formados."], ["Qual JOIN devolve todas as linhas da tabela da esquerda, mesmo sem correspondência?", ["INNER JOIN", "LEFT JOIN", "CROSS JOIN"], 1, "LEFT JOIN preserva a esquerda e completa com NULL a direita."], ["O que faz COUNT(*) em comparação com COUNT(coluna)?", ["COUNT(*) conta todas as linhas; COUNT(coluna) ignora valores NULL", "São sempre iguais", "COUNT(coluna) conta linhas, e COUNT(*) conta colunas"], 0, "COUNT(coluna) só conta valores não nulos."], ["Qual comando NÃO pertence ao grupo DDL?", ["CREATE", "ALTER", "UPDATE"], 2, "UPDATE é DML. CREATE e ALTER definem estruturas (DDL)."], ["Qual função de janela atribui posição com empates e PULA números (1, 1, 3)?", ["ROW_NUMBER", "RANK", "DENSE_RANK"], 1, "RANK pula posições após empate. DENSE_RANK não pula."], ["Qual a letra I do ACID?", ["Integridade", "Isolamento", "Indexação"], 1, "Isolamento: transações simultâneas não interferem entre si."], ["O que acontece ao executar 'DELETE FROM processos;' sem WHERE?", ["Nada", "Apaga todas as linhas da tabela", "Apaga a tabela"], 1, "Sem WHERE, a operação atinge todas as linhas. A estrutura da tabela permanece."], ["Qual operador junta resultados MANTENDO os repetidos?", ["UNION", "UNION ALL", "INTERSECT"], 1, "UNION remove repetidos. UNION ALL os mantém e é mais rápido."], ["Para listar varas sem nenhum processo, a melhor estratégia é:", ["INNER JOIN com WHERE p.id IS NULL", "LEFT JOIN de varas com processos e WHERE p.id IS NULL", "COUNT(*) sem GROUP BY"], 1, "O LEFT JOIN mantém as varas, e as sem processo trazem NULL no lado dos processos."], ["Qual a ordem de EXECUÇÃO lógica correta?", ["SELECT, FROM, WHERE", "FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY", "WHERE, FROM, SELECT"], 1, "Por isso o alias do SELECT não vale no WHERE, mas vale no ORDER BY."]],e:[["Usando as tabelas do exemplo, escreva a consulta: número e valor dos processos ATIVOS com valor entre 5000 e 12000, do maior para o menor.", "    SELECT numero, valor\n    FROM processos\n    WHERE situacao = 'Ativo' AND valor BETWEEN 5000 AND 12000\n    ORDER BY valor DESC;\n\nResultado: 0002 (12000), 0004 (8000), 0001 (5000). BETWEEN é inclusivo."], ["Mostre o assunto e a quantidade de processos, somente assuntos com 2 ou mais processos.", "    SELECT assunto, COUNT(*) AS qtd\n    FROM processos\n    GROUP BY assunto\n    HAVING COUNT(*) >= 2;\n\nResultado: Previdenciário (2) e Tributário (2)."], ["Liste número do processo e nome da vara, incluindo os processos sem vara (o nome aparece vazio).", "    SELECT p.numero, v.nome\n    FROM processos p\n    LEFT JOIN varas v ON v.id = p.vara_id;\n\nO processo 0005 aparece com nome NULL."], ["Qual é a saída de COUNT(vara_id) e de COUNT(*) na tabela processos?", "COUNT(*) = **5** (todas as linhas). COUNT(vara_id) = **4**, pois o processo 5 tem vara_id NULL e é ignorado."], ["Escreva uma consulta que mostre, para cada vara (inclusive sem processos), a quantidade de processos.", "    SELECT v.nome, COUNT(p.id) AS qtd\n    FROM varas v\n    LEFT JOIN processos p ON p.vara_id = v.id\n    GROUP BY v.nome;\n\nA Vara Especial aparece com 0, por usar COUNT(p.id) e não COUNT(*)."], ["Encontre os processos de valor acima da média geral.", "    SELECT numero, valor\n    FROM processos\n    WHERE valor > (SELECT AVG(valor) FROM processos);\n\nMédia = 9600, então: 0002 (12000) e 0005 (20000)."], ["Usando função de janela, mostre cada processo com sua posição de valor (1 = maior) dentro do próprio assunto.", "    SELECT numero, assunto, valor,\n           RANK() OVER (PARTITION BY assunto ORDER BY valor DESC) AS posicao\n    FROM processos;"], ["Por que esta consulta dá erro?\n    SELECT assunto, valor, COUNT(*)\n    FROM processos GROUP BY assunto;", "A coluna **valor** não está no GROUP BY nem dentro de uma agregação. Corrija agrupando também por valor, ou usando SUM(valor)/MAX(valor), conforme o objetivo."], ["Explique a diferença entre DELETE, TRUNCATE e DROP.", "DELETE remove linhas (pode ter WHERE e pode ser desfeito em transação). TRUNCATE esvazia a tabela inteira de forma rápida. DROP apaga a tabela inteira, com estrutura e dados."], ["Em uma transferência de R$ 100 da conta 1 para a conta 2, por que precisamos de transação?", "Para garantir **atomicidade**: o débito e o crédito ocorrem juntos ou nenhum ocorre. Sem isso, uma falha entre os dois UPDATEs faria o dinheiro desaparecer. Usa-se BEGIN, os dois UPDATEs e COMMIT (ou ROLLBACK em caso de erro)."]],b:`## Antes de começar
+Imagine uma biblioteca com milhões de fichas. Você não vai ler todas para achar "livros de Machado de Assis publicados antes de 1900". Você **pede** ao bibliotecário: "traga os livros do autor X, publicados antes de 1900, em ordem de título". Você diz **o que** quer, e ele decide **como** buscar.
+
+**SQL** (Structured Query Language, "linguagem de consulta estruturada") é essa forma de pedir dados a um banco de dados relacional. É a linguagem mais cobrada em provas de TI e usada no trabalho diário de qualquer sistema do Judiciário (PJe, eproc, sistemas de gestão).
+
+Ao final você será capaz de:
+- escrever consultas com SELECT, WHERE, ORDER BY e LIMIT;
+- usar funções de agregação com GROUP BY e HAVING;
+- ligar tabelas com INNER, LEFT, RIGHT e FULL JOIN;
+- escrever subconsultas e usar CTEs (WITH);
+- usar funções de janela (ROW_NUMBER, RANK, SUM OVER);
+- inserir, alterar e apagar dados (INSERT, UPDATE, DELETE);
+- criar e alterar tabelas (CREATE, ALTER, DROP) e entender transações.
+
+## 0. O banco de exemplo
+Todos os exemplos usam estas duas tabelas de um tribunal fictício.
+
+**varas**
+
+| id | nome | cidade |
+|---|---|---|
+| 1 | 1ª Vara Federal | Rio de Janeiro |
+| 2 | 2ª Vara Federal | Niterói |
+| 3 | Vara Especial | Vitória |
+
+**processos**
+
+| id | numero | assunto | valor | vara_id | situacao |
+|---|---|---|---|---|---|
+| 1 | 0001 | Previdenciário | 5000 | 1 | Ativo |
+| 2 | 0002 | Tributário | 12000 | 1 | Ativo |
+| 3 | 0003 | Previdenciário | 3000 | 2 | Arquivado |
+| 4 | 0004 | Administrativo | 8000 | 2 | Ativo |
+| 5 | 0005 | Tributário | 20000 | NULL | Ativo |
+
+Note que o processo 5 **não tem vara** (NULL) e que a Vara Especial (3) **não tem processos**. Esses detalhes vão importar nos JOINs.
+
+## 1. SELECT: pedindo colunas
+    SELECT numero, assunto FROM processos;
+
+- **SELECT** diz **quais colunas** quero.
+- **FROM** diz **de qual tabela**.
+
+Para pedir todas as colunas: SELECT * FROM processos; (útil para explorar, mas **evite em sistemas reais**: traz dados desnecessários).
+
+### Apelidos (alias) com AS
+    SELECT numero AS processo, valor * 1.1 AS valor_corrigido FROM processos;
+
+### DISTINCT: sem repetições
+    SELECT DISTINCT assunto FROM processos;
+
+Resultado: Previdenciário, Tributário, Administrativo (cada um uma vez).
+
+## 2. WHERE: filtrando linhas
+    SELECT numero, valor FROM processos WHERE valor > 7000;
+
+Resultado: processos 2, 4 e 5.
+
+### Operadores
+| operador | uso | exemplo |
+|---|---|---|
+| = <> (ou !=) < > <= >= | comparação | valor <> 5000 |
+| AND, OR, NOT | combinação | situacao = 'Ativo' AND valor > 6000 |
+| BETWEEN a AND b | faixa **inclusiva** | valor BETWEEN 5000 AND 12000 |
+| IN (lista) | pertence | assunto IN ('Tributário','Administrativo') |
+| LIKE | padrão de texto | assunto LIKE 'Prev%' |
+| IS NULL / IS NOT NULL | testa nulo | vara_id IS NULL |
+
+**LIKE:** % significa "qualquer sequência de caracteres" e _ significa "exatamente um caractere". 'Prev%' encontra quem começa com Prev; '%ário' encontra quem termina com ário.
+
+### A pegadinha do NULL
+**NULL** significa "valor desconhecido/ausente". Não é zero nem texto vazio. Qualquer comparação com NULL resulta em **desconhecido** (nem verdadeiro nem falso):
+
+    WHERE vara_id = NULL     -- ERRADO: não devolve nada
+    WHERE vara_id IS NULL    -- CERTO: devolve o processo 5
+
+Outras regras do NULL: NULL + 5 é NULL; as agregações (SUM, AVG, COUNT(coluna)) **ignoram** NULLs; COUNT(*) conta linhas inteiras. A função **COALESCE(x, 0)** troca NULL por um valor padrão.
+
+### Precedência: AND antes de OR
+    WHERE assunto = 'Tributário' OR assunto = 'Previdenciário' AND valor > 4000
+
+é lido como Tributário **OU** (Previdenciário E valor > 4000). Use **parênteses** para deixar claro o que se deseja.
+
+## 3. ORDER BY e LIMIT
+    SELECT numero, valor FROM processos ORDER BY valor DESC;
+
+- **ASC** (crescente, é o padrão) e **DESC** (decrescente).
+- Vários critérios: ORDER BY assunto ASC, valor DESC.
+- **LIMIT n** limita a quantidade (PostgreSQL, MySQL); em SQL Server usa-se TOP n; em Oracle, FETCH FIRST n ROWS ONLY.
+- **OFFSET** pula linhas (paginação): LIMIT 10 OFFSET 20.
+
+Os 3 processos de maior valor:
+
+    SELECT numero, valor FROM processos ORDER BY valor DESC LIMIT 3;
+
+## 4. Funções de agregação
+Resumem várias linhas em **um valor**:
+
+| função | faz |
+|---|---|
+| COUNT(*) | conta linhas |
+| COUNT(col) | conta valores não nulos |
+| SUM(col) | soma |
+| AVG(col) | média |
+| MIN(col) / MAX(col) | menor / maior |
+
+    SELECT COUNT(*) AS total, SUM(valor) AS soma, AVG(valor) AS media FROM processos;
+
+Resultado: total 5, soma 48000, media 9600.
+
+## 5. GROUP BY: agrupar
+Calcula a agregação **por grupo**.
+
+**Analogia: separar as fichas em pilhas.** Você separa os processos em pilhas por assunto e depois conta/soma cada pilha.
+
+    SELECT assunto, COUNT(*) AS qtd, SUM(valor) AS total
+    FROM processos
+    GROUP BY assunto;
+
+| assunto | qtd | total |
+|---|---|---|
+| Previdenciário | 2 | 8000 |
+| Tributário | 2 | 32000 |
+| Administrativo | 1 | 8000 |
+
+**Regra de ouro:** toda coluna do SELECT que **não** está dentro de uma função de agregação **tem de estar no GROUP BY**.
+
+### HAVING: filtrar grupos
+- **WHERE** filtra **linhas**, **antes** de agrupar.
+- **HAVING** filtra **grupos**, **depois** de agrupar (pode usar agregações).
+
+    SELECT assunto, SUM(valor) AS total
+    FROM processos
+    WHERE situacao = 'Ativo'
+    GROUP BY assunto
+    HAVING SUM(valor) > 10000;
+
+### Ordem de escrita e de execução
+Escrita: SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.
+**Execução lógica:** FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT. Por isso um alias criado no SELECT **não pode** ser usado no WHERE (ainda não existe), mas pode no ORDER BY.
+
+## 6. JOIN: juntando tabelas
+Os dados ficam em tabelas separadas (para não repetir informação) e o JOIN as **reúne** por uma coluna em comum, normalmente chave estrangeira = chave primária.
+
+**Analogia: duas listas ligadas por um número.** Uma lista de processos traz o "código da vara"; outra lista de varas traz o nome de cada código. O JOIN faz a ligação.
+
+### INNER JOIN
+Devolve só as linhas com **correspondência nas duas** tabelas.
+
+    SELECT p.numero, v.nome
+    FROM processos p
+    INNER JOIN varas v ON v.id = p.vara_id;
+
+Resultado: processos 1 a 4. O processo 5 (sem vara) **some**, e a Vara Especial (sem processos) também.
+
+### LEFT JOIN
+Devolve **todas as linhas da esquerda** e, quando não há par, completa com NULL.
+
+    SELECT p.numero, v.nome
+    FROM processos p
+    LEFT JOIN varas v ON v.id = p.vara_id;
+
+Resultado: processos 1 a 5, e o processo 5 aparece com nome NULL.
+
+### RIGHT JOIN
+O contrário: todas as linhas da **direita**. O mesmo que inverter as tabelas num LEFT JOIN. A Vara Especial apareceria com número NULL.
+
+### FULL JOIN (FULL OUTER)
+**Todas** as linhas de ambos os lados, com NULL onde não há par. (MySQL não tem FULL JOIN direto.)
+
+### CROSS JOIN
+Produto cartesiano: **cada linha de A com cada linha de B** (3 varas x 5 processos = 15 linhas). Raramente se quer isso; esquecer o ON em um JOIN pode causar isso por acidente.
+
+### Quadro-resumo
+| tipo | traz |
+|---|---|
+| INNER | só quem tem par |
+| LEFT | tudo da esquerda + pares |
+| RIGHT | tudo da direita + pares |
+| FULL | tudo de ambos |
+| CROSS | todas as combinações |
+
+### Truque: encontrar quem NÃO tem correspondência
+Varas sem nenhum processo:
+
+    SELECT v.nome
+    FROM varas v
+    LEFT JOIN processos p ON p.vara_id = v.id
+    WHERE p.id IS NULL;
+
+Resultado: Vara Especial.
+
+### Contar por vara, incluindo zero
+    SELECT v.nome, COUNT(p.id) AS qtd
+    FROM varas v
+    LEFT JOIN processos p ON p.vara_id = v.id
+    GROUP BY v.nome;
+
+Use COUNT(p.id), e **não** COUNT(*), para a Vara Especial dar 0 (COUNT(*) contaria a linha única com NULL e daria 1).
+
+### Self join e vários JOINs
+Uma tabela pode se juntar com **ela mesma** (usando aliases diferentes), útil para hierarquias (funcionário e chefe). E é possível encadear vários JOINs na mesma consulta.
+
+## 7. Subconsultas
+Uma **subconsulta** é um SELECT dentro de outro.
+
+    -- processos com valor acima da média
+    SELECT numero, valor
+    FROM processos
+    WHERE valor > (SELECT AVG(valor) FROM processos);
+
+Tipos:
+- **Escalar:** devolve um valor só (como acima).
+- **De lista, com IN:** WHERE vara_id IN (SELECT id FROM varas WHERE cidade = 'Niterói')
+- **Com EXISTS:** testa se a subconsulta devolve alguma linha.
+- **Na cláusula FROM** (tabela derivada), com alias.
+
+    SELECT v.nome
+    FROM varas v
+    WHERE EXISTS (SELECT 1 FROM processos p WHERE p.vara_id = v.id);
+
+Esta é **correlacionada**: usa a coluna v.id da consulta externa e é reavaliada a cada linha.
+
+**Cuidado com NOT IN e NULL:** se a lista contiver NULL, NOT IN não devolve nada. Prefira **NOT EXISTS**.
+
+## 8. CTE (WITH)
+Uma **CTE** (Common Table Expression) dá um nome a uma subconsulta, deixando a consulta mais legível:
+
+    WITH por_vara AS (
+        SELECT vara_id, SUM(valor) AS total
+        FROM processos
+        GROUP BY vara_id
+    )
+    SELECT v.nome, pv.total
+    FROM por_vara pv
+    JOIN varas v ON v.id = pv.vara_id
+    WHERE pv.total > 10000;
+
+CTEs também podem ser **recursivas** (percorrer hierarquias e árvores).
+
+## 9. Operações de conjuntos
+- **UNION**: junta resultados e **remove repetidos**.
+- **UNION ALL**: junta e **mantém repetidos** (mais rápido).
+- **INTERSECT**: só o que aparece nos dois.
+- **EXCEPT** (MINUS no Oracle): o que está no primeiro e não no segundo.
+
+As consultas devem ter o **mesmo número de colunas** com tipos compatíveis.
+
+## 10. Funções de janela (window functions)
+Calculam algo **sobre um conjunto de linhas relacionadas, sem colapsá-las** em uma só (diferente do GROUP BY, que reduz).
+
+**Analogia: ranking em sala de aula.** Cada aluno continua na lista, mas ao lado do nome aparece a sua posição na turma e a média da turma.
+
+Sintaxe: função() **OVER (PARTITION BY ... ORDER BY ...)**
+
+- **PARTITION BY**: divide em grupos (como o GROUP BY, mas sem juntar linhas).
+- **ORDER BY**: define a ordem dentro da partição.
+
+    SELECT numero, assunto, valor,
+           ROW_NUMBER() OVER (PARTITION BY assunto ORDER BY valor DESC) AS posicao,
+           SUM(valor)   OVER (PARTITION BY assunto) AS total_assunto
+    FROM processos;
+
+| numero | assunto | valor | posicao | total_assunto |
+|---|---|---|---|---|
+| 0002 | Tributário | 12000 | ... | 32000 |
+
+(O processo de maior valor de cada assunto recebe posição 1.)
+
+### Principais funções
+| função | faz |
+|---|---|
+| ROW_NUMBER() | numera 1, 2, 3... sem empates |
+| RANK() | posição com empates e **pula** números (1, 1, 3) |
+| DENSE_RANK() | posição com empates **sem pular** (1, 1, 2) |
+| LAG(col) / LEAD(col) | valor da linha **anterior** / **seguinte** |
+| SUM/AVG/COUNT ... OVER | agregação acumulada ou por partição |
+| NTILE(n) | divide em n faixas |
+
+Exemplo clássico: **o maior processo de cada assunto**.
+
+    SELECT * FROM (
+        SELECT p.*, ROW_NUMBER() OVER (PARTITION BY assunto ORDER BY valor DESC) AS rn
+        FROM processos p
+    ) t
+    WHERE rn = 1;
+
+Não se pode filtrar função de janela direto no WHERE, por isso a subconsulta.
+
+## 11. Alterando dados: DML
+**INSERT** (inserir):
+
+    INSERT INTO varas (id, nome, cidade) VALUES (4, '3ª Vara Federal', 'Campos');
+
+**UPDATE** (atualizar):
+
+    UPDATE processos SET situacao = 'Arquivado' WHERE id = 1;
+
+**DELETE** (apagar):
+
+    DELETE FROM processos WHERE situacao = 'Arquivado';
+
+**PERIGO:** UPDATE e DELETE **sem WHERE** atingem **todas as linhas**. Em sistemas reais, teste primeiro com SELECT usando o mesmo WHERE, e use transação.
+
+## 12. Definindo estruturas: DDL
+    CREATE TABLE varas (
+        id     INTEGER PRIMARY KEY,
+        nome   VARCHAR(100) NOT NULL,
+        cidade VARCHAR(60)
+    );
+
+    CREATE TABLE processos (
+        id       INTEGER PRIMARY KEY,
+        numero   VARCHAR(20) NOT NULL UNIQUE,
+        assunto  VARCHAR(60),
+        valor    NUMERIC(12,2) CHECK (valor >= 0),
+        vara_id  INTEGER REFERENCES varas(id)
+    );
+
+    ALTER TABLE processos ADD COLUMN relator VARCHAR(80);
+    DROP TABLE processos;
+
+### Restrições (constraints)
+- **PRIMARY KEY:** identifica a linha; único e não nulo.
+- **FOREIGN KEY / REFERENCES:** liga à chave primária de outra tabela (**integridade referencial**: não deixa apontar para algo que não existe).
+- **UNIQUE:** sem repetição.
+- **NOT NULL:** obrigatório.
+- **CHECK:** condição que o valor deve cumprir.
+- **DEFAULT:** valor padrão.
+
+### Classificação dos comandos
+| grupo | significado | comandos |
+|---|---|---|
+| **DDL** | definição | CREATE, ALTER, DROP, TRUNCATE |
+| **DML** | manipulação | INSERT, UPDATE, DELETE (e SELECT, para alguns autores é DQL) |
+| **DCL** | controle de acesso | GRANT, REVOKE |
+| **TCL** | transações | COMMIT, ROLLBACK, SAVEPOINT |
+
+**DELETE x TRUNCATE x DROP:** DELETE remove linhas (com WHERE, e dá para desfazer em transação); TRUNCATE esvazia a tabela inteira, rápido; DROP apaga a tabela e a estrutura.
+
+## 13. Transações e ACID
+Uma **transação** é um conjunto de operações que deve ser tratado como **uma só**: ou tudo acontece, ou nada.
+
+**Exemplo clássico: transferência bancária.** Debitar R$ 100 da conta A e creditar na conta B. Se o sistema cair depois do débito e antes do crédito, o dinheiro sumiria. A transação garante que ambos aconteçam ou nenhum.
+
+    BEGIN;
+    UPDATE contas SET saldo = saldo - 100 WHERE id = 1;
+    UPDATE contas SET saldo = saldo + 100 WHERE id = 2;
+    COMMIT;      -- confirma tudo (ou ROLLBACK para desfazer)
+
+### As propriedades ACID
+- **A**tomicidade: tudo ou nada.
+- **C**onsistência: o banco sai de um estado válido para outro válido (regras respeitadas).
+- **I**solamento: transações simultâneas não se atrapalham.
+- **D**urabilidade: depois do COMMIT, o dado persiste mesmo se houver falha.
+
+## 14. Índices e visões (noções)
+- **Índice:** estrutura auxiliar (geralmente uma árvore B) que acelera buscas por uma coluna, como o índice remissivo de um livro. Deixa o SELECT mais rápido, mas **atrapalha INSERT/UPDATE** (precisa ser atualizado) e ocupa espaço.
+- **View (visão):** consulta salva com nome, que se usa como se fosse uma tabela. Simplifica e controla acesso.
+
+    CREATE VIEW processos_ativos AS
+    SELECT * FROM processos WHERE situacao = 'Ativo';
+
+## 15. Erros comuns
+1. **= NULL** em vez de IS NULL.
+2. **Esquecer coluna no GROUP BY.**
+3. **WHERE com agregação** (use HAVING).
+4. **Esquecer o ON** do JOIN (vira produto cartesiano).
+5. **UPDATE/DELETE sem WHERE.**
+6. **COUNT(*) em LEFT JOIN** esperando 0.
+7. **NOT IN com NULL na lista.**
+8. **Confundir WHERE e HAVING.**
+9. **Usar alias do SELECT no WHERE.**
+10. **UNION onde se queria UNION ALL** (remove repetidos e é mais lento).
+
+## 16. Resumo
+- **SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT**: a ordem de escrita; WHERE filtra linhas, HAVING filtra grupos.
+- **NULL** exige IS NULL; agregações ignoram NULL (exceto COUNT(*)).
+- **JOINs**: INNER (só pares), LEFT/RIGHT (tudo de um lado), FULL (tudo), CROSS (combinações).
+- **Subconsultas**, **EXISTS** e **CTE (WITH)** estruturam consultas complexas.
+- **Funções de janela** (ROW_NUMBER, RANK, DENSE_RANK, LAG, SUM OVER) calculam sem colapsar linhas.
+- **DML**: INSERT, UPDATE, DELETE. **DDL**: CREATE, ALTER, DROP. **DCL**: GRANT, REVOKE. **TCL**: COMMIT, ROLLBACK.
+- **Transações** seguem **ACID**; **índices** aceleram leituras; **views** são consultas salvas.`},
+"nucleo0_2":{q:[["Como se resolve um relacionamento N:N no modelo relacional?", ["Colocando uma FK em um dos lados", "Criando uma tabela associativa com as duas chaves estrangeiras", "Fundindo as duas tabelas"], 1, "A tabela de junção guarda as duas FKs, que normalmente formam a PK composta."], ["Em um relacionamento 1:N, onde fica a chave estrangeira?", ["No lado 1", "No lado N", "Em uma terceira tabela sempre"], 1, "A tabela do lado N (muitos) guarda a FK apontando para o lado 1."], ["Uma célula com 'Ana, Bruno' viola qual forma normal?", ["1FN", "2FN", "3FN"], 0, "A 1FN exige valores atômicos, um por célula."], ["A 2FN trata de qual problema?", ["Dependência parcial da chave composta", "Dependência transitiva", "Valores multivalorados"], 0, "Atributos não chave devem depender da chave inteira, e não de parte dela."], ["Qual dependência a 3FN elimina?", ["Parcial", "Transitiva (atributo não chave dependendo de outro não chave)", "Funcional"], 1, "Exemplo: processo -> vara -> cidade. A cidade deve ir para a tabela de varas."], ["O que garante a integridade referencial?", ["Chave primária", "Chave estrangeira", "Índice"], 1, "A FK impede apontar para uma linha inexistente na tabela referenciada."], ["Qual atributo normalmente NÃO deve ser armazenado?", ["Identificador", "Derivado (como a idade calculada)", "Composto"], 1, "Atributos derivados podem ser calculados e ficam desatualizados se armazenados."], ["Qual fase da modelagem é independente de tecnologia de banco?", ["Conceitual", "Física", "Implementação"], 0, "O modelo conceitual (MER) descreve o negócio, sem se prender a um SGBD."], ["Qual é uma anomalia de atualização?", ["Impossibilidade de cadastrar uma vara sem processo", "Ter de alterar vários registros para corrigir um mesmo dado repetido, com risco de inconsistência", "Perda de dados ao excluir"], 1, "A redundância obriga a mudar várias linhas; esquecer uma gera inconsistência."], ["Para que serve a desnormalização?", ["Eliminar a chave primária", "Introduzir redundância de propósito para melhorar o desempenho de leitura", "Atingir a 4FN"], 1, "Reduz JOINs em troca de espaço e maior cuidado com consistência."]],e:[["Modele: um servidor trabalha em uma única vara, e uma vara tem muitos servidores. Qual a cardinalidade e onde fica a FK?", "Relação **1:N** entre vara e servidor. A FK **vara_id fica na tabela servidor** (lado N)."], ["Um aluno cursa várias disciplinas e cada disciplina tem vários alunos. Como ficam as tabelas?", "N:N. Tabelas: aluno(id, nome), disciplina(id, nome) e **matricula(aluno_id, disciplina_id, nota)** com PK composta (aluno_id, disciplina_id) e duas FKs."], ["Normalize para 1FN: pedido(num, cliente, itens='caneta, lápis, borracha').", "Itens não pode ser lista na célula. Crie a tabela **item_pedido(pedido_num, item)** com uma linha por item, ligada ao pedido por FK. A tabela pedido fica com (num, cliente)."], ["A tabela matricula(aluno, disciplina, nome_aluno, nota) tem chave (aluno, disciplina). Qual forma normal viola e como corrigir?", "Viola a **2FN**: nome_aluno depende só de aluno (parte da chave). Corrija movendo nome_aluno para a tabela aluno(id, nome), e deixando matricula(aluno, disciplina, nota)."], ["A tabela funcionario(id, nome, depto_id, nome_depto). Qual forma normal viola?", "Viola a **3FN**: nome_depto depende de depto_id (atributo não chave), e não diretamente de id (dependência transitiva). Crie depto(id, nome) e deixe só depto_id em funcionario."], ["Diferencie chave primária, candidata e estrangeira.", "**Primária:** a escolhida para identificar a linha (única e não nula). **Candidata:** qualquer coluna/conjunto que poderia ser primária. **Estrangeira:** coluna que referencia a PK de outra tabela e garante integridade referencial."], ["Escreva o CREATE TABLE de uma tabela 'servidor' com id (PK), nome obrigatório, cpf único e vara_id referenciando vara(id).", "    CREATE TABLE servidor (\n        id      INTEGER PRIMARY KEY,\n        nome    VARCHAR(100) NOT NULL,\n        cpf     CHAR(11) UNIQUE,\n        vara_id INTEGER REFERENCES vara(id)\n    );"], ["Cite as três anomalias causadas por tabelas não normalizadas.", "**Inserção** (não dá para cadastrar um dado sem outro), **atualização** (mudar um fato exige alterar várias linhas) e **exclusão** (apagar uma linha faz perder outro dado que estava junto)."], ["Para um relatório mensal muito pesado, com vários JOINs, a equipe criou uma tabela com dados repetidos. Como se chama essa decisão e qual o risco?", "**Desnormalização.** Ganha-se velocidade de leitura, mas há redundância e risco de inconsistência, exigindo rotinas para manter os dados sincronizados."]],b:`## Antes de começar
+Antes de construir uma casa, o arquiteto desenha a **planta**. Se começar a levantar paredes sem planta, a casa sai torta e custa caro consertar depois. Com banco de dados é igual: antes de criar tabelas, fazemos a **modelagem**, o desenho de quais informações existem e como se relacionam.
+
+Um banco mal modelado causa dados repetidos, informações contraditórias e consultas lentas. Um bem modelado é consistente e fácil de evoluir. Por isso o tema aparece com frequência nas provas de TI.
+
+Ao final você será capaz de:
+- explicar as três fases da modelagem (conceitual, lógica e física);
+- identificar entidades, atributos e relacionamentos;
+- reconhecer cardinalidades 1:1, 1:N e N:N e resolvê-las em tabelas;
+- definir chave primária, estrangeira, candidata e composta;
+- aplicar a normalização (1FN, 2FN, 3FN e noção de BCNF);
+- decidir quando desnormalizar.
+
+## 1. As três fases da modelagem
+| fase | pergunta | resultado |
+|---|---|---|
+| **Conceitual** | **O que** existe no negócio? | Modelo Entidade-Relacionamento (MER/DER), sem se preocupar com tecnologia |
+| **Lógica** | **Como** isso vira tabelas? | tabelas, colunas, chaves, tipos genéricos |
+| **Física** | **Como** fica no SGBD escolhido? | tipos exatos, índices, partições, scripts SQL |
+
+**Analogia: a casa.** A fase conceitual é a conversa com o cliente ("quero 3 quartos"); a lógica é a planta; a física é o projeto de obra com marcas de material.
+
+## 2. Modelo Entidade-Relacionamento (MER)
+### Entidade
+É "algo do mundo real sobre o que queremos guardar informação": Processo, Vara, Servidor, Parte. Vira uma **tabela**. Uma entidade tem **instâncias** (cada processo concreto, que vira uma **linha**).
+
+### Atributo
+São as características da entidade: número, data de distribuição, valor. Vira uma **coluna**. Tipos:
+- **Simples:** não se divide (valor).
+- **Composto:** pode ser dividido (endereço em rua, cidade, CEP).
+- **Multivalorado:** pode ter vários valores (telefones de uma pessoa). Exige tabela própria.
+- **Derivado:** calculado de outro (idade, a partir da data de nascimento). Normalmente **não se guarda**.
+- **Identificador:** distingue uma instância das outras (número do processo, CPF).
+
+### Relacionamento
+É a ligação entre entidades, geralmente descrita por um verbo: um Servidor **atua em** uma Vara; um Processo **tramita em** uma Vara.
+
+### Cardinalidade
+Quantas instâncias de um lado se ligam a quantas do outro.
+
+| tipo | significado | exemplo |
+|---|---|---|
+| **1:1** | um para um | Servidor e Crachá (cada servidor tem um crachá, e cada crachá é de um servidor) |
+| **1:N** | um para muitos | Vara e Processo (uma vara tem muitos processos; cada processo está em uma vara) |
+| **N:N** | muitos para muitos | Processo e Parte (um processo tem várias partes; uma pessoa pode ser parte em vários processos) |
+
+Existe também a **participação** (obrigatória ou opcional): todo processo precisa ter vara? Pode existir vara sem processo?
+
+### Entidade fraca
+Só existe em função de outra e não tem identificador próprio (ex.: Dependente de um Servidor). Sua chave inclui a chave da entidade forte.
+
+### Generalização/especialização
+Uma entidade geral (Pessoa) com tipos específicos (Servidor, Advogado). Como na herança da programação.
+
+## 3. Chaves
+- **Chave primária (PK):** identifica **unicamente** cada linha; não pode repetir nem ser nula. **Uma por tabela.**
+- **Chave candidata:** qualquer coluna (ou conjunto) que **poderia** ser a primária (CPF, e-mail único). A escolhida vira a PK; as demais viram **alternativas** (UNIQUE).
+- **Chave composta:** formada por **mais de uma coluna** (ex.: matrícula + disciplina).
+- **Chave substituta (surrogate):** número artificial sem significado de negócio (id automático). **Chave natural** é um dado real (CPF).
+- **Chave estrangeira (FK):** coluna que **referencia** a PK de outra tabela e cria o relacionamento. Garante a **integridade referencial**: não é possível apontar para algo inexistente.
+
+**Analogia: o RG e a referência.** A PK é o CPF da pessoa na tabela de pessoas. Em outra tabela, "processos", a coluna "autor_cpf" é a FK: aponta para uma pessoa que existe.
+
+### Ações referenciais
+O que fazer com as linhas filhas se a linha mãe for apagada ou alterada: **RESTRICT/NO ACTION** (bloqueia), **CASCADE** (apaga/atualiza em cascata), **SET NULL** (zera a FK), **SET DEFAULT**.
+
+## 4. Do modelo conceitual às tabelas (mapeamento)
+**Regras de conversão:**
+1. **Cada entidade** vira uma tabela; o identificador vira a PK.
+2. **Relacionamento 1:N:** a **FK vai para o lado N**.
+3. **Relacionamento 1:1:** a FK pode ficar em qualquer lado (com UNIQUE), ou as tabelas se fundem.
+4. **Relacionamento N:N:** cria-se uma **tabela associativa** (de junção) com as duas FKs, que juntas formam a PK composta.
+5. **Atributo multivalorado:** vira uma **tabela própria** ligada à entidade.
+6. **Atributo composto:** vira várias colunas.
+
+### Exemplo
+    vara (id PK, nome, cidade)
+    processo (id PK, numero UNIQUE, assunto, valor, vara_id FK -> vara.id)
+    parte (id PK, nome, cpf_cnpj)
+    processo_parte (processo_id FK, parte_id FK, papel, PK(processo_id, parte_id))
+
+A tabela **processo_parte** resolve o N:N entre processo e parte. Note que ela pode ter atributos próprios, como o **papel** (autor, réu).
+
+    CREATE TABLE processo_parte (
+        processo_id INTEGER REFERENCES processo(id),
+        parte_id    INTEGER REFERENCES parte(id),
+        papel       VARCHAR(20) NOT NULL,
+        PRIMARY KEY (processo_id, parte_id)
+    );
+
+## 5. Notações de diagrama
+- **Peter Chen:** entidades em retângulos, relacionamentos em losangos, atributos em elipses.
+- **Pé de galinha (crow's foot):** muito usada em ferramentas; a linha termina em "garra" no lado N.
+- **UML (diagrama de classes):** também pode ser usado para modelar.
+
+## 6. Por que normalizar?
+Veja uma tabela mal projetada, tudo em um lugar só:
+
+| processo | assunto | vara | cidade_vara | partes |
+|---|---|---|---|---|
+| 0001 | Previdenciário | 1ª Vara | Rio | Ana, Bruno |
+| 0002 | Tributário | 1ª Vara | Rio | Carla |
+| 0003 | Previdenciário | 2ª Vara | Niterói | Davi |
+
+Problemas (as **anomalias**):
+- **Redundância:** "1ª Vara / Rio" se repete a cada processo.
+- **Anomalia de atualização:** se a 1ª Vara mudar de cidade, preciso corrigir **várias linhas**; se esquecer uma, o banco fica inconsistente.
+- **Anomalia de inserção:** não consigo cadastrar uma nova vara sem ter um processo.
+- **Anomalia de exclusão:** ao apagar o único processo de uma vara, perco os dados da vara.
+- A coluna "partes" guarda **vários valores** em uma célula, o que dificulta buscas.
+
+**Normalização** é o processo de **organizar as tabelas em etapas (formas normais)** para eliminar essas anomalias.
+
+## 7. As formas normais
+### 1FN: Primeira Forma Normal
+Regras:
+- Cada célula guarda **um único valor** (atômico). Sem listas em uma célula.
+- Sem **grupos repetitivos** (colunas parte1, parte2, parte3).
+- Cada linha é identificável (há chave).
+
+Problema na tabela acima: "Ana, Bruno" em uma célula. **Solução:** uma linha por parte, ou melhor, uma tabela própria de partes.
+
+### 2FN: Segunda Forma Normal
+Está na 1FN **e** não tem **dependência parcial**: todo atributo não chave depende da **chave inteira**. (Só importa quando a chave é **composta**.)
+
+Exemplo: tabela processo_parte(processo_id, parte_id, papel, **nome_parte**). Chave composta = (processo_id, parte_id). O nome_parte depende **só de parte_id** (parte da chave). **Solução:** mover nome_parte para a tabela parte.
+
+**Frase para decorar:** "Cada atributo depende **da chave**" (2FN).
+
+### 3FN: Terceira Forma Normal
+Está na 2FN **e** não tem **dependência transitiva**: atributos não chave **não dependem de outros atributos não chave**.
+
+Exemplo: processo(id, numero, vara_id, **cidade_vara**). A cidade depende da vara, e a vara depende do processo: **processo -> vara -> cidade** (transitiva). **Solução:** mover cidade para a tabela vara.
+
+**Frase para decorar (clássica):** "Cada atributo depende **da chave, de toda a chave e nada mais que a chave**" (so help me Codd). Chave = 1FN; toda a chave = 2FN; nada além da chave = 3FN.
+
+### BCNF (Boyce-Codd)
+Versão mais rigorosa da 3FN: **todo determinante deve ser chave candidata**. Aparece quando há várias chaves candidatas sobrepostas. Na prática, a maior parte dos bancos que chegam à 3FN já está em BCNF.
+
+### 4FN e 5FN
+- **4FN:** elimina dependências multivaloradas independentes.
+- **5FN:** elimina dependências de junção. Raramente cobradas além do conceito.
+
+### O resultado da normalização do exemplo
+    vara (id PK, nome, cidade)
+    processo (id PK, numero, assunto, vara_id FK)
+    parte (id PK, nome)
+    processo_parte (processo_id, parte_id, papel)
+
+Cada fato está **em um único lugar**.
+
+## 8. Dependência funcional
+Dizemos que **A determina B** (A -> B) quando, conhecendo A, sabemos exatamente B. Exemplos: cpf -> nome; id_vara -> cidade. As formas normais são regras sobre dependências funcionais:
+- 2FN: sem dependência de **parte** da chave.
+- 3FN: sem dependência de atributo **não chave**.
+
+## 9. Desnormalização
+**Desnormalizar** é, de propósito, **reintroduzir redundância** para ganhar **desempenho de leitura** (menos JOINs). É comum em **data warehouse** e relatórios. O custo: mais espaço e maior risco de inconsistência, exigindo cuidados na atualização.
+
+Em modelagem **dimensional** (BI), usam-se **fatos** (medidas, como valor da causa) e **dimensões** (por vara, por data, por assunto), em esquemas **estrela** e **floco de neve**.
+
+## 10. Integridade e regras
+- **Integridade de entidade:** PK não nula e única.
+- **Integridade referencial:** FK aponta para uma PK existente (ou é NULL, se permitido).
+- **Integridade de domínio:** valores dentro de tipo e faixa (CHECK, NOT NULL).
+- **Integridade definida pelo usuário:** regras de negócio (por triggers ou aplicação).
+
+## 11. Modelo relacional: termos formais
+| termo formal | termo comum |
+|---|---|
+| relação | tabela |
+| tupla | linha |
+| atributo | coluna |
+| domínio | conjunto de valores válidos |
+| grau | número de colunas |
+| cardinalidade (da relação) | número de linhas |
+
+O modelo relacional foi proposto por **E. F. Codd** (1970) e usa a **álgebra relacional** (seleção, projeção, junção, união, diferença) como base teórica do SQL.
+
+## 12. Erros comuns
+1. **Guardar listas em uma célula** (viola 1FN).
+2. **Esquecer a tabela associativa** no N:N.
+3. **Colocar a FK do lado errado** (no 1:N vai no lado N).
+4. **Guardar atributos derivados** (idade) que ficam desatualizados.
+5. **Confundir chave candidata com primária.**
+6. **Normalizar sem critério** (separar demais complica consultas) ou **nunca normalizar**.
+7. **Esquecer a restrição UNIQUE** nas chaves alternativas.
+8. **Confundir 2FN e 3FN:** 2FN = dependência parcial da chave composta; 3FN = dependência transitiva.
+
+## 13. Resumo
+- Modelagem: **conceitual** (MER), **lógica** (tabelas), **física** (SGBD).
+- **Entidade** = tabela; **atributo** = coluna; **relacionamento** com cardinalidade 1:1, 1:N, N:N (este vira **tabela associativa**).
+- **PK** (única, não nula), **FK** (integridade referencial), chave candidata, composta, substituta.
+- **Normalização:** 1FN (valores atômicos), 2FN (sem dependência parcial), 3FN (sem dependência transitiva), BCNF (todo determinante é chave candidata).
+- Objetivo: eliminar redundância e as **anomalias** de inserção, atualização e exclusão.
+- **Desnormalizar** é aceitável para ganhar desempenho em leitura (BI/DW).`},
+"nucleo0_0":{q:[["Qual é a porta padrão do PostgreSQL?", ["3306", "5432", "1433"], 1, "PostgreSQL usa 5432. MySQL usa 3306 e SQL Server, 1433."], ["Qual linguagem procedural é típica do Oracle?", ["T-SQL", "PL/SQL", "PL/pgSQL"], 1, "PL/SQL é do Oracle, T-SQL do SQL Server e PL/pgSQL do PostgreSQL."], ["Qual motor de armazenamento padrão do MySQL suporta transações e chaves estrangeiras?", ["MyISAM", "InnoDB", "Memory"], 1, "InnoDB oferece ACID, FKs e bloqueio por linha."], ["O que é MVCC?", ["Um tipo de índice", "Controle de concorrência por múltiplas versões, em que leitores não bloqueiam escritores", "Uma forma de backup"], 1, "Cada transação vê uma versão consistente dos dados, evitando bloqueios entre leitura e escrita."], ["Qual a diferença entre backup incremental e diferencial?", ["Incremental copia o que mudou desde o último backup; diferencial, desde o último completo", "São iguais", "Diferencial copia tudo"], 0, "O diferencial acumula tudo desde o último full; o incremental só desde o último backup de qualquer tipo."], ["Para que serve o log de transações (WAL)?", ["Acelerar o SELECT", "Garantir durabilidade e permitir recuperação após falha", "Criar índices"], 1, "As alterações são registradas antes de gravadas, permitindo refazer ou desfazer."], ["O que é RPO?", ["Tempo máximo para voltar a operar", "Quantidade máxima de dados que se aceita perder", "Nome de um índice"], 1, "RPO (Recovery Point Objective) mede a perda de dados tolerável; RTO mede o tempo de recuperação."], ["Qual destas afirmações sobre NoSQL é correta?", ["Nunca tem esquema nem modelo", "Costuma oferecer esquema flexível e escala horizontal", "Não aceita consultas"], 1, "Há vários modelos (documento, chave-valor, coluna, grafo), geralmente com esquema flexível."], ["Qual o operador de diferença entre consultas no Oracle?", ["EXCEPT", "MINUS", "SUBTRACT"], 1, "O Oracle usa MINUS, enquanto PostgreSQL e SQL Server usam EXCEPT."], ["Como se previne SQL Injection?", ["Concatenando o texto do usuário no SQL", "Usando consultas parametrizadas (prepared statements)", "Apagando o log"], 1, "Os parâmetros são tratados como dados, nunca como parte do comando."]],e:[["Associe cada item ao SGBD: (a) SSMS; (b) PostGIS; (c) RAC; (d) AUTO_INCREMENT.", "(a) SSMS: **SQL Server**. (b) PostGIS: **PostgreSQL**. (c) RAC: **Oracle**. (d) AUTO_INCREMENT: **MySQL**."], ["Escreva a consulta que devolve apenas as 5 primeiras linhas de processos, em PostgreSQL/MySQL, em SQL Server e em Oracle moderno.", "PostgreSQL/MySQL: SELECT * FROM processos LIMIT 5; SQL Server: SELECT TOP 5 * FROM processos; Oracle: SELECT * FROM processos FETCH FIRST 5 ROWS ONLY;"], ["Um servidor tem backup completo no domingo. De segunda a sábado ele faz backups. Na sexta, quer restaurar. Quais backups serão necessários se forem (a) diferenciais; (b) incrementais?", "(a) Diferenciais: o **completo de domingo + o diferencial de quinta** (ou o da sexta, se já feito), pois cada diferencial acumula desde o completo. (b) Incrementais: o **completo + todos os incrementais**, em sequência, de segunda até o último."], ["Por que uma réplica não substitui o backup?", "Porque a réplica copia as mudanças em tempo quase real, inclusive um DELETE acidental ou um dado corrompido. O backup guarda pontos no tempo do passado, permitindo recuperar um estado anterior."], ["Classifique: Redis, MongoDB, Neo4j, PostgreSQL.", "Redis: NoSQL chave-valor. MongoDB: NoSQL de documentos. Neo4j: NoSQL de grafos. PostgreSQL: relacional."], ["Explique o que o otimizador faz e como ver o plano de uma consulta.", "O otimizador escolhe, entre vários caminhos possíveis (uso de índices, ordem dos JOINs), o de menor custo estimado. O plano é visto com EXPLAIN (PostgreSQL/MySQL), plano de execução (SQL Server) ou EXPLAIN PLAN (Oracle)."], ["Qual o risco de criar índices em todas as colunas?", "Ocupam espaço e deixam INSERT, UPDATE e DELETE mais lentos, pois todos os índices precisam ser atualizados. Devem existir onde ajudam consultas frequentes."], ["Qual a diferença entre RPO e RTO? Dê um exemplo.", "RPO é o máximo de **dados** que se aceita perder (ex.: 15 minutos de transações). RTO é o máximo de **tempo** parado até voltar a operar (ex.: 2 horas)."]],b:`## Antes de começar
+Um **banco de dados** é um conjunto organizado de informações. O **SGBD** (Sistema de Gerenciamento de Banco de Dados) é o **programa que administra** esse conjunto: guarda, protege, responde às consultas e controla quem acessa.
+
+**Analogia: a biblioteca.** Os livros são os dados. O SGBD é o conjunto formado pelo prédio, pelo sistema de catalogação, pelos bibliotecários e pelas regras de empréstimo: ele cuida de onde cada livro fica, quem pode pegá-lo e garante que dois leitores não levem o mesmo exemplar ao mesmo tempo.
+
+O edital do TRF-2 pede os SGBDs **PostgreSQL, SQL Server, MySQL e Oracle**. Esta aula mostra o que há em comum entre eles e o que cada um tem de característico.
+
+Ao final você será capaz de:
+- explicar o que um SGBD faz e como é a arquitetura de um banco relacional;
+- distinguir banco relacional e NoSQL;
+- reconhecer as características de PostgreSQL, SQL Server, MySQL e Oracle;
+- comparar as diferenças de sintaxe mais cobradas;
+- entender o papel de índices, otimizador, logs e backup.
+
+## 1. O que um SGBD faz
+1. **Armazena** os dados de forma organizada e persistente.
+2. **Responde consultas** (SQL) com eficiência.
+3. **Garante a integridade** (chaves, restrições).
+4. **Controla a concorrência**: vários usuários ao mesmo tempo sem bagunça.
+5. **Garante transações** (ACID).
+6. **Protege** (autenticação, permissões) e permite **backup e recuperação**.
+
+### Arquitetura simplificada
+- **Cliente** envia o SQL (aplicação, ferramenta).
+- **Processador de consultas:** analisa, otimiza e monta o **plano de execução**.
+- **Gerenciador de armazenamento:** lê e grava páginas em disco, com **cache em memória (buffer)**.
+- **Gerenciador de transações e logs:** garante o ACID e a recuperação.
+- **Dados + índices + log** em disco.
+
+### O log de transações
+Antes de alterar os dados no disco, o SGBD escreve a intenção no **log** (técnica **WAL**, Write-Ahead Logging). Se o servidor cair, ao reiniciar ele **refaz** (redo) o que foi confirmado e **desfaz** (undo) o que não foi. É assim que cumpre a **durabilidade** do ACID.
+
+### O otimizador
+Para a mesma consulta há vários caminhos (usar índice ou ler a tabela toda, escolher a ordem dos JOINs). O **otimizador** estima o custo de cada um e escolhe o menor. Para ver o plano: **EXPLAIN** (PostgreSQL e MySQL), plano de execução (SQL Server), EXPLAIN PLAN (Oracle).
+
+## 2. Banco relacional x NoSQL
+| | relacional (SQL) | NoSQL |
+|---|---|---|
+| modelo | tabelas, linhas, colunas, relacionamentos | documentos, chave-valor, colunas, grafos |
+| esquema | **rígido** (definido antes) | **flexível** |
+| consistência | forte (ACID) | muitas vezes **eventual** (BASE) |
+| escala | principalmente vertical | principalmente **horizontal** |
+| exemplos | PostgreSQL, MySQL, SQL Server, Oracle | MongoDB (documentos), Redis (chave-valor), Cassandra (colunas), Neo4j (grafos) |
+
+Quando usar: dados estruturados com regras e transações (sistemas jurídicos, financeiros) combinam com relacional. Grandes volumes variáveis, cache e grafos de relacionamento podem pedir NoSQL.
+
+**Teorema CAP:** em um sistema distribuído, não é possível garantir ao mesmo tempo **C**onsistência, **A**lta disponibilidade e tolerância a **P**artição de rede: escolhe-se duas das três diante de uma falha.
+
+**ACID x BASE:** ACID (Atomicidade, Consistência, Isolamento, Durabilidade) prioriza correção; BASE (Basically Available, Soft state, Eventual consistency) prioriza disponibilidade e escala.
+
+## 3. PostgreSQL
+- **Código aberto**, licença permissiva (PostgreSQL License), mantido por comunidade.
+- Muito aderente ao padrão SQL, e muito **extensível**.
+- **MVCC** (Multiversion Concurrency Control): leitores não bloqueiam escritores, porque cada transação enxerga uma "foto" dos dados. Linhas antigas ficam acumuladas e são limpas pelo **VACUUM**.
+- Tipos ricos: **JSON/JSONB**, arrays, intervalos, geométricos, UUID. Extensões como **PostGIS** (geografia).
+- Recursos: CTEs, funções de janela, índices variados (B-tree, Hash, **GIN**, **GiST**, BRIN), particionamento, replicação, **PL/pgSQL**.
+- Porta padrão: **5432**. Ferramentas: psql, pgAdmin.
+- Auto incremento: **SERIAL** ou **IDENTITY** (sequências).
+- Comum em órgãos públicos pela ausência de licença.
+
+## 4. MySQL
+- **Código aberto** (hoje da Oracle); versão derivada: **MariaDB**.
+- Muito popular em aplicações web (**LAMP**: Linux, Apache, MySQL, PHP).
+- Arquitetura com **motores de armazenamento** (storage engines) plugáveis:
+  - **InnoDB** (padrão): transações ACID, chaves estrangeiras, bloqueio por linha, MVCC.
+  - **MyISAM** (antigo): sem transações nem FK, bloqueio por tabela, rápido para leitura.
+- Auto incremento: **AUTO_INCREMENT**.
+- Porta padrão: **3306**.
+- Paginação: LIMIT/OFFSET. Aspas de identificadores: crases (\`).
+- Diferenças históricas: menos recursos avançados que o PostgreSQL (mais próximos nas versões recentes).
+
+## 5. SQL Server (Microsoft)
+- **Comercial** (existem edições Express gratuita e Developer).
+- Integra-se bem ao ecossistema **Windows, .NET e Active Directory**.
+- Linguagem procedural: **T-SQL** (Transact-SQL).
+- Paginação com **TOP n** ou OFFSET/FETCH.
+- Auto incremento: **IDENTITY(1,1)**.
+- Porta padrão: **1433**. Ferramenta: **SQL Server Management Studio (SSMS)**.
+- Recursos: **SQL Server Agent** (agendamento de jobs), Integration Services (**SSIS**, ETL), Analysis Services (**SSAS**, BI), Reporting Services (**SSRS**), **Always On** (alta disponibilidade).
+- Variáveis começam com @ (DECLARE @x INT). Identificadores entre colchetes [ ].
+
+## 6. Oracle Database
+- **Comercial**, referência em grandes corporações e órgãos públicos; muito robusto, com muitos recursos de alta disponibilidade.
+- Linguagem procedural: **PL/SQL**.
+- Paginação: FETCH FIRST n ROWS ONLY (versões atuais); antigamente, ROWNUM.
+- Auto incremento: **SEQUENCE** (e IDENTITY nas versões novas).
+- Porta padrão: **1521**. Ferramentas: SQL*Plus, SQL Developer.
+- Recursos: **RAC** (Real Application Clusters, vários servidores acessando o mesmo banco), **Data Guard** (réplica para recuperação de desastres), **Exadata**, particionamento avançado.
+- Particularidades: tabela **DUAL** (SELECT 1 FROM DUAL), **MINUS** em vez de EXCEPT, string vazia tratada como NULL, VARCHAR2 e NUMBER como tipos.
+
+## 7. Quadro comparativo
+| | PostgreSQL | MySQL | SQL Server | Oracle |
+|---|---|---|---|---|
+| licença | aberta | aberta (dupla) | comercial | comercial |
+| linguagem procedural | PL/pgSQL | SQL/PSM (procedures) | T-SQL | PL/SQL |
+| porta padrão | 5432 | 3306 | 1433 | 1521 |
+| auto incremento | SERIAL/IDENTITY | AUTO_INCREMENT | IDENTITY | SEQUENCE/IDENTITY |
+| limitar linhas | LIMIT | LIMIT | TOP / FETCH | FETCH FIRST / ROWNUM |
+| diferença de conjuntos | EXCEPT | EXCEPT (8.0.31+) | EXCEPT | MINUS |
+| tipo texto longo | TEXT | TEXT | VARCHAR(MAX) | CLOB |
+| destaque | extensível, JSONB | web, simplicidade | ecossistema Microsoft | alta disponibilidade, RAC |
+
+## 8. Índices (visão geral)
+Índice é uma estrutura auxiliar que acelera a busca.
+- **B-tree** (padrão): ótimo para igualdade e faixas (=, <, >, BETWEEN, ORDER BY).
+- **Hash:** só igualdade.
+- **Bitmap** (Oracle): colunas com poucos valores distintos.
+- **Texto completo, GIN/GiST** (PostgreSQL): busca em texto, JSON, geometria.
+- **Clustered x não clustered** (SQL Server): o índice agrupado define a ordem física da tabela (só um por tabela).
+- **Cobertura:** índice que contém todas as colunas da consulta, dispensando acessar a tabela.
+
+Custos: ocupa espaço e torna INSERT/UPDATE/DELETE mais lentos. Não vale indexar tudo.
+
+## 9. Backup e recuperação
+- **Backup completo (full):** cópia de tudo.
+- **Incremental:** só o que mudou desde o **último backup** (qualquer tipo).
+- **Diferencial:** o que mudou desde o último **completo**.
+- **Backup lógico** (exporta SQL/estruturas, como pg_dump, mysqldump) x **físico** (copia arquivos).
+- **Recuperação até um ponto no tempo (PITR):** restaura um backup e reaplica os logs até o instante desejado.
+- **Regra 3-2-1:** 3 cópias, em 2 tipos de mídia, 1 fora do local.
+- Métricas: **RPO** (quanto de dado posso perder) e **RTO** (quanto tempo posso ficar fora).
+
+## 10. Alta disponibilidade e escala
+- **Replicação:** cópia dos dados em outro servidor (primário e réplica); a réplica serve para leitura e para assumir em falha (**failover**).
+- **Cluster:** vários servidores trabalhando juntos.
+- **Particionamento:** divide uma tabela grande em partes (por data, por faixa).
+- **Sharding:** distribui dados entre servidores diferentes.
+- **Escala vertical:** máquina maior. **Horizontal:** mais máquinas.
+
+## 11. Segurança em SGBDs
+- Autenticação e **perfis/papéis (roles)**; **GRANT** e **REVOKE** para privilégios; princípio do **menor privilégio**.
+- **Criptografia** em repouso e em trânsito (TLS).
+- **Auditoria** de acessos.
+- Prevenção de **SQL Injection** com consultas parametrizadas (prepared statements). Exemplo de risco: concatenar o texto digitado pelo usuário no SQL.
+
+## 12. Objetos programáveis
+- **View:** consulta salva.
+- **Stored procedure:** rotina armazenada no banco, que pode ter lógica e várias instruções.
+- **Function:** devolve um valor e pode ser usada em consultas.
+- **Trigger (gatilho):** executa automaticamente em um evento (INSERT, UPDATE, DELETE), útil para auditoria; usar com moderação, pois esconde lógica.
+
+## 13. Erros comuns
+1. **Escolher SGBD sem considerar** licença, equipe e necessidade.
+2. **Confundir porta padrão** de cada SGBD.
+3. **Confundir NoSQL com "sem estrutura"**: há modelos e consistência diferentes.
+4. **Indexar todas as colunas.**
+5. **Achar que backup e replicação são a mesma coisa**: a réplica também propaga um DELETE errado.
+6. **Confundir incremental e diferencial.**
+7. **Ignorar o EXPLAIN** ao investigar lentidão.
+
+## 14. Resumo
+- **SGBD** administra dados: armazenamento, consultas, integridade, concorrência, transações, segurança e backup. O **log (WAL)** garante durabilidade; o **otimizador** escolhe o plano.
+- **Relacional** (ACID, esquema rígido) x **NoSQL** (flexível, escala horizontal, consistência eventual). **CAP**: escolha duas de três.
+- **PostgreSQL:** aberto, MVCC, JSONB, extensível (5432). **MySQL:** aberto, InnoDB, web (3306). **SQL Server:** Microsoft, T-SQL, SSMS (1433). **Oracle:** PL/SQL, RAC, Data Guard (1521).
+- **Índices B-tree** aceleram leitura e custam na escrita. **Backup:** full, incremental, diferencial; **RPO** e **RTO**.
+- Use **prepared statements** contra SQL Injection.`},
+"nucleo0_3":{q:[["Qual é o nome correto de uma migration versionada do Flyway?", ["V2_criar_tabela.sql", "V2__criar_tabela.sql", "2__criar_tabela.sql"], 1, "O padrão é prefixo V, versão, DOIS sublinhados, descrição e .sql."], ["Qual tabela o Flyway usa para registrar as migrations aplicadas?", ["flyway_log", "flyway_schema_history", "migrations"], 1, "A flyway_schema_history guarda versão, checksum, data e sucesso."], ["O que ocorre se você editar uma migration já aplicada?", ["Nada", "O checksum muda e a validação acusa erro", "O Flyway reaplica automaticamente"], 1, "O checksum detecta a alteração e protege o histórico."], ["Qual comando marca um banco já existente como ponto de partida?", ["clean", "baseline", "repair"], 1, "baseline define a versão inicial em um banco que já tinha dados e tabelas."], ["Uma migration com prefixo R é:", ["Executada uma única vez", "Repetível, executada de novo sempre que seu checksum mudar", "Uma migration de reversão"], 1, "Ideal para views e procedures, recriadas quando o arquivo é alterado."], ["Qual comando apaga todos os objetos do banco e NÃO deve ser usado em produção?", ["clean", "validate", "info"], 0, "clean remove tudo, sendo útil só em desenvolvimento."], ["Em que ordem o Flyway aplica V9 e V10?", ["V10 e depois V9, ordem alfabética", "V9 e depois V10, ordem numérica", "Em qualquer ordem"], 1, "A ordem é numérica pela versão."], ["Onde o Spring Boot procura as migrations por padrão?", ["src/main/resources/db/migration", "src/main/java/migrations", "/var/flyway"], 0, "A pasta padrão no classpath é db/migration."], ["Para que serve o comando repair?", ["Corrigir a tabela de histórico, como remover registros de migrations que falharam", "Criar índices", "Desfazer o deploy da aplicação"], 0, "repair alinha o histórico após falhas ou mudanças de checksum."], ["Qual a principal vantagem do versionamento de banco?", ["Reproduzir o mesmo esquema, na mesma ordem, em todos os ambientes", "Acelerar todas as consultas", "Dispensar o backup"], 0, "Cada ambiente evolui de forma controlada e rastreável."]],e:[["Dê nomes corretos a três migrations: criar tabela 'servidor', adicionar a coluna 'email' e recriar a view 'servidores_ativos'.", "    V1__criar_tabela_servidor.sql\n    V2__adicionar_coluna_email_servidor.sql\n    R__criar_view_servidores_ativos.sql\n\nA view é repetível (R), pois pode ser recriada sempre que mudar."], ["O arquivo V3_criar_indice.sql não foi aplicado. Por quê?", "Foi usado **um só sublinhado**. O padrão exige dois: V3__criar_indice.sql."], ["Você aplicou V5__adicionar_coluna.sql e depois percebeu que o tipo está errado. O que fazer?", "Não editar a V5 (daria erro de checksum). Criar uma **nova migration**, por exemplo V6__corrigir_tipo_coluna.sql, com o ALTER TABLE necessário."], ["O sistema já está em produção com banco criado manualmente. Como adotar o Flyway sem recriar as tabelas?", "Executar o **baseline** marcando o banco como versão inicial (por exemplo, 1) e criar as novas migrations a partir da V2. Em Spring Boot, usa-se spring.flyway.baseline-on-migrate=true."], ["Explique a função do checksum.", "Funciona como impressão digital do arquivo. O Flyway guarda o checksum ao aplicar e compara depois: se o arquivo for alterado, a validação falha, evitando que ambientes divirjam sem ninguém perceber."], ["Por que desabilitar o Hibernate de criar tabelas quando se usa Flyway?", "Para que **apenas as migrations** controlem o esquema. Se o ORM também alterasse tabelas, haveria divergência e comportamentos imprevisíveis. Usa-se ddl-auto=validate ou none."], ["Dois desenvolvedores criaram, cada um, uma V4 diferente em branches distintas. O que ocorre ao juntar?", "Há **versões duplicadas**, e o Flyway recusa. É preciso renumerar uma delas (por exemplo, para V5) antes de integrar, e combinar uma convenção (como usar data e hora na versão) para evitar conflitos."], ["Diferencie Flyway e Liquibase em uma frase.", "O Flyway usa principalmente SQL puro versionado por nome de arquivo; o Liquibase descreve mudanças em changesets (XML, YAML, JSON ou SQL) que podem ser independentes do banco."]],b:`## Antes de começar
+Imagine uma equipe de 5 programadores trabalhando no mesmo sistema. O código é guardado no **Git**, e cada pessoa vê as mudanças dos outros. Mas e o banco de dados? Se a Ana cria uma coluna na máquina dela e o Bruno não sabe, o sistema do Bruno quebra. E, na hora de colocar em produção, quem lembra quais alterações faltam?
+
+**Versionamento de banco de dados** resolve isso: cada mudança no banco vira um **arquivo versionado**, aplicado em ordem, em todos os ambientes. O **Flyway** é uma das ferramentas mais usadas para isso.
+
+Ao final você será capaz de:
+- explicar o problema que o versionamento de banco resolve;
+- descrever como o Flyway funciona (migrations, tabela de histórico, checksum);
+- nomear corretamente os arquivos de migration;
+- diferenciar migrations versionadas e repetíveis;
+- usar o Flyway com Spring Boot e na linha de comando;
+- reconhecer boas práticas e erros comuns.
+
+## 1. O problema
+Sem controle:
+- Cada desenvolvedor altera o banco "no braço" (por ferramenta gráfica).
+- Ambientes (desenvolvimento, homologação, produção) ficam **diferentes**.
+- Ninguém sabe qual a "versão" do banco.
+- O deploy exige que alguém lembre de rodar scripts manualmente, na ordem certa.
+
+**Analogia: o livro de receitas versionado.** Em vez de dizer "o bolo está pronto", você guarda a lista numerada de passos: 1) misturar farinha, 2) adicionar ovos, 3) assar. Qualquer pessoa, em qualquer cozinha, reproduz o mesmo bolo seguindo os passos **na ordem**. As migrations são os passos do banco.
+
+## 2. Como o Flyway funciona
+O Flyway trabalha com **migrations**: scripts (geralmente SQL) com **números de versão**, aplicados **uma única vez e em ordem**.
+
+1. Você coloca os arquivos de migration em uma pasta (padrão: **db/migration**).
+2. Ao iniciar, o Flyway se conecta ao banco e olha uma **tabela de histórico**, chamada **flyway_schema_history**.
+3. Compara os arquivos com o histórico e **aplica só as migrations novas**, na ordem da versão.
+4. Registra cada uma na tabela (versão, descrição, data, sucesso e **checksum**).
+
+### A tabela de histórico
+Guarda, para cada migration aplicada: versão, descrição, tipo, nome do script, **checksum**, quem executou, quando, quanto demorou e se teve sucesso.
+
+### O checksum
+É um "código de impressão digital" do conteúdo do arquivo. Se alguém **editar uma migration já aplicada**, o checksum muda e o Flyway **acusa erro** na validação. Isso protege contra alterações escondidas no passado.
+
+**Regra de ouro: nunca altere uma migration já aplicada.** Para mudar algo, crie uma **nova** migration.
+
+## 3. Nomes dos arquivos (muito cobrado)
+Padrão das migrations **versionadas**:
+
+    V1__criar_tabela_vara.sql
+    V2__criar_tabela_processo.sql
+    V2_1__adicionar_indice_numero.sql
+    V3__inserir_varas_iniciais.sql
+
+Estrutura: **prefixo V + versão + dois sublinhados (__) + descrição + .sql**
+
+- **V:** versionada (maiúsculo, por padrão).
+- **Versão:** números separados por ponto ou sublinhado (1, 2, 2.1, 20240115). A ordem é **numérica**, não alfabética (V10 vem depois de V9).
+- **Dois sublinhados** separam a versão da descrição. Com um só, o Flyway não reconhece.
+- **Descrição:** texto com sublinhados no lugar de espaços.
+
+### Tipos de migration
+| tipo | prefixo | quando executa |
+|---|---|---|
+| **Versionada** | V | **uma vez**, em ordem de versão |
+| **Repetível** | R | **toda vez que o checksum mudar** (depois das versionadas) |
+| **Undo** | U | desfaz uma versionada (recurso das edições pagas) |
+
+Exemplo de repetível: R__criar_view_processos_ativos.sql. É ideal para **views, procedures e funções**, que podem ser recriadas (CREATE OR REPLACE) sempre que mudarem.
+
+## 4. Exemplo prático
+**V1__criar_vara.sql**
+
+    CREATE TABLE vara (
+        id     SERIAL PRIMARY KEY,
+        nome   VARCHAR(100) NOT NULL,
+        cidade VARCHAR(60)
+    );
+
+**V2__criar_processo.sql**
+
+    CREATE TABLE processo (
+        id      SERIAL PRIMARY KEY,
+        numero  VARCHAR(25) NOT NULL UNIQUE,
+        assunto VARCHAR(80),
+        vara_id INTEGER REFERENCES vara(id)
+    );
+
+**V3__adicionar_valor_causa.sql**
+
+    ALTER TABLE processo ADD COLUMN valor NUMERIC(12,2);
+
+Em um banco novo, o Flyway executa V1, V2 e V3. Em um banco que já está na V2, executa **apenas a V3**. O resultado é o mesmo em todos os ambientes.
+
+## 5. Comandos do Flyway
+| comando | faz |
+|---|---|
+| **migrate** | aplica as migrations pendentes |
+| **info** | mostra o estado (aplicadas, pendentes, falhas) |
+| **validate** | confere se as migrations aplicadas batem com os arquivos (checksum) |
+| **baseline** | marca um banco **já existente** como ponto de partida (versão inicial) |
+| **repair** | corrige a tabela de histórico (remove registros de migrations que falharam, realinha checksums) |
+| **clean** | **apaga tudo** do banco; use só em desenvolvimento (perigoso!) |
+| **undo** | desfaz a última migration (edições pagas) |
+
+### Baseline: adotando em um banco existente
+Se o sistema já tem um banco em produção, não dá para rodar V1 (criar tabelas que já existem). Faz-se o **baseline**, dizendo "considere o banco como estando na versão 1"; as migrations seguintes (V2 em diante) são aplicadas normalmente.
+
+## 6. Flyway com Spring Boot
+No Spring Boot, basta incluir a dependência e colocar os arquivos em **src/main/resources/db/migration**. Ao subir a aplicação, o Flyway roda **automaticamente** antes de o resto iniciar.
+
+    <dependency>
+        <groupId>org.flywaydb</groupId>
+        <artifactId>flyway-core</artifactId>
+    </dependency>
+
+Configuração (application.properties):
+
+    spring.flyway.enabled=true
+    spring.flyway.locations=classpath:db/migration
+    spring.flyway.baseline-on-migrate=true
+
+Ponto importante: com Flyway, deixe o Hibernate sem criar tabelas por conta própria (spring.jpa.hibernate.ddl-auto=validate ou none), para que **só as migrations** controlem o esquema.
+
+## 7. Migrations em Java
+Quando o SQL não basta (transformar dados com lógica complexa), é possível escrever uma migration em **Java** (classe que estende BaseJavaMigration, nomeada como V4__Transformar_dados). Use apenas quando necessário.
+
+## 8. Flyway x Liquibase
+Outra ferramenta popular é o **Liquibase**. Diferenças:
+| | Flyway | Liquibase |
+|---|---|---|
+| formato | **SQL** puro (simples) | XML, YAML, JSON ou SQL (**changesets**) |
+| independência de banco | escreve-se o SQL do banco usado | descreve a mudança de forma genérica e gera o SQL |
+| curva de aprendizado | menor | maior |
+
+O edital cita Flyway, mas a ideia é a mesma: mudanças versionadas e rastreáveis.
+
+## 9. Integração em pipeline (CI/CD)
+Em **integração e entrega contínuas**, o deploy da aplicação inclui a execução do migrate no banco da homologação e da produção. Assim, **código e banco evoluem juntos**, e é possível reconstruir qualquer ambiente do zero.
+
+Estratégias seguras para produção:
+- **Mudanças compatíveis para trás** (ex.: adicionar coluna opcional primeiro, remover depois), permitindo **deploy sem parada**.
+- **Backup** antes de migrações arriscadas.
+- Testar as migrations em homologação com cópia de dados.
+- Evitar bloqueios longos em tabelas muito grandes.
+
+## 10. Boas práticas
+1. **Nunca edite migration aplicada**; crie outra.
+2. **Uma mudança lógica por migration**, com nome claro.
+3. **Versione tudo no Git**, junto com o código.
+4. Use **repetíveis** para views e procedures.
+5. **Não use clean em produção** (desabilite-o).
+6. Escreva migrations **idempotentes quando possível** (IF NOT EXISTS) e sempre testadas.
+7. Evite misturar mudanças de **estrutura** e de **dados** em uma mesma migration grande.
+8. Não deixe o ORM alterar o esquema em produção.
+
+## 11. Erros comuns
+1. **Editar uma migration já aplicada**: erro de checksum na validação.
+2. **Usar um só sublinhado** ou nome fora do padrão: o arquivo é ignorado ou gera erro.
+3. **Versões duplicadas** (dois V2): o Flyway recusa.
+4. **Migration com erro no meio**: dependendo do banco, fica a tabela de histórico marcada com falha e é preciso corrigir e rodar o **repair**.
+5. **Esquecer o baseline** ao adotar em banco existente.
+6. **Executar clean em produção.**
+7. **Inserir migration com versão menor** que as já aplicadas (fora de ordem), o que gera erro, a menos que se habilite outOfOrder.
+8. **Confundir versionada (V, roda uma vez) com repetível (R, roda quando muda).**
+
+## 12. Resumo
+- **Versionar o banco** = cada mudança vira um arquivo aplicado em ordem em todos os ambientes.
+- **Flyway:** migrations em **db/migration**, tabela **flyway_schema_history**, **checksum** para detectar edições.
+- Nomes: **V1__descricao.sql** (versionada, roda uma vez), **R__descricao.sql** (repetível, roda quando muda), U (undo, pago).
+- Comandos: **migrate, info, validate, baseline, repair, clean** (cuidado!).
+- Spring Boot executa o Flyway ao iniciar; o Hibernate não deve criar o esquema.
+- **Nunca altere migration aplicada**; crie outra.`},
+"nucleo2_0":{q:[["Qual tag HTML5 semântica representa o rodapé de uma página?", ["<footer>", "<div class=\"fim\">", "<bottom>"], 0, "footer é a tag semântica para rodapés."], ["Qual a ordem das camadas do box model, de dentro para fora?", ["margin, border, padding, conteúdo", "conteúdo, padding, border, margin", "conteúdo, margin, padding, border"], 1, "Conteúdo, espaço interno (padding), borda e espaço externo (margin)."], ["Qual seletor CSS tem maior especificidade?", ["tag", "classe", "id"], 2, "A ordem crescente é: tag, classe, id, estilo em linha."], ["O que o operador === faz em JavaScript?", ["Compara valor sem considerar o tipo", "Compara valor e tipo", "Atribui valor"], 1, "=== não faz conversão de tipos. '5' === 5 é false."], ["Qual código HTTP indica 'recurso não encontrado'?", ["200", "404", "500"], 1, "404 Not Found é erro do cliente. 500 é erro do servidor."], ["Qual propriedade ativa o Flexbox em um contêiner?", ["display: flex", "position: flex", "flex: container"], 0, "display: flex transforma o elemento em um contêiner flexível."], ["Qual é a diferença entre localStorage e sessionStorage?", ["localStorage persiste após fechar o navegador; sessionStorage some ao fechar a aba", "São idênticos", "sessionStorage é enviado ao servidor"], 0, "Ambos ficam no navegador. A sessão é perdida ao fechar a aba."], ["Qual ataque consiste em injetar script malicioso que roda no navegador de outras pessoas?", ["XSS", "SQL Injection", "DDoS"], 0, "Cross-Site Scripting. Previne-se escapando as entradas e evitando innerHTML com dados externos."], ["Para que serve a media query?", ["Aplicar estilos conforme características da tela, como a largura", "Consultar o banco de dados", "Validar formulários"], 0, "É a base da responsividade."], ["Qual método de array transforma cada elemento e devolve um novo array?", ["filter", "map", "reduce"], 1, "map aplica uma função a cada item. filter seleciona e reduce acumula."]],e:[["Escreva um formulário HTML com campo de e-mail obrigatório, uma caixa de seleção 'Aceito os termos' e um botão enviar, com labels corretos.", "    <form>\n        <label for=\"email\">E-mail</label>\n        <input type=\"email\" id=\"email\" name=\"email\" required>\n        <input type=\"checkbox\" id=\"termos\" name=\"termos\">\n        <label for=\"termos\">Aceito os termos</label>\n        <button type=\"submit\">Enviar</button>\n    </form>"], ["Uma caixa tem width 200px, padding 20px e borda de 5px, sem border-box. Qual a largura total? E com border-box?", "Sem border-box: 200 + 20 + 20 + 5 + 5 = **250px**. Com box-sizing: border-box, a largura total é **200px** (o conteúdo encolhe para caber)."], ["Centralize um elemento filho horizontal e verticalmente dentro do pai usando Flexbox.", "    .pai {\n        display: flex;\n        justify-content: center;\n        align-items: center;\n        height: 300px;\n    }"], ["Dado const nums = [1, 2, 3, 4, 5, 6], obtenha a soma dos quadrados dos números pares.", "    const r = nums\n        .filter(n => n % 2 === 0)\n        .map(n => n * n)\n        .reduce((a, v) => a + v, 0);\n    // 4 + 16 + 36 = 56"], ["Qual a saída? console.log('5' == 5, '5' === 5, null == undefined, null === undefined);", "**true false true false.** == converte tipos ('5' vira 5; null e undefined são considerados iguais). === compara tipo também."], ["Escreva JavaScript que, ao clicar no botão #cor, muda o fundo do body para azul.", "    document.querySelector('#cor').addEventListener('click', () => {\n        document.body.style.backgroundColor = 'blue';\n    });"], ["Escreva uma função assíncrona que busque https://api.exemplo.com/processos e mostre o JSON no console, tratando erro.", "    async function carregar() {\n        try {\n            const r = await fetch('https://api.exemplo.com/processos');\n            if (!r.ok) throw new Error('Erro ' + r.status);\n            console.log(await r.json());\n        } catch (e) {\n            console.error(e);\n        }\n    }"], ["Faça uma regra de CSS responsiva: em telas com até 600px de largura, a classe .menu deve ficar em coluna.", "    @media (max-width: 600px) {\n        .menu { flex-direction: column; }\n    }"], ["Por que usar textContent em vez de innerHTML ao exibir um comentário digitado pelo usuário?", "Porque innerHTML interpreta o texto como HTML. Se o usuário digitar <script>, ele pode ser executado (XSS). textContent insere apenas texto, sem interpretar tags."]],b:`## Antes de começar
+Toda página que você vê na internet, do site do tribunal ao seu aplicativo de banco, é feita de **três camadas** que trabalham juntas. Uma boa imagem é a de uma **casa**:
+- **HTML** é a **estrutura**: paredes, portas, janelas (o que existe na página).
+- **CSS** é a **decoração**: cor da tinta, tamanho dos cômodos, posição dos móveis (a aparência).
+- **JavaScript** é a **parte elétrica e mecânica**: interruptores, porta automática, campainha (o comportamento).
+
+Ao final você será capaz de:
+- escrever uma página HTML completa e semântica, com formulários;
+- estilizar com CSS (seletores, caixa, cores, Flexbox, Grid, responsividade);
+- programar comportamento com JavaScript (variáveis, funções, DOM, eventos, fetch);
+- entender como o navegador e o servidor conversam (HTTP).
+
+## 1. Como a web funciona (visão geral)
+1. Você digita um endereço (**URL**) no navegador (o **cliente**).
+2. O navegador descobre o IP do servidor consultando o **DNS** (a "lista telefônica" da internet).
+3. Envia uma **requisição HTTP** ao servidor ("quero a página /processos").
+4. O servidor responde com uma **resposta HTTP** contendo o HTML (e CSS, JS, imagens).
+5. O navegador **interpreta** e desenha a página.
+
+### Anatomia de uma URL
+    https://www.trf2.jus.br:443/servicos/consulta?numero=123#topo
+
+- **https**: protocolo (HTTP seguro, com criptografia TLS).
+- **www.trf2.jus.br**: domínio (host).
+- **:443**: porta (https usa 443; http usa 80).
+- **/servicos/consulta**: caminho (path).
+- **?numero=123**: parâmetros de consulta (query string).
+- **#topo**: âncora (parte da página).
+
+### Métodos e códigos HTTP
+| método | uso típico |
+|---|---|
+| GET | buscar/ler |
+| POST | criar |
+| PUT / PATCH | substituir / alterar parcialmente |
+| DELETE | apagar |
+
+| código | significado |
+|---|---|
+| 200 OK | sucesso |
+| 201 Created | criado |
+| 301/302 | redirecionamento |
+| 400 | requisição inválida |
+| 401 | não autenticado |
+| 403 | proibido |
+| 404 | não encontrado |
+| 500 | erro no servidor |
+
+Regra para memorizar: **2xx sucesso, 3xx redirecionamento, 4xx erro do cliente, 5xx erro do servidor**.
+
+## 2. HTML: a estrutura
+**HTML** (HyperText Markup Language) é uma **linguagem de marcação**: usa **etiquetas (tags)** para dizer o que é cada pedaço do conteúdo. Não é linguagem de programação.
+
+### Esqueleto de uma página
+    <!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Minha página</title>
+        <link rel="stylesheet" href="estilo.css">
+    </head>
+    <body>
+        <h1>Bem-vindo</h1>
+        <p>Primeiro parágrafo.</p>
+        <script src="app.js"></script>
+    </body>
+    </html>
+
+- **head:** informações sobre a página (título, codificação, CSS), não aparecem no corpo.
+- **body:** o que o usuário vê.
+- Uma tag tem **abertura** e **fechamento** (<p>texto</p>); algumas são vazias (<br>, <img>, <input>).
+- Uma tag pode ter **atributos**: <a href="https://exemplo.com" target="_blank">.
+
+### Elementos principais
+| elemento | para que serve |
+|---|---|
+| h1 a h6 | títulos (h1 é o mais importante; um por página) |
+| p | parágrafo |
+| a href | link |
+| img src alt | imagem (o **alt** descreve a imagem, essencial para acessibilidade) |
+| ul / ol / li | lista sem ordem / ordenada / item |
+| table, tr, th, td | tabela |
+| div | bloco genérico |
+| span | trecho genérico em linha |
+| strong / em | ênfase forte / ênfase |
+
+### Elementos de bloco x em linha
+- **Bloco** (div, p, h1, ul): ocupam a linha toda, uma abaixo da outra.
+- **Em linha** (span, a, strong, img): ficam lado a lado, no fluxo do texto.
+
+### HTML semântico
+Em vez de usar div para tudo, use tags que **dizem o significado**: **header**, **nav**, **main**, **section**, **article**, **aside**, **footer**. Ajuda **acessibilidade** (leitores de tela), **SEO** (buscadores) e manutenção.
+
+    <header><nav>...menu...</nav></header>
+    <main>
+        <article><h2>Notícia</h2><p>...</p></article>
+        <aside>...barra lateral...</aside>
+    </main>
+    <footer>© Tribunal</footer>
+
+### Formulários
+    <form action="/buscar" method="post">
+        <label for="num">Número do processo</label>
+        <input type="text" id="num" name="numero" required placeholder="0000000-00.0000.0.00.0000">
+
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo">
+            <option value="civel">Cível</option>
+            <option value="penal">Penal</option>
+        </select>
+
+        <input type="checkbox" id="ciente" name="ciente"> <label for="ciente">Estou ciente</label>
+
+        <textarea name="obs" rows="3"></textarea>
+        <button type="submit">Buscar</button>
+    </form>
+
+- **label for="x"** liga o texto ao campo de id x (acessibilidade e clique).
+- Tipos de input: text, password, email, number, date, checkbox, radio, file, hidden.
+- **Validação nativa:** required, minlength, maxlength, pattern, min, max.
+- **GET** põe os dados na URL (visíveis, para buscas); **POST** envia no corpo (para dados sensíveis ou que alteram algo).
+
+### HTML5: novidades
+Tags semânticas, audio e video, canvas (desenho), novos tipos de input (email, date), **localStorage/sessionStorage**, geolocalização e Web Workers.
+
+## 3. CSS: a aparência
+**CSS** (Cascading Style Sheets) descreve **como** os elementos se apresentam. Regra:
+
+    seletor {
+        propriedade: valor;
+    }
+
+    p {
+        color: #333;
+        font-size: 16px;
+    }
+
+### Três formas de aplicar
+1. **Externo** (recomendado): <link rel="stylesheet" href="estilo.css">.
+2. **Interno:** tag <style> no head.
+3. **Em linha:** atributo style="color:red" (evitar).
+
+### Seletores
+| seletor | alvo | exemplo |
+|---|---|---|
+| tag | todos os elementos daquele tipo | p |
+| .classe | elementos com class="classe" | .aviso |
+| #id | o elemento com aquele id (único) | #topo |
+| descendente | dentro de | nav a |
+| filho direto | filho imediato | ul > li |
+| atributo | por atributo | input[type="text"] |
+| pseudo-classe | estado | a:hover, li:first-child |
+| pseudo-elemento | parte do elemento | p::first-line, div::after |
+| grupo | vários | h1, h2 |
+
+### Cascata e especificidade
+Quando duas regras conflitam, vence a mais **específica**: **estilo em linha > id > classe/atributo/pseudo-classe > tag**. Se empatar, vence a **última escrita**. **!important** força, mas deve ser evitado.
+
+### Herança
+Algumas propriedades (color, font) são **herdadas** pelos elementos filhos; outras (border, margin) não.
+
+### Unidades
+- **px** (fixa), **%** (relativa ao pai), **em** (relativa ao tamanho da fonte do elemento), **rem** (relativa à fonte da raiz; ótima para escala), **vw/vh** (porcentagem da largura/altura da tela).
+
+### O modelo de caixa (box model)
+Todo elemento é uma caixa com quatro camadas, de dentro para fora: **conteúdo**, **padding** (espaço interno), **border** (borda) e **margin** (espaço externo).
+
+**Analogia: o quadro na parede.** Conteúdo é a foto; padding é a moldura branca em volta da foto; border é a madeira da moldura; margin é a distância até o quadro vizinho.
+
+    .cartao {
+        width: 300px;
+        padding: 16px;
+        border: 1px solid #ccc;
+        margin: 20px;
+        box-sizing: border-box;   /* width passa a incluir padding e borda */
+    }
+
+Sem **box-sizing: border-box**, a largura real = width + padding + borda.
+
+### Cores e texto
+color, background-color, font-family, font-size, font-weight, text-align, line-height. Cores: nomes, **hex** (#ff0000), **rgb()**, **hsl()**.
+
+### Posicionamento e display
+- **display:** block, inline, inline-block, none (some do layout), flex, grid.
+- **position:** static (padrão), relative, absolute (relativo ao ancestral posicionado), fixed (fixo na tela), sticky (gruda ao rolar).
+- **z-index:** ordem de sobreposição.
+
+### Flexbox: layouts em uma dimensão
+    .barra {
+        display: flex;
+        justify-content: space-between;  /* eixo principal */
+        align-items: center;             /* eixo cruzado */
+        gap: 12px;
+    }
+
+- **flex-direction:** row (padrão) ou column.
+- **justify-content:** distribui ao longo do eixo principal (flex-start, center, space-between, space-around).
+- **align-items:** alinha no eixo cruzado.
+- **flex-wrap:** permite quebrar linha. **flex: 1** faz o item crescer.
+
+### Grid: layouts em duas dimensões
+    .galeria {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+
+**1fr** é "uma fração do espaço disponível". Grid é ideal para páginas inteiras e galerias.
+
+### Responsividade
+Fazer a página funcionar bem em celular, tablet e computador:
+- tag meta viewport;
+- unidades relativas (%, rem);
+- **media queries:** aplicam estilos conforme a largura da tela:
+
+    @media (max-width: 600px) {
+        .galeria { grid-template-columns: 1fr; }
+    }
+
+- Abordagem **mobile first:** escreve-se o estilo do celular e amplia-se com min-width.
+
+### Variáveis CSS
+    :root { --cor-principal: #0a4d8c; }
+    a { color: var(--cor-principal); }
+
+## 4. JavaScript: o comportamento
+**JavaScript** é uma linguagem de programação que roda **no navegador** (e também no servidor, com Node.js). É **interpretada** e de **tipagem dinâmica** (a variável não tem tipo fixo).
+
+### Variáveis
+    let idade = 20;          // pode mudar
+    const nome = "Ana";      // não pode ser reatribuída
+    var antigo = 1;          // evitar: escopo de função e hoisting
+
+Prefira **const** e, se precisar mudar, **let**.
+
+### Tipos
+number, string, boolean, **undefined** (sem valor atribuído), **null** (ausência intencional), object, symbol, bigint. Arrays e funções são objetos. Use typeof para ver o tipo.
+
+### Igualdade: == x ===
+- **==** compara valor com **conversão** de tipos: "5" == 5 é true.
+- **===** compara valor **e tipo**: "5" === 5 é false. **Use sempre ===.**
+
+Valores **falsy** (viram false em condições): false, 0, "", null, undefined, NaN. O resto é truthy.
+
+### Funções
+    function somar(a, b) { return a + b; }
+    const dobro = (x) => x * 2;      // arrow function
+
+Funções são **valores**: podem ser passadas como argumento (**callbacks**).
+
+### Arrays e objetos
+    const nomes = ["Ana", "Bruno"];
+    nomes.push("Carla");
+    const processo = { numero: "001", valor: 5000 };
+    console.log(processo.numero);
+
+Métodos de array muito usados: **map** (transforma), **filter** (seleciona), **reduce** (acumula), **forEach**, find, includes.
+
+    const valores = [10, 20, 30];
+    const dobrados = valores.map(v => v * 2);        // [20, 40, 60]
+    const grandes = valores.filter(v => v > 15);     // [20, 30]
+    const soma = valores.reduce((a, v) => a + v, 0); // 60
+
+Também: **desestruturação** (const {numero} = processo), **spread** (...lista) e **template strings** (\`Olá, \${nome}\`).
+
+### Escopo e closures
+Variáveis let/const têm **escopo de bloco**. Uma **closure** é uma função que "lembra" das variáveis do lugar onde foi criada.
+
+### O DOM
+O **DOM** (Document Object Model) é a **árvore de objetos** que representa a página. O JavaScript pode ler e alterar essa árvore.
+
+    const titulo = document.querySelector("#titulo");
+    titulo.textContent = "Novo título";
+    titulo.classList.add("destaque");
+
+    const itens = document.querySelectorAll(".item");
+
+    const novo = document.createElement("li");
+    novo.textContent = "Item novo";
+    document.querySelector("ul").appendChild(novo);
+
+### Eventos
+    const botao = document.querySelector("#enviar");
+    botao.addEventListener("click", (evento) => {
+        evento.preventDefault();       // impede o comportamento padrão
+        alert("Clicou!");
+    });
+
+Eventos comuns: click, input, change, submit, keydown, load, DOMContentLoaded.
+
+### Assincronismo
+O JavaScript executa **uma coisa de cada vez** (uma só thread), mas trabalha sem travar usando **operações assíncronas** (rede, tempo), controladas pelo **event loop**.
+
+- **Callback:** função chamada quando termina.
+- **Promise:** objeto que representa um resultado futuro (pendente, resolvida ou rejeitada).
+- **async/await:** escreve código assíncrono com cara de sequencial.
+
+    async function buscar() {
+        try {
+            const resposta = await fetch("/api/processos");
+            if (!resposta.ok) throw new Error("Erro " + resposta.status);
+            const dados = await resposta.json();
+            console.log(dados);
+        } catch (erro) {
+            console.error(erro);
+        }
+    }
+
+**fetch** faz requisições HTTP. **AJAX** é a técnica de buscar dados sem recarregar a página.
+
+### JSON
+Formato de texto para trocar dados: {"numero":"001","valor":5000}. **JSON.stringify(obj)** converte objeto em texto; **JSON.parse(texto)** faz o inverso.
+
+### Armazenamento no navegador
+- **localStorage:** guarda pares chave-valor **sem expiração** (até limpar).
+- **sessionStorage:** some ao fechar a aba.
+- **Cookies:** enviados ao servidor a cada requisição; usados em sessão e autenticação.
+
+## 5. Um exemplo completo
+    <ul id="lista"></ul>
+    <input id="novo"> <button id="add">Adicionar</button>
+
+    <script>
+    const lista = document.querySelector("#lista");
+    document.querySelector("#add").addEventListener("click", () => {
+        const campo = document.querySelector("#novo");
+        if (campo.value.trim() === "") return;
+        const li = document.createElement("li");
+        li.textContent = campo.value;
+        lista.appendChild(li);
+        campo.value = "";
+    });
+    </script>
+
+Escreve-se no campo, clica-se em Adicionar, e um item novo surge na lista sem recarregar a página.
+
+## 6. Segurança no front-end
+- **XSS (Cross-Site Scripting):** atacante injeta script que roda no navegador de outros usuários. Prevenção: **escapar** o que o usuário digita; evitar innerHTML com dados externos (prefira textContent).
+- **CSRF:** faz o navegador do usuário enviar um pedido indesejado a um site em que ele está logado. Prevenção: tokens anti-CSRF e cookies SameSite.
+- **HTTPS** protege os dados em trânsito. Nunca guarde segredos no código do cliente.
+- **CORS:** regra do navegador que controla se uma página de uma origem pode chamar a API de outra origem; o **servidor** é quem libera.
+
+## 7. Erros comuns
+1. **Usar == em vez de ===.**
+2. **Misturar dados e HTML** com innerHTML (risco de XSS).
+3. **Esquecer o alt** nas imagens.
+4. **Usar div para tudo**, sem semântica.
+5. **Esquecer box-sizing**, gerando larguras maiores que o esperado.
+6. **Achar que id pode se repetir** (deve ser único).
+7. **Executar script antes de o elemento existir** (coloque o script no fim do body ou use defer).
+8. **Esquecer await** ou tratamento de erro no fetch.
+9. **Confundir null e undefined.**
+
+## 8. Resumo
+- **HTML:** estrutura (tags semânticas, formulários, alt, label). **CSS:** aparência (seletores, especificidade, box model, Flexbox, Grid, media queries). **JavaScript:** comportamento (DOM, eventos, fetch, async/await).
+- HTTP: métodos GET/POST/PUT/DELETE; códigos 2xx, 3xx, 4xx, 5xx.
+- Box model: conteúdo, padding, borda, margem.
+- JS: let/const, ===, funções de primeira classe, map/filter/reduce, Promises, JSON.
+- Segurança: XSS, CSRF, HTTPS, CORS.`},
+"nucleo2_2":{q:[["O React é classificado como:", ["Framework completo com roteamento embutido", "Biblioteca para construção de interfaces", "Banco de dados"], 1, "React foca na interface. Roteamento e estado global vêm de bibliotecas adicionais."], ["Qual hook cria e atualiza um estado em um componente funcional do React?", ["useEffect", "useState", "useRef"], 1, "useState devolve o valor atual e a função para alterá-lo."], ["O que representa a sintaxe [(ngModel)] no Angular?", ["Ligação de dados bidirecional (two-way binding)", "Evento de clique", "Diretiva estrutural"], 0, "Combina property binding [ ] e event binding ( ) nos dois sentidos."], ["Em React, para que serve a prop 'key' nos itens de uma lista?", ["Estilizar o item", "Identificar cada item de forma única para a reconciliação", "Criptografar os dados"], 1, "A key permite ao React saber quais itens mudaram, entraram ou saíram."], ["Qual tecnologia roda o app dentro de uma WebView, em vez de gerar componentes nativos?", ["React Native", "Ionic", "Kotlin"], 1, "Ionic é híbrido: HTML/CSS/JS dentro de um contêiner nativo."], ["Qual linguagem é obrigatória no Angular moderno?", ["TypeScript", "Dart", "Java"], 0, "Angular é escrito e usado com TypeScript."], ["O que é uma SPA?", ["Uma aplicação que carrega uma página e troca as telas sem recarregar o navegador", "Um tipo de banco", "Um servidor de e-mail"], 0, "Single Page Application, em que o JavaScript atualiza a interface dinamicamente."], ["O que o Virtual DOM faz no React?", ["Armazena dados no servidor", "Compara versões em memória e aplica só as diferenças no DOM real", "Compila TypeScript"], 1, "Isso reduz operações caras no DOM real."], ["Qual array de dependências faz o useEffect rodar apenas uma vez ao montar o componente?", ["Nenhum array", "[]", "[valor]"], 1, "Com [] o efeito não depende de nada, então executa só na montagem."], ["Qual destas ferramentas usa Dart e desenha a interface com motor gráfico próprio?", ["Flutter", "Ionic", "Angular"], 0, "Flutter é do Google, e usa a linguagem Dart."]],e:[["Escreva um componente React 'Saudacao' que receba a prop nome e mostre 'Olá, {nome}!'.", "    function Saudacao({ nome }) {\n        return <h2>Olá, {nome}!</h2>;\n    }\n\n    // uso: <Saudacao nome=\"Ana\" />"], ["Crie um componente React com um campo de texto que mostre, logo abaixo, o que a pessoa está digitando.", "    function Eco() {\n        const [texto, setTexto] = useState(\"\");\n        return (\n            <div>\n                <input value={texto} onChange={e => setTexto(e.target.value)} />\n                <p>{texto}</p>\n            </div>\n        );\n    }"], ["Por que este código não atualiza a tela?\n    const [n, setN] = useState(0);\n    function somar() { n = n + 1; }", "O estado foi alterado diretamente. É preciso usar o setter: setN(n + 1). Só assim o React sabe que deve renderizar de novo."], ["Complete o useEffect para buscar '/api/varas' apenas uma vez ao carregar e guardar em estado.", "    const [varas, setVaras] = useState([]);\n    useEffect(() => {\n        fetch('/api/varas').then(r => r.json()).then(setVaras);\n    }, []);"], ["Em Angular, identifique o tipo de binding: (a) {{ titulo }}; (b) [disabled]=\"bloqueado\"; (c) (click)=\"salvar()\"; (d) [(ngModel)]=\"nome\".", "(a) **interpolação** (classe para tela); (b) **property binding**; (c) **event binding** (tela para classe); (d) **two-way binding**."], ["Escolha a tecnologia: (a) equipe de React quer um app para Android e iOS com desempenho próximo ao nativo; (b) já existe um site em Angular e se quer publicá-lo nas lojas com poucas mudanças.", "(a) **React Native**. (b) **Ionic** (com Angular e Capacitor), que empacota a aplicação web em um contêiner nativo."], ["Diferencie SPA e SSR quanto a SEO e primeiro carregamento.", "SPA entrega um HTML quase vazio e monta a tela com JavaScript, o que pode atrasar o primeiro carregamento e exigir cuidados com SEO. SSR entrega o HTML já renderizado pelo servidor, ficando melhor para SEO e para o carregamento inicial."], ["O que é injeção de dependência no Angular e qual sua vantagem?", "O componente recebe, geralmente pelo construtor, os serviços de que precisa, e o Angular os fornece. Evita criar objetos manualmente, favorece reuso e facilita testes (basta injetar um serviço falso)."]],b:`## Antes de começar
+Na aula anterior você aprendeu HTML, CSS e JavaScript "puros". Para páginas pequenas, funciona. Mas imagine o sistema de consulta processual de um tribunal: centenas de telas, listas que se atualizam, formulários, menus, tudo conversando com a API. Escrever tudo manipulando o DOM à mão vira uma **bagunça impossível de manter**.
+
+Os **frameworks e bibliotecas front-end** organizam esse trabalho. A ideia central é a mesma em todos: **componentes** e **dados que, ao mudarem, atualizam a tela sozinhos**.
+
+Ao final você será capaz de:
+- explicar o que é componente, estado e props;
+- diferenciar biblioteca e framework, SPA e SSR;
+- descrever React, Angular, React Native e Ionic;
+- entender JSX, hooks (useState, useEffect), data binding e injeção de dependência no Angular;
+- escolher a ferramenta adequada para cada situação.
+
+## 1. O problema que eles resolvem
+Em JavaScript puro, para mostrar uma lista você escreve: buscar dados, criar elementos, inserir no DOM; e a cada mudança, **procurar o que alterar** na tela. Esse estilo é chamado de **imperativo** ("faça isto, depois aquilo").
+
+Os frameworks usam o estilo **declarativo**: você descreve **como a tela deve ficar para um determinado estado**, e a ferramenta se encarrega de atualizar o DOM.
+
+**Analogia: o garçom.** No estilo imperativo, você vai à cozinha, pega o prato, leva à mesa. No declarativo, você diz "quero a mesa 5 com 2 pratos", e a casa se organiza para entregar.
+
+## 2. Conceitos comuns
+### Componente
+Um **componente** é um **pedaço reutilizável** da interface, com sua própria estrutura, estilo e lógica. A tela é uma **árvore de componentes**: uma página contém uma lista, que contém vários cartões.
+
+**Analogia: as peças de Lego.** Você constrói uma vez a peça "cartão de processo" e a usa dez, cem vezes, em lugares diferentes, apenas mudando os dados.
+
+### Estado (state)
+Os **dados que mudam com o tempo** e que afetam a tela (texto digitado, lista carregada, aba aberta). Quando o estado muda, o framework **redesenha** o que depende dele.
+
+### Props / entradas
+Dados que o componente **pai passa para o filho**, como argumentos de uma função. O filho **não deve alterar** as props; elas fluem **de cima para baixo**.
+
+### Virtual DOM e detecção de mudanças
+Alterar o DOM real é caro. O React mantém uma cópia leve em memória (**Virtual DOM**), compara a nova versão com a anterior (**diff**) e aplica **somente as diferenças** no DOM real (**reconciliação**). O Angular usa **detecção de mudanças**, e as versões recentes usam **signals** para atualizações mais precisas.
+
+### SPA, SSR e SSG
+- **SPA (Single Page Application):** carrega uma página HTML e o JavaScript troca as telas **sem recarregar** o navegador. Navegação fluida, mas o primeiro carregamento é maior e o SEO exige cuidado.
+- **SSR (Server-Side Rendering):** o servidor entrega o HTML já pronto (bom para SEO e carregamento inicial). Exemplo: **Next.js** (React), Angular Universal.
+- **SSG (Static Site Generation):** páginas geradas antecipadamente na compilação.
+
+### Biblioteca x framework
+- **Biblioteca:** você a **chama** quando precisa (React cuida da interface; o resto você escolhe).
+- **Framework:** ele define a estrutura e **chama o seu código** (Angular traz roteamento, formulários, HTTP, injeção de dependência, testes).
+
+## 3. React
+- Biblioteca criada pelo **Facebook (Meta)**, para construir interfaces.
+- Baseada em **componentes funcionais**, **JSX** e **hooks**.
+- **Fluxo de dados unidirecional** (pai para filho).
+- Linguagem: JavaScript ou **TypeScript**.
+
+### JSX
+Mistura de JavaScript e marcação parecida com HTML, dentro do código:
+
+    function Cartao({ numero, assunto }) {
+        return (
+            <div className="cartao">
+                <h3>{numero}</h3>
+                <p>{assunto}</p>
+            </div>
+        );
+    }
+
+Observações: usa **className** (e não class); chaves { } inserem expressões JavaScript; todo componente retorna **um** elemento raiz (ou um fragmento <>...</>); nomes de componentes começam com **maiúscula**.
+
+### useState: o estado
+    import { useState } from "react";
+
+    function Contador() {
+        const [valor, setValor] = useState(0);
+        return (
+            <button onClick={() => setValor(valor + 1)}>
+                Cliquei {valor} vezes
+            </button>
+        );
+    }
+
+useState devolve o **valor atual** e uma **função para alterá-lo**. Chamar setValor faz o componente **renderizar de novo**. Nunca altere o estado diretamente (valor = 5 não funciona); use sempre a função.
+
+### useEffect: efeitos colaterais
+Executa código **depois de renderizar**, como buscar dados da API:
+
+    import { useState, useEffect } from "react";
+
+    function Lista() {
+        const [processos, setProcessos] = useState([]);
+
+        useEffect(() => {
+            fetch("/api/processos")
+                .then(r => r.json())
+                .then(setProcessos);
+        }, []);   // [] = roda só uma vez, ao montar
+
+        return (
+            <ul>
+                {processos.map(p => <li key={p.id}>{p.numero}</li>)}
+            </ul>
+        );
+    }
+
+- O **array de dependências** controla quando o efeito reexecuta: [] (só ao montar), [x] (quando x mudar), sem array (a cada renderização).
+- Em listas, cada item precisa de uma **key** única e estável, para o React saber quem é quem.
+
+### Outros hooks
+useContext (dados compartilhados sem passar por todos os níveis), useRef (referência mutável), useMemo/useCallback (otimização), useReducer (estado complexo). **Regras dos hooks:** só chame no nível de topo de componentes funcionais, nunca dentro de if ou laços.
+
+### Ecossistema
+**React Router** (rotas), **Redux**/Zustand (estado global), **Next.js** (SSR e roteamento), **Vite** (ferramenta de build).
+
+## 4. Angular
+- **Framework completo** mantido pelo **Google**, que reescreveu o antigo AngularJS (1.x) com TypeScript.
+- Usa **TypeScript obrigatoriamente**.
+- Traz "tudo incluso": roteamento, formulários, cliente HTTP, injeção de dependência, testes, CLI.
+
+### Peças principais
+- **Componente:** classe TypeScript com decorator @Component, um template HTML e estilos.
+- **Módulo (NgModule):** agrupa partes relacionadas (nas versões recentes, os **standalone components** reduzem a necessidade de módulos).
+- **Serviço:** classe com lógica reutilizável (acesso à API), fornecida por **injeção de dependência**.
+- **Diretivas:** estruturais (*ngIf, *ngFor, ou @if/@for nas versões novas) e de atributo.
+- **Pipes:** formatam dados no template ({{ valor | currency }}, | date, | uppercase).
+- **Roteamento:** associa URLs a componentes.
+- **Angular CLI:** ng new, ng generate, ng serve, ng build.
+
+    @Component({
+        selector: "app-cartao",
+        template: \`<h3>{{ numero }}</h3>\`
+    })
+    export class CartaoComponent {
+        @Input() numero = "";
+    }
+
+### Data binding (ligação de dados)
+| forma | sintaxe | sentido |
+|---|---|---|
+| interpolação | {{ valor }} | classe para a tela |
+| property binding | [propriedade]="valor" | classe para a tela |
+| event binding | (click)="metodo()" | tela para a classe |
+| two-way binding | [(ngModel)]="nome" | os dois sentidos |
+
+**Para lembrar:** colchetes [ ] = dados **entrando** na tela; parênteses ( ) = eventos **saindo** da tela; "banana na caixa" [( )] = os dois.
+
+### Injeção de dependência
+O componente não cria os serviços de que precisa: ele os **recebe** pelo construtor, e o Angular fornece. Facilita testes e reaproveitamento.
+
+    constructor(private http: HttpClient) {}
+
+### RxJS e Observables
+O Angular usa muito **Observables** (fluxos de dados ao longo do tempo) para requisições HTTP e eventos: o código **se inscreve** (subscribe) e reage aos valores. Cada nova emissão chega ao assinante.
+
+## 5. React x Angular
+| | React | Angular |
+|---|---|---|
+| tipo | biblioteca de UI | framework completo |
+| linguagem | JavaScript/TypeScript | TypeScript |
+| mantido por | Meta e comunidade | Google |
+| ligação de dados | unidirecional | uni e bidirecional |
+| template | JSX (JS com marcação) | HTML separado |
+| curva de aprendizado | menor no início | maior (muitos conceitos) |
+| estrutura | você escolhe | opinativa e padronizada |
+
+## 6. React Native e Ionic: aplicativos móveis com tecnologias web
+### React Native
+- Usa **React e JavaScript/TypeScript** para criar apps **realmente nativos** para Android e iOS, com **um só código**.
+- Os componentes (View, Text, Image) são convertidos em **componentes nativos** da plataforma, e não em páginas web. Por isso o desempenho e a aparência são próximos aos de apps nativos.
+- Estilização parecida com CSS, mas escrita em objetos JavaScript, e layout com Flexbox.
+
+### Ionic
+- Framework para apps **híbridos**: usa **HTML, CSS e JavaScript** (com Angular, React ou Vue) e roda em uma **WebView** dentro de um contêiner nativo.
+- O **Capacitor** (ou o antigo Cordova) dá acesso a recursos do aparelho (câmera, GPS, arquivos) por plugins.
+- Vantagem: reaproveitar equipe e código web, e também gerar **PWA**. Desvantagem: desempenho menor em telas muito exigentes.
+
+### Comparando abordagens móveis
+| abordagem | exemplos | como renderiza | desempenho |
+|---|---|---|---|
+| **Nativa** | Kotlin (Android), Swift (iOS) | componentes da plataforma | o melhor |
+| **Multiplataforma nativa** | React Native, Flutter, Kotlin Multiplatform | nativo ou motor próprio | alto |
+| **Híbrida** | Ionic, Cordova | WebView | médio |
+| **PWA** | web app instalável | navegador | depende do navegador |
+
+**Flutter** (Google, linguagem Dart) desenha a interface com seu próprio motor gráfico, e não com componentes nativos.
+
+### PWA (Progressive Web App)
+Site que **age como aplicativo**: pode ser instalado, funcionar **offline** (por **Service Workers**) e enviar notificações. Exige HTTPS e um **manifesto** (manifest.json).
+
+## 7. Ferramentas de apoio
+- **Node.js e npm/yarn/pnpm:** executam JavaScript fora do navegador e gerenciam pacotes (package.json).
+- **Bundlers** (Vite, Webpack): juntam e otimizam os arquivos.
+- **TypeScript:** adiciona **tipos estáticos** ao JavaScript, pegando erros na compilação.
+- **ESLint/Prettier:** qualidade e formatação.
+- **Testes:** Jest, Testing Library, Cypress, Playwright.
+
+## 8. Como escolher
+- Equipe grande, projeto longo, padronização: **Angular**.
+- Flexibilidade e grande ecossistema: **React**.
+- Um só código para Android e iOS com desempenho próximo ao nativo, equipe de JavaScript: **React Native**.
+- Aproveitar uma aplicação web existente e publicar nas lojas rapidamente: **Ionic**.
+- Máximo desempenho e recursos específicos: **nativo**.
+
+## 9. Erros comuns
+1. **Alterar estado diretamente** em vez de usar o setter.
+2. **Esquecer a key** nas listas.
+3. **Dependências erradas no useEffect** (loops infinitos ou dados desatualizados).
+4. **Chamar hooks dentro de condições.**
+5. **Confundir props (vêm do pai, não mudam) com state (do próprio componente).**
+6. **Usar class em JSX** em vez de className.
+7. **Confundir React Native com Ionic:** o primeiro gera componentes nativos; o segundo roda em uma WebView.
+8. **Achar que React é um framework completo** (é uma biblioteca).
+
+## 10. Resumo
+- Frameworks tornam a interface **declarativa**, baseada em **componentes**, **estado** e **props**.
+- **React:** biblioteca da Meta, JSX, hooks (useState, useEffect), Virtual DOM, fluxo unidirecional.
+- **Angular:** framework completo do Google, TypeScript, componentes, serviços e injeção de dependência, data binding ([ ], ( ), [( )]), RxJS, CLI.
+- **SPA** (troca de telas sem recarregar), **SSR** (HTML pronto do servidor, bom para SEO).
+- **React Native:** apps nativos com React. **Ionic:** apps híbridos em WebView. **Flutter:** Dart, motor próprio. **PWA:** site instalável e offline.`},
+"nucleo2_3":{q:[["Qual é a linguagem preferida do Google para o desenvolvimento Android atualmente?", ["Kotlin", "Swift", "Objective-C"], 0, "O Google adotou o Kotlin como linguagem preferida em 2019. Java continua suportado."], ["O que o operador ?: (Elvis) faz em Kotlin?", ["Declara variável imutável", "Fornece um valor padrão quando a expressão é null", "Cria uma classe"], 1, "Exemplo: texto?.length ?: 0 devolve 0 quando texto é null."], ["Qual ferramenta é necessária para publicar um app para iPhone e só roda em macOS?", ["Android Studio", "Xcode", "Visual Studio Code"], 1, "O Xcode é o ambiente oficial de desenvolvimento da Apple e exige macOS."], ["Qual componente Android representa uma tela com interface do usuário?", ["Service", "Activity", "ContentProvider"], 1, "Activity é a tela. Service roda em segundo plano, sem interface."], ["Em qual método do ciclo de vida da Activity a tela passa a ser interativa?", ["onCreate", "onResume", "onDestroy"], 1, "onResume indica que a Activity está em primeiro plano e o usuário pode interagir."], ["Em Swift, qual a diferença principal entre struct e class?", ["Struct é por valor e class é por referência", "Struct é por referência e class é por valor", "Não há diferença"], 0, "A struct é copiada ao ser atribuída; a class compartilha a mesma referência."], ["Onde se declaram as permissões e os componentes de um app Android?", ["AndroidManifest.xml", "build.gradle apenas", "Info.plist"], 0, "Info.plist é o equivalente no iOS."], ["Por que não se deve fazer requisições de rede na thread principal?", ["Porque a interface congela", "Porque o app consome menos bateria", "Porque a rede é bloqueada pelo sistema sempre"], 0, "A thread principal cuida da interface. Operações demoradas devem ficar em segundo plano."], ["Qual serviço envia notificações push para dispositivos iOS?", ["FCM", "APNs", "SMTP"], 1, "APNs é da Apple. O FCM é do Google, para Android."], ["Qual padrão de arquitetura é recomendado no Android, com a View observando o estado da ViewModel?", ["MVVM", "Spaghetti", "Monolito de Activity"], 0, "MVVM separa a lógica de apresentação da interface e facilita testes."]],e:[["Escreva em Kotlin uma função que receba uma lista de inteiros e devolva a soma dos números pares.", "    fun somaPares(lista: List<Int>): Int =\n        lista.filter { it % 2 == 0 }.sum()\n\n    // somaPares(listOf(1,2,3,4)) = 6"], ["O que será impresso?\n    var s: String? = null\n    println(s?.length ?: -1)", "**-1**. A chamada segura s?.length devolve null (pois s é null) e o operador Elvis ?: troca por -1."], ["Em Swift, desembrulhe com segurança uma variável opcional 'nome' e imprima-a se existir.", "    var nome: String? = \"Ana\"\n    if let n = nome {\n        print(n)\n    }"], ["Qual a diferença entre var e val em Kotlin, e entre var e let em Swift?", "Em Kotlin, **val** é imutável e **var** é mutável. Em Swift, **let** é constante e **var** é variável."], ["Um app Android perde o texto digitado quando o usuário gira o celular. Por quê e como evitar?", "A Activity é destruída e recriada na rotação, e o estado guardado nela se perde. Evita-se guardando o estado em uma **ViewModel** (que sobrevive à rotação) ou em savedInstanceState."], ["Liste três componentes de um app Android e o papel de cada um.", "**Activity:** tela com interface. **Service:** tarefa em segundo plano sem interface. **BroadcastReceiver:** reage a eventos do sistema. (Também: ContentProvider, para compartilhar dados.)"], ["Escolha a abordagem: (a) app com uso intensivo de câmera e gráficos 3D; (b) app simples de consulta, com equipe pequena de JavaScript e prazo curto.", "(a) **Nativa**, pelo melhor desempenho e acesso a recursos. (b) **React Native** ou **Ionic**, reaproveitando a habilidade em JavaScript e com um só código."], ["Onde guardar o token de login de forma segura em cada plataforma?", "No **Keystore** (Android) e no **Keychain** (iOS), e não em arquivos de texto ou preferências simples."]],b:`## Antes de começar
+Quando você baixa um aplicativo na loja do celular, ele pode ter sido feito de **formas muito diferentes**. Algumas empresas escrevem um app para Android e outro para iPhone, cada um na sua linguagem. Outras escrevem um único código que serve para os dois. Esta aula mostra o **mundo do desenvolvimento mobile nativo**: Android (com **Kotlin**) e iOS (com **Swift**).
+
+Ao final você será capaz de:
+- diferenciar app nativo, híbrido e multiplataforma;
+- descrever o básico de Kotlin e Swift;
+- explicar a arquitetura de um app Android e de um app iOS;
+- conhecer o ciclo de vida de telas, as lojas e a publicação;
+- reconhecer padrões de arquitetura (MVC, MVVM) e boas práticas móveis.
+
+## 1. Plataformas móveis
+| | Android | iOS |
+|---|---|---|
+| empresa | Google (código aberto base: AOSP) | Apple (fechado) |
+| linguagens atuais | **Kotlin** (preferida), Java | **Swift** (preferida), Objective-C |
+| ambiente de desenvolvimento | **Android Studio** | **Xcode** (só roda em macOS) |
+| interface moderna | **Jetpack Compose** (declarativa) | **SwiftUI** (declarativa) |
+| interface clássica | XML + Views | UIKit |
+| loja | Google Play | App Store |
+| arquivo do app | **APK / AAB** | **IPA** |
+| sistema | Linux (kernel) | Darwin (base Unix) |
+
+### Abordagens
+- **Nativa:** código específico de cada plataforma. Melhor desempenho e acesso completo a recursos, ao custo de manter dois projetos.
+- **Multiplataforma:** um código para duas plataformas (React Native, Flutter, Kotlin Multiplatform).
+- **Híbrida:** web em contêiner (Ionic, Cordova).
+- **PWA:** site que se comporta como app.
+
+## 2. Kotlin
+Linguagem moderna da **JetBrains**, que roda na **JVM**, é **100% interoperável com Java** e é a linguagem **preferida do Android** desde 2019.
+
+### Características
+- **Concisa:** menos código repetitivo que Java.
+- **Segurança contra null (null safety):** o tipo diz se aceita nulo.
+- **Tipagem estática com inferência de tipos.**
+- **Corrotinas** para programação assíncrona.
+- Orientada a objetos e funcional.
+
+### Sintaxe básica
+    val nome = "Ana"          // val: imutável (como final)
+    var idade = 20            // var: mutável
+    idade = 21
+
+    fun somar(a: Int, b: Int): Int {
+        return a + b
+    }
+    fun dobro(x: Int) = x * 2          // função de uma expressão
+
+    val lista = listOf(1, 2, 3, 4)
+    val pares = lista.filter { it % 2 == 0 }.map { it * 10 }   // [20, 40]
+
+### Null safety
+    var texto: String = "oi"      // não aceita null
+    var talvez: String? = null    // o ? permite null
+
+    talvez?.length                // chamada segura: devolve null se for null
+    talvez?.length ?: 0           // operador Elvis: valor padrão se null
+    talvez!!.length               // "tenho certeza que não é nulo" (lança exceção se for)
+
+Isso elimina a maior parte dos **NullPointerException**, o erro mais comum em Java.
+
+### Classes
+    data class Processo(val numero: String, val valor: Double)   // gera equals, toString, copy...
+
+    open class Animal(val nome: String) {
+        open fun som() = "..."
+    }
+    class Cachorro(nome: String) : Animal(nome) {
+        override fun som() = "Au"
+    }
+
+- Classes são **final por padrão**: precisa de **open** para permitir herança.
+- **data class** gera automaticamente equals, hashCode, toString e copy.
+- **when** substitui o switch: when (x) { 1 -> "um"; else -> "outro" }.
+- **Extensões:** adicionar funções a classes existentes.
+
+### Corrotinas
+Executam trabalho assíncrono de forma leve, escrevendo código com aparência sequencial (suspend, launch, async), sem travar a interface.
+
+## 3. Swift
+Linguagem moderna da **Apple** (2014), criada para substituir o Objective-C. Compilada, rápida e segura.
+
+    let nome = "Ana"         // let: constante
+    var idade = 20           // var: variável
+    idade += 1
+
+    func somar(_ a: Int, _ b: Int) -> Int {
+        return a + b
+    }
+
+    let numeros = [1, 2, 3, 4]
+    let pares = numeros.filter { $0 % 2 == 0 }.map { $0 * 10 }
+
+### Opcionais
+O equivalente ao null safety do Kotlin: o tipo com **?** pode não ter valor.
+
+    var talvez: String? = nil
+    if let texto = talvez {          // optional binding: desembrulha com segurança
+        print(texto.count)
+    }
+    let tam = talvez?.count ?? 0     // encadeamento opcional e valor padrão
+    // talvez!  (force unwrap: perigoso, trava se for nil)
+
+### Estruturas e classes
+- **struct** é um tipo **por valor** (copiado ao ser atribuído); **class** é **por referência**. Em Swift, struct é muito usada.
+- **protocol** é o equivalente a interface; **extension** acrescenta funcionalidades a tipos existentes.
+- **ARC** (Automatic Reference Counting) cuida da memória: libera o objeto quando ninguém mais o referencia. Cuidado com **ciclos de referência** (resolvidos com weak e unowned).
+
+### Gerenciamento de dependências
+- iOS: **Swift Package Manager**, CocoaPods.
+- Android: **Gradle** (e repositórios Maven/Google).
+
+## 4. Anatomia de um app Android
+Principais componentes:
+- **Activity:** uma tela com interface do usuário. Nos apps modernos, costuma-se usar uma Activity única com vários **Fragments** ou telas em Compose.
+- **Fragment:** parte reutilizável de uma tela.
+- **Service:** tarefa em segundo plano sem interface.
+- **BroadcastReceiver:** reage a eventos do sistema (bateria baixa, rede).
+- **ContentProvider:** compartilha dados entre apps.
+- **Intent:** mensagem para iniciar uma tela ou serviço, ou pedir uma ação a outro app.
+- **AndroidManifest.xml:** arquivo que declara os componentes, as **permissões** e informações do app.
+- **Recursos (res/):** layouts, strings, imagens, cores.
+
+### Ciclo de vida da Activity
+    onCreate -> onStart -> onResume   (em execução, visível e com foco)
+                              |
+    onPause -> onStop -> onDestroy
+
+- **onCreate:** criação, onde se prepara a interface.
+- **onStart:** a tela fica visível. **onResume:** o usuário pode interagir.
+- **onPause:** perdeu o foco (outra tela por cima). **onStop:** não visível. **onDestroy:** destruída.
+- Ao **girar a tela**, a Activity é **destruída e recriada**, por isso o estado deve ser guardado (ViewModel, savedInstanceState).
+
+### Compose x Views
+**Jetpack Compose** descreve a interface em código Kotlin, de forma declarativa (como React):
+
+    @Composable
+    fun Saudacao(nome: String) {
+        Text(text = "Olá, $nome!")
+    }
+
+## 5. Anatomia de um app iOS
+- **App e Scene:** pontos de entrada do aplicativo.
+- **View** (SwiftUI) ou **UIViewController** (UIKit): telas.
+- **Info.plist:** equivalente ao manifesto (nome, permissões, configurações).
+- **Storyboards/XIBs** (UIKit): telas desenhadas visualmente.
+- Ciclo de vida do ViewController: viewDidLoad, viewWillAppear, viewDidAppear, viewWillDisappear.
+
+    struct Saudacao: View {
+        var nome: String
+        var body: some View {
+            Text("Olá, \\(nome)!")
+        }
+    }
+
+## 6. Persistência e rede
+### Armazenamento local
+- **Preferências simples** (chave-valor): SharedPreferences/DataStore (Android), UserDefaults (iOS).
+- **Banco local:** **SQLite**, acessado por **Room** (Android) ou **Core Data/SwiftData** (iOS).
+- **Arquivos** e armazenamento seguro de segredos (**Keystore** no Android, **Keychain** no iOS).
+
+### Rede
+- Consumo de **APIs REST** com JSON: Retrofit/OkHttp (Android), URLSession/Alamofire (iOS).
+- Toda operação de rede **deve rodar fora da thread principal** (a "thread de UI"), para não congelar a tela.
+
+### Notificações push
+Enviadas por servidores intermediários: **FCM** (Firebase Cloud Messaging, Android) e **APNs** (Apple Push Notification service, iOS).
+
+## 7. Arquiteturas de app
+Separar responsabilidades facilita manutenção e testes.
+- **MVC** (Model-View-Controller): o Controller faz a ponte; em apps, o controller costuma ficar enorme.
+- **MVP:** o Presenter media View e Model.
+- **MVVM** (Model-View-ViewModel): a **ViewModel** expõe o estado, a View **observa** e se atualiza. É o padrão recomendado no Android (ViewModel + StateFlow/LiveData) e comum no SwiftUI.
+- **Clean Architecture:** camadas (apresentação, domínio, dados) com dependências apontando para dentro.
+
+## 8. Permissões e segurança móvel
+- O app precisa **declarar** as permissões (câmera, localização, contatos) e, em versões atuais, **pedi-las em tempo de execução**.
+- Aplicar o **princípio do menor privilégio**: pedir só o necessário.
+- Proteger dados sensíveis: criptografia, Keystore/Keychain, **HTTPS** (e **certificate pinning**).
+- Cada app roda em uma **sandbox** (ambiente isolado).
+- Riscos listados pela **OWASP Mobile Top 10**: armazenamento inseguro, comunicação insegura, autenticação fraca, etc.
+- Apps assinados com certificado do desenvolvedor.
+
+## 9. Publicação
+- **Android:** gerar o **AAB** assinado e enviar à **Google Play Console**.
+- **iOS:** conta no **Apple Developer Program**, gerar o arquivo pelo Xcode, enviar ao **App Store Connect**, que passa por **revisão** da Apple.
+- **Versionamento:** número de versão para o usuário e **versionCode/build** interno, que sempre cresce.
+- Testes: unitários, de interface (**Espresso** no Android, **XCTest/XCUITest** no iOS) e distribuição beta (**TestFlight** no iOS, trilhas de teste na Play).
+
+## 10. Boas práticas e desempenho
+- **Nunca bloquear a thread principal** com rede ou disco.
+- Considerar **bateria, conexão instável e modo offline** (cache local e sincronização).
+- **Diferentes tamanhos de tela e orientações:** layouts adaptáveis.
+- Cuidado com **vazamentos de memória** (referências a telas destruídas).
+- **Acessibilidade:** descrição para leitores de tela (TalkBack e VoiceOver), contraste e tamanhos de fonte ajustáveis.
+- **Internacionalização:** textos em arquivos de recursos, e não fixos no código.
+
+## 11. Erros comuns
+1. **Fazer requisição de rede na thread principal** (o app congela ou lança exceção).
+2. **Perder o estado ao girar a tela** (Android).
+3. **Usar !! (Kotlin) ou ! (Swift) à toa**, derrubando o app.
+4. **Esquecer permissões** no manifesto ou não solicitá-las em tempo de execução.
+5. **Guardar senhas em texto puro** no armazenamento local.
+6. **Achar que o Xcode roda em Windows** (exige macOS).
+7. **Confundir** Activity (tela) com Service (segundo plano sem interface).
+8. **Não pensar em offline.**
+
+## 12. Resumo
+- **Android:** Kotlin (e Java), Android Studio, Compose, Gradle, Google Play, AAB/APK. **iOS:** Swift, Xcode (macOS), SwiftUI/UIKit, App Store, IPA.
+- **Kotlin:** null safety (?, ?., ?:), val/var, data class, corrotinas, interoperável com Java. **Swift:** opcionais, struct x class, protocolos, ARC.
+- Android: Activity, Fragment, Service, BroadcastReceiver, ContentProvider, Intent, Manifest; ciclo de vida onCreate a onDestroy.
+- Persistência: SQLite/Room/Core Data; segredos em Keystore/Keychain; rede em segundo plano; push com FCM e APNs.
+- Arquitetura: **MVVM** recomendado. Segurança: permissões, menor privilégio, sandbox, HTTPS.`},
+"nucleo3_0":{q:[["Qual a diferença entre Active Directory e LDAP?", ["São a mesma coisa", "O AD é o diretório; o LDAP é um protocolo para consultá-lo", "O LDAP é um banco relacional e o AD é um protocolo"], 1, "O AD é um serviço de diretório da Microsoft que fala LDAP e Kerberos."], ["Qual protocolo o AD usa por padrão para autenticação, baseado em tickets?", ["NTLM", "Kerberos", "FTP"], 1, "Kerberos usa TGT e tickets de serviço, sem enviar a senha pela rede."], ["Qual a porta padrão do LDAPS?", ["389", "636", "3389"], 1, "389 é o LDAP simples; 636, o LDAP sobre TLS. 3389 é o RDP."], ["Na leitura de um DN, o que significa DC?", ["Domain Controller", "Domain Component", "Directory Client"], 1, "Domain Component representa cada parte do nome do domínio."], ["Qual é a ordem de aplicação das GPOs?", ["Domínio, Site, Local, OU", "Local, Site, Domínio, OU", "OU, Domínio, Site, Local"], 1, "LSDOU: a mais próxima do objeto (OU) é aplicada por último e prevalece."], ["Qual é o limite máximo de segurança do Active Directory?", ["Domínio", "Floresta", "OU"], 1, "A floresta é o limite de segurança, que compartilha esquema e catálogo global."], ["Para que serve a OU?", ["Organizar objetos e delegar administração ou aplicar GPOs", "Substituir o DNS", "Armazenar o NTDS.dit"], 0, "É um contêiner para organização dentro de um domínio."], ["Qual serviço o AD usa para localizar controladores de domínio?", ["DNS, com registros SRV", "DHCP", "FTP"], 0, "Sem DNS configurado corretamente, os clientes não localizam o domínio."], ["O processo DORA do DHCP significa:", ["Discover, Offer, Request, Acknowledge", "Detect, Offer, Reply, Accept", "Discover, Open, Reply, Ack"], 0, "Descoberta, oferta, requisição e confirmação."], ["Qual comando força a atualização das políticas de grupo em um computador?", ["gpupdate /force", "ipconfig /renew", "dcdiag"], 0, "gpresult /r mostra as políticas aplicadas."]],e:[["Leia o DN: CN=Bruno Lima,OU=TI,OU=Servidores,DC=trf2,DC=jus,DC=br. Qual o nome do objeto, a OU mais específica e o domínio?", "Objeto: **Bruno Lima**. OU mais específica: **TI** (dentro de Servidores). Domínio: **trf2.jus.br**."], ["Escreva um filtro LDAP que encontre usuários do departamento 'TI' cujo nome comece com 'A'.", "    (&(objectClass=user)(department=TI)(cn=A*))"], ["Uma GPO no domínio define o papel de parede azul; outra, na OU Vara1, define verde. Qual aplica ao usuário da Vara1? E se a do domínio estiver 'Enforced'?", "Pelo LSDOU, a da OU é aplicada por último e vence: **verde**. Se a do domínio estiver Enforced (imposta), ela prevalece: **azul**."], ["Os usuários não conseguem entrar no domínio. O diagnóstico aponta que o cliente usa o DNS do provedor. Por que isso causa o problema e como corrigir?", "O cliente precisa do DNS que contém os registros SRV do AD para achar o controlador de domínio. Corrija configurando o DNS do cliente (por DHCP ou manualmente) para apontar para o DNS do AD."], ["Explique o Kerberos com suas palavras, citando KDC, TGT e ticket de serviço.", "O usuário se autentica uma vez no KDC e recebe um TGT. Quando quer acessar um serviço, apresenta o TGT ao KDC e recebe um ticket de serviço, que mostra ao servidor. A senha não trafega a cada acesso."], ["Qual a diferença entre grupo de segurança e grupo de distribuição?", "O de **segurança** pode receber permissões em recursos (e também ser usado em e-mail). O de **distribuição** só serve para listas de e-mail e não concede permissões."], ["Por que se recomenda ter mais de um controlador de domínio?", "Para **redundância**: se um falhar, outro continua autenticando. Eles replicam entre si em modelo multimestre, e a carga é distribuída."], ["Um sistema Java precisa autenticar usuários no AD. Qual protocolo e qual cuidado de segurança?", "Usar **LDAP**, de preferência **LDAPS (636)** ou STARTTLS, para proteger a senha em trânsito, com uma conta de serviço de privilégios mínimos para as buscas."]],b:`## Antes de começar
+Em um tribunal, centenas de servidores usam computadores todos os dias. Cada um precisa de um **login**, de **permissão** para abrir certas pastas e impressoras, e de regras de segurança (senha forte, bloqueio da tela). Seria impossível o setor de TI ir a cada máquina configurar isso um por um.
+
+A solução é ter um **diretório central** de usuários e computadores. Na rede Microsoft, esse diretório é o **Active Directory (AD)**, executado em servidores **Windows Server**. Esta aula mostra como isso funciona e como o protocolo **LDAP** se encaixa.
+
+Ao final você será capaz de:
+- descrever os papéis e recursos do Windows Server;
+- explicar o Active Directory: domínio, floresta, árvore, unidade organizacional, usuários, grupos;
+- entender autenticação (Kerberos, NTLM), GPO e DNS no AD;
+- explicar o LDAP e ler um nome distinguido (DN);
+- reconhecer serviços como DHCP, DNS, File Server e IIS.
+
+## 1. Windows Server
+Sistema operacional da Microsoft para **servidores**. Suas funções são instaladas como **Funções (Roles)** e **Recursos (Features)** pelo **Gerenciador do Servidor** ou por **PowerShell**.
+
+### Funções comuns
+| função | para que serve |
+|---|---|
+| **AD DS** (Active Directory Domain Services) | diretório de usuários, computadores e políticas |
+| **DNS** | resolve nomes em endereços IP |
+| **DHCP** | distribui endereços IP automaticamente |
+| **File and Storage Services** | compartilhamento de arquivos, cotas |
+| **Print Services** | servidor de impressão |
+| **IIS** (Internet Information Services) | servidor web |
+| **Hyper-V** | virtualização |
+| **WSUS** | distribui atualizações do Windows |
+| **AD CS** | emissão de certificados digitais (PKI) |
+| **Remote Desktop Services** | acesso remoto a desktops e aplicativos |
+
+### Edições e modos
+- **Standard** e **Datacenter** (diferem principalmente nos direitos de virtualização).
+- **Server Core:** instalação **sem interface gráfica**, apenas linha de comando. Menor superfície de ataque, menos atualizações e menos consumo de recursos.
+- **Desktop Experience:** com interface gráfica completa.
+
+### Sistema de arquivos e permissões
+- **NTFS:** sistema de arquivos com **permissões**, criptografia (EFS), cotas, compressão e **journaling**. **ReFS:** voltado à resiliência. FAT32: simples, sem permissões.
+- **Permissões de compartilhamento (SMB)** e **permissões NTFS** atuam juntas; vale a **mais restritiva** entre as duas.
+- Permissões de acesso: Leitura, Gravação, Modificar, Controle Total. Use **grupos**, e não usuários individuais, para atribuí-las.
+- Princípio **AGDLP/AGUDLP**: Contas entram em Grupos Globais, que entram em Grupos Locais de Domínio, que recebem as Permissões.
+
+## 2. Active Directory (AD DS)
+**Analogia: o cadastro da cidade.** O AD é como a prefeitura, com o registro de todos os moradores (usuários), casas (computadores), associações (grupos) e regras de convivência (políticas). Qualquer serviço pode consultar para saber "quem é essa pessoa e o que ela pode fazer?".
+
+### Estrutura lógica
+- **Objeto:** qualquer item do diretório (usuário, grupo, computador, impressora).
+- **Domínio (domain):** unidade básica administrativa e de segurança. Ex.: trf2.jus.br.
+- **Árvore (tree):** domínios com **espaço de nomes contíguo** (trf2.jus.br e filial.trf2.jus.br).
+- **Floresta (forest):** conjunto de árvores que compartilham esquema e catálogo global; é o **limite de segurança** máximo.
+- **Unidade Organizacional (OU):** contêiner dentro de um domínio para **organizar objetos** e **delegar administração** ou aplicar GPOs (ex.: OU Vara1, OU TI).
+- **Relações de confiança (trusts):** permitem que usuários de um domínio acessem recursos de outro.
+
+### Estrutura física
+- **Controlador de Domínio (DC):** servidor que hospeda o AD e autentica usuários. Deve haver **mais de um** por redundância; todos replicam entre si (**multimestre**).
+- **Site:** conjunto de sub-redes bem conectadas (uma filial); controla a **replicação** e a escolha do DC mais próximo.
+- **Catálogo Global (GC):** cópia parcial de todos os objetos da floresta, para buscas rápidas.
+- **FSMO (cinco funções de operações mestre única):** Schema Master e Domain Naming Master (por floresta); RID Master, PDC Emulator e Infrastructure Master (por domínio).
+
+### Objetos principais
+- **Usuário:** identifica uma pessoa (login, senha).
+- **Computador:** máquina ingressada no domínio.
+- **Grupo:** reúne contas para atribuir permissões em bloco.
+  - **Tipo:** **Segurança** (recebe permissões) ou **Distribuição** (só e-mail).
+  - **Escopo:** **Local do domínio**, **Global** e **Universal**.
+- **Contato, impressora e pasta compartilhada.**
+
+### O banco do AD
+O AD guarda seus dados em um banco (**NTDS.dit**), com um **esquema** (schema) que define os tipos de objetos e seus atributos. O **SYSVOL** é uma pasta replicada que guarda scripts e GPOs.
+
+## 3. Autenticação e segurança no AD
+### Kerberos (padrão atual)
+Protocolo de autenticação baseado em **tickets**, que evita enviar a senha pela rede.
+
+**Analogia: o parque de diversões.** Você mostra seu documento na bilheteria uma só vez (autenticação) e recebe uma **pulseira** (ticket). Depois mostra a pulseira em cada brinquedo, sem apresentar o documento de novo.
+
+Passos simplificados:
+1. O usuário faz login e pede ao **KDC** (Key Distribution Center, no controlador de domínio) um **TGT** (Ticket-Granting Ticket).
+2. Para acessar um serviço, apresenta o TGT e recebe um **ticket de serviço**.
+3. Apresenta o ticket de serviço ao servidor.
+
+Usa **criptografia simétrica** e exige **relógios sincronizados** (tolerância padrão de 5 minutos). Usa a porta **88**.
+
+### NTLM
+Protocolo mais antigo, de **desafio e resposta**, usado quando o Kerberos não está disponível. É considerado **mais fraco**.
+
+### Outras medidas
+- **Políticas de senha** (comprimento, complexidade, expiração, bloqueio por tentativas).
+- **Autenticação multifator**.
+- **Princípio do menor privilégio**; separar contas administrativas das comuns.
+
+## 4. GPO: Diretivas de Grupo
+**Group Policy Objects** são **conjuntos de configurações** aplicados automaticamente a usuários e computadores: bloquear o Painel de Controle, configurar o papel de parede, mapear unidades de rede, exigir senha forte, instalar softwares, definir o firewall.
+
+- Vinculam-se a **sites, domínios ou OUs**.
+- **Ordem de aplicação (LSDOU):** **L**ocal, **S**ite, **D**omínio, **OU**. O que vem **depois** prevalece (a OU mais próxima do objeto vence), salvo **Imposição (Enforced)** ou **Bloqueio de herança**.
+- Há **configuração do computador** (aplicada na inicialização) e **do usuário** (aplicada no login).
+- Comandos úteis: **gpupdate /force** (atualiza as políticas) e **gpresult /r** (mostra as aplicadas).
+
+## 5. DNS e DHCP, a base do AD
+- O AD **depende do DNS**: os clientes localizam o controlador de domínio por **registros SRV** no DNS.
+- Um **cliente** ingressa no domínio apontando para o DNS do AD.
+- **DHCP** entrega IP, máscara, gateway e DNS. Processo **DORA**: **D**iscover, **O**ffer, **R**equest, **A**cknowledge. Pode ter **escopos**, **reservas** (IP fixo por MAC) e **concessão** (tempo de empréstimo do IP).
+
+Registros DNS: **A** (nome para IPv4), **AAAA** (IPv6), **CNAME** (apelido), **MX** (e-mail), **NS** (servidores de nomes), **PTR** (reverso: IP para nome), **SRV** (serviços), **TXT**.
+
+## 6. LDAP
+**LDAP** (Lightweight Directory Access Protocol) é um **protocolo padrão para consultar e modificar diretórios**. O Active Directory **é um diretório que fala LDAP** (e também Kerberos). Outros diretórios LDAP: **OpenLDAP**, 389 Directory Server, Apache Directory.
+
+Pense assim: o **AD é o armazém**, e o **LDAP é a linguagem** para pedir coisas ao armazém.
+
+### Portas
+- **389** (LDAP, texto simples, ou com STARTTLS).
+- **636** (**LDAPS**, LDAP sobre TLS).
+- **3268/3269** (consulta ao Catálogo Global, sem e com TLS).
+
+### Estrutura de árvore (DIT)
+Os dados formam uma **árvore hierárquica**. Cada entrada tem um **DN** (Distinguished Name, o "endereço completo") e **atributos**.
+
+    CN=Ana Silva,OU=Vara1,OU=Servidores,DC=trf2,DC=jus,DC=br
+
+Leitura (da direita para a esquerda, do mais geral ao mais específico):
+- **DC** (Domain Component): partes do domínio (trf2.jus.br).
+- **OU** (Organizational Unit): unidade organizacional.
+- **CN** (Common Name): nome do objeto.
+
+O **RDN** (Relative DN) é só o primeiro trecho (CN=Ana Silva).
+
+### Operações LDAP
+**bind** (autenticar), **search** (buscar), **add**, **modify**, **delete**, **compare**, **unbind**.
+
+### Filtros de busca
+    (sAMAccountName=ana.silva)
+    (&(objectClass=user)(department=TI))        E
+    (|(cn=Ana*)(cn=Bruno*))                      OU
+    (!(userAccountControl:1.2.840.113556.1.4.803:=2))   NÃO
+
+Sintaxe com notação **prefixa**: operador primeiro, entre parênteses.
+
+### Atributos comuns do AD
+cn, sn (sobrenome), givenName, mail, **sAMAccountName** (login antigo), **userPrincipalName** (login@dominio), memberOf (grupos), objectClass.
+
+### Usos práticos do LDAP
+- **Autenticação centralizada** em sistemas (aplicações Java, Keycloak, Linux, VPN) validando usuários contra o AD.
+- **Catálogo de endereços** e **sincronização de grupos**.
+- Deve-se usar **LDAPS/TLS**, pois no LDAP simples a senha trafega sem proteção.
+
+## 7. Administração: PowerShell e ferramentas
+- **Usuários e Computadores do Active Directory** (ADUC), **Gerenciamento de Diretiva de Grupo** (GPMC), **DNS Manager**, **DHCP Manager**.
+- **PowerShell:** linguagem de comandos orientada a **objetos**, com cmdlets no formato **Verbo-Substantivo**:
+
+    Get-ADUser -Filter "Department -eq 'TI'"
+    New-ADUser -Name "Ana Silva" -SamAccountName ana.silva
+    Add-ADGroupMember -Identity "Analistas" -Members ana.silva
+    Get-Service | Where-Object Status -eq "Running"
+
+- Comandos clássicos: **ipconfig /all**, **nslookup**, **ping**, **net user**, **dcdiag** (diagnóstico do DC), **repadmin** (replicação).
+- **Administração remota:** Remote Desktop (RDP, porta **3389**), **WinRM**/PowerShell Remoting.
+
+## 8. Backup, atualização e disponibilidade
+- **Estado do sistema (System State)** inclui o AD, e deve ser copiado nos controladores de domínio.
+- **Lixeira do AD** permite recuperar objetos apagados por engano.
+- **WSUS** gerencia atualizações. **Failover Cluster** e **Hyper-V Replica** dão alta disponibilidade.
+- **Controlador de Domínio Somente Leitura (RODC):** para filiais com segurança física frágil.
+
+## 9. Erros comuns
+1. **Atribuir permissão a usuários**, e não a grupos.
+2. **Ter apenas um controlador de domínio.**
+3. **DNS mal configurado** (o domínio "não é encontrado").
+4. **Relógios fora de sincronia** (Kerberos falha).
+5. **Confundir AD e LDAP**: o AD é o diretório; o LDAP é o protocolo.
+6. **Usar LDAP sem TLS** para senhas.
+7. **Confundir grupo de segurança com de distribuição.**
+8. **Esquecer que a GPO da OU prevalece sobre a do domínio** (LSDOU).
+9. **Trabalhar sempre com conta de administrador de domínio.**
+
+## 10. Resumo
+- **Windows Server:** funções (AD DS, DNS, DHCP, arquivos, IIS, Hyper-V), Server Core, NTFS com permissões.
+- **AD:** objetos, **domínio, árvore, floresta**, OUs, controladores de domínio (multimestre), sites, catálogo global, FSMO, NTDS.dit.
+- **Kerberos** (tickets, KDC, TGT, porta 88) é o padrão; NTLM é legado.
+- **GPO:** aplicada em ordem **LSDOU**; gpupdate e gpresult.
+- **LDAP:** protocolo de diretório (389; **LDAPS 636**); DN com CN, OU e DC; filtros em notação prefixa.
+- O **AD depende de DNS**; o **DHCP** segue o ciclo DORA.`},
+"nucleo3_1":{q:[["Qual a permissão em octal de rwxr-xr-x?", ["644", "755", "777"], 1, "rwx=7, r-x=5, r-x=5."], ["O que faz o comando 'chmod 600 arq'?", ["Dá leitura e escrita só ao dono", "Dá todas as permissões a todos", "Remove o arquivo"], 0, "600 = rw------- (dono lê e escreve, ninguém mais acessa)."], ["Qual diretório guarda, em geral, os arquivos de configuração do sistema?", ["/var", "/etc", "/tmp"], 1, "/etc contém configurações. /var guarda dados variáveis como logs."], ["O que o pipe (|) faz?", ["Apaga o arquivo", "Envia a saída de um comando como entrada do próximo", "Cria um atalho"], 1, "Permite encadear comandos."], ["Qual a diferença entre > e >> ?", ["> sobrescreve o arquivo; >> acrescenta ao final", "São iguais", "> acrescenta e >> sobrescreve"], 0, "Cuidado: > apaga o conteúdo anterior."], ["Qual sinal o 'kill PID' envia por padrão?", ["SIGKILL (9)", "SIGTERM (15)", "SIGSTOP"], 1, "SIGTERM pede o encerramento. SIGKILL (kill -9) força."], ["Qual comando habilita um serviço para iniciar automaticamente no boot (systemd)?", ["systemctl start", "systemctl enable", "systemctl status"], 1, "start inicia agora; enable configura a inicialização automática."], ["Em um script bash, o que indica o valor de $? igual a 0?", ["Falha", "Sucesso do último comando", "Número de argumentos"], 1, "Por convenção, 0 é sucesso. Qualquer outro valor indica erro."], ["Qual a primeira linha de um script bash que indica o interpretador?", ["#!/bin/bash", "//bash", "<bash>"], 0, "É o shebang."], ["Qual entrada do cron executa um script às 2h30 de segunda a sexta?", ["30 2 * * 1-5 script", "2 30 * * 1-5 script", "* * 2 30 1-5 script"], 0, "Formato: minuto, hora, dia do mês, mês, dia da semana."]],e:[["Que comando mostra as 10 últimas linhas do log /var/log/syslog e continua acompanhando novas linhas?", "    tail -n 10 -f /var/log/syslog\n\nO -f (follow) mantém a saída atualizada em tempo real."], ["Escreva um pipeline que conte quantas vezes a palavra ERRO aparece em app.log.", "    grep -c \"ERRO\" app.log\n\nOu: grep \"ERRO\" app.log | wc -l (conta linhas que contêm ERRO)."], ["O arquivo script.sh tem permissão -rw-r--r--. Como torná-lo executável apenas pelo dono e rodá-lo?", "    chmod u+x script.sh\n    ./script.sh\n\nOu chmod 744 script.sh."], ["Traduza a permissão -rw-r----- e dê o valor octal.", "Dono: leitura e escrita; grupo: só leitura; outros: nada. Octal **640**."], ["Escreva um script que receba um nome como argumento e exiba 'Olá, <nome>!'. Se não receber nada, mostre uma mensagem de uso.", "    #!/bin/bash\n    if [ $# -eq 0 ]; then\n        echo \"Uso: $0 <nome>\" >&2\n        exit 1\n    fi\n    echo \"Olá, $1!\""], ["Escreva um laço que imprima os números de 1 a 5 em bash.", "    for i in 1 2 3 4 5; do echo $i; done\n\nOu: for i in $(seq 1 5); do echo $i; done"], ["Como listar os 5 IPs que mais aparecem na primeira coluna de acesso.log?", "    awk '{print $1}' acesso.log | sort | uniq -c | sort -nr | head -5"], ["Um processo travou e o PID é 4321. Qual sequência de ação é mais adequada?", "Primeiro **kill 4321** (SIGTERM), para um encerramento limpo. Se não responder, **kill -9 4321** (SIGKILL) como último recurso."], ["Qual o erro no comando de atribuição abaixo?\n    nome = \"Ana\"", "Em bash **não pode haver espaços ao redor do =**. O correto é nome=\"Ana\"."]],b:`## Antes de começar
+Grande parte dos servidores do mundo, incluindo os dos órgãos públicos e da nuvem, roda **Linux**. Quem trabalha com TI precisa saber se virar no **terminal**, a tela de comandos. No início parece assustador, mas é como aprender a dirigir: depois de entender os controles básicos, você faz tudo mais rápido do que com cliques.
+
+**Analogia: o restaurante.** A interface gráfica é o cardápio com fotos; o terminal é falar direto com o cozinheiro. Exige saber o vocabulário, mas permite pedir qualquer coisa, inclusive automatizar pedidos repetidos (scripts).
+
+Ao final você será capaz de:
+- explicar o que é Linux, kernel, distribuição e shell;
+- navegar pela estrutura de diretórios e usar os comandos essenciais;
+- entender permissões (rwx, chmod, chown) e usuários;
+- usar pipes, redirecionamentos e filtros (grep, sort, awk);
+- escrever scripts em shell com variáveis, condições e laços;
+- gerenciar processos, serviços (systemd), pacotes e rede.
+
+## 1. O que é Linux
+- **Kernel (núcleo):** a parte central que conversa com o hardware e gerencia processos, memória e arquivos. O **Linux** é, a rigor, o kernel, criado por **Linus Torvalds** (1991).
+- **Distribuição:** kernel + ferramentas + gerenciador de pacotes. Exemplos: **Debian/Ubuntu** (pacotes .deb, apt), **Red Hat/CentOS/Fedora** (pacotes .rpm, dnf/yum), **SUSE**, **Arch**.
+- **Shell:** o programa que interpreta os comandos digitados. O mais comum é o **bash**; outros: sh, zsh.
+- Software **livre e de código aberto** (licença **GPL**), baseado em Unix.
+
+### Filosofia Unix
+"Tudo é arquivo" (dispositivos, processos e configurações aparecem como arquivos), programas pequenos que fazem **uma coisa bem** e se combinam entre si.
+
+## 2. A estrutura de diretórios
+Tudo parte da **raiz (/)**. Não há "C:" e "D:".
+
+| diretório | conteúdo |
+|---|---|
+| **/** | raiz de tudo |
+| **/home** | pastas dos usuários |
+| **/root** | pasta do administrador (root) |
+| **/etc** | arquivos de **configuração** |
+| **/var** | dados variáveis: **logs** (/var/log), filas, caches |
+| **/bin, /usr/bin** | programas executáveis |
+| **/sbin** | programas de administração |
+| **/tmp** | arquivos temporários |
+| **/dev** | dispositivos (discos, terminais) |
+| **/proc** | informações do kernel e dos processos (virtual) |
+| **/boot** | arquivos de inicialização, kernel |
+| **/mnt, /media** | pontos de montagem de discos |
+| **/opt** | softwares adicionais |
+
+Caminhos: **absoluto** começa em / (/home/ana/doc.txt); **relativo** parte de onde você está (../doc.txt). **.** é o diretório atual; **..** é o pai; **~** é a pasta do usuário.
+
+## 3. Comandos essenciais
+### Navegação e arquivos
+| comando | faz |
+|---|---|
+| **pwd** | mostra o diretório atual |
+| **ls** (-l, -a, -h) | lista (detalhes, ocultos, tamanhos legíveis) |
+| **cd** pasta | entra na pasta; cd .. volta; cd ~ vai para casa |
+| **mkdir** (-p) | cria diretório |
+| **touch** arq | cria arquivo vazio |
+| **cp** orig dest (-r) | copia |
+| **mv** orig dest | move ou renomeia |
+| **rm** (-r, -f) | apaga (**não há lixeira!**) |
+| **cat**, **less**, **head**, **tail** (-f) | vê o conteúdo; tail -f acompanha um log em tempo real |
+| **find** / -name "*.log" | procura arquivos |
+| **wc** -l | conta linhas |
+| **man** comando | manual |
+
+**Cuidado:** rm -rf / apaga o sistema inteiro. Sempre confira o caminho antes de usar -rf.
+
+### Editores
+**nano** (simples) e **vi/vim** (poderoso, mas com modos: i para inserir, Esc para sair da inserção, :wq salva e sai, :q! sai sem salvar).
+
+## 4. Usuários e permissões
+### Usuários
+- **root** (UID 0) é o superusuário. Prefira usar **sudo** (executa um comando como administrador) em vez de entrar como root.
+- Informações em **/etc/passwd** (usuários), **/etc/shadow** (senhas criptografadas, só root lê) e **/etc/group** (grupos).
+- Comandos: whoami, id, useradd, passwd, usermod, groupadd.
+
+### Permissões: rwx
+Cada arquivo tem permissões para **três classes**: **dono (u)**, **grupo (g)** e **outros (o)**. Cada classe pode ter **r** (ler), **w** (escrever) e **x** (executar).
+
+    -rwxr-xr--  1 ana  ti  1200  doc.sh
+    |\\_/\\_/\\_/
+    | |  |  |
+    | |  |  +-- outros: r--  (só ler)
+    | |  +----- grupo:  r-x  (ler e executar)
+    | +-------- dono:   rwx  (tudo)
+    +---------- tipo: - arquivo, d diretório, l link
+
+### Notação octal
+r = 4, w = 2, x = 1. Soma-se por classe:
+- rwx = 7, rw- = 6, r-x = 5, r-- = 4, --- = 0.
+- **chmod 755 arq** = rwxr-xr-x. **chmod 644** = rw-r--r--. **chmod 600** = rw-------.
+- Forma simbólica: chmod u+x arq (dá execução ao dono); chmod go-w arq.
+- **chown ana:ti arq** muda dono e grupo.
+
+Em **diretórios**: r lista o conteúdo, w cria/remove arquivos nele, x permite **entrar** (cd).
+
+### Permissões especiais
+- **SUID:** o programa roda com a permissão do **dono** (ex.: passwd).
+- **SGID:** herda o grupo.
+- **Sticky bit:** em pastas como /tmp, só o dono do arquivo pode apagá-lo.
+
+## 5. Redirecionamento e pipes
+Todo programa tem **três fluxos**: **entrada padrão** (stdin, 0), **saída padrão** (stdout, 1) e **erro padrão** (stderr, 2).
+
+    ls > lista.txt          grava a saída em arquivo (sobrescreve)
+    ls >> lista.txt         acrescenta ao final
+    comando 2> erros.txt    guarda só os erros
+    comando > tudo.txt 2>&1 saída e erros no mesmo arquivo
+    sort < nomes.txt        lê a entrada de um arquivo
+
+### Pipe (|)
+Liga a **saída** de um comando à **entrada** do próximo, como uma linha de montagem.
+
+    cat acesso.log | grep "ERRO" | sort | uniq -c | sort -nr | head -5
+
+Isso lê o log, filtra as linhas de erro, ordena, conta as repetidas e mostra as 5 mais frequentes.
+
+## 6. Filtros e processamento de texto
+- **grep padrão arq** (-i ignora maiúsculas, -v inverte, -r recursivo, -n numera linhas).
+- **sort** (-n numérico, -r reverso), **uniq** (remove repetidas adjacentes; -c conta), **cut** (-d, -f colunas), **tr**, **wc**.
+- **sed 's/velho/novo/g'**: substitui texto.
+- **awk**: processa colunas.
+
+    awk '{print $1}' acesso.log          # imprime a primeira coluna
+    awk -F: '{print $1}' /etc/passwd     # separador ":" : lista os usuários
+
+### Expressões regulares (básico)
+**.** qualquer caractere; **\\*** repetição; **^** início da linha; **$** fim; **[abc]** um dos caracteres; grep -E habilita regex estendida (+, ?, |, ()).
+
+## 7. Processos
+- **ps aux** lista processos; **top/htop** mostram em tempo real; **pgrep**.
+- Cada processo tem um **PID**.
+- **kill PID** envia um sinal (padrão **SIGTERM, 15**, "peça para encerrar"); **kill -9 PID** (**SIGKILL**) mata à força. **Ctrl+C** (SIGINT) interrompe.
+- **Segundo plano:** comando & ; **jobs**, **bg**, **fg**; **nohup** mantém rodando após fechar o terminal.
+- **nice/renice** ajustam prioridade.
+- **Zumbi:** processo que terminou mas ainda aparece porque o pai não leu o seu status.
+
+## 8. Serviços com systemd
+O **systemd** é o gerenciador de inicialização e serviços (PID 1) na maioria das distribuições.
+
+    systemctl status nginx
+    systemctl start nginx
+    systemctl stop nginx
+    systemctl restart nginx
+    systemctl enable nginx      # inicia automaticamente no boot
+    journalctl -u nginx -f      # logs do serviço
+
+Os serviços são definidos em **arquivos de unidade** (.service) em /etc/systemd/system.
+
+## 9. Pacotes
+- **Debian/Ubuntu:** apt update (atualiza a lista), apt install nginx, apt remove, apt upgrade.
+- **Red Hat/Fedora:** dnf install, dnf update (antes yum).
+- **Repositórios** distribuem os pacotes e garantem verificação por assinatura.
+
+## 10. Disco, rede e sistema
+### Disco
+**df -h** (espaço por partição), **du -sh pasta** (tamanho de uma pasta), **mount/umount**, **lsblk**. Sistemas de arquivos comuns: **ext4**, **XFS**, **Btrfs**. Arquivo **/etc/fstab** define montagens automáticas. **LVM** permite volumes flexíveis.
+
+### Rede
+**ip addr** (endereços; substituiu ifconfig), **ip route**, **ping**, **ss -tulpn** (portas abertas), **curl/wget** (requisições e downloads), **ssh usuario@servidor** (acesso remoto seguro, porta 22), **scp/rsync** (cópia), **dig/nslookup** (DNS). **Firewall:** iptables/nftables, **ufw**, **firewalld**.
+
+### Sistema
+**uname -a**, **uptime**, **free -h** (memória), **dmesg** (mensagens do kernel), **cron** (tarefas agendadas, comando **crontab -e**).
+
+Formato do cron: **minuto hora dia-do-mês mês dia-da-semana comando**
+
+    30 2 * * 1-5 /scripts/backup.sh     # 2h30, de segunda a sexta
+
+## 11. Shell script
+Um **script** é um arquivo com comandos. Primeira linha: o **shebang**, que diz qual interpretador usar.
+
+    #!/bin/bash
+    # backup.sh
+    ORIGEM="/dados"
+    DESTINO="/backup/$(date +%F)"
+
+    mkdir -p "$DESTINO"
+    if cp -r "$ORIGEM" "$DESTINO"; then
+        echo "Backup concluído em $DESTINO"
+    else
+        echo "Falha no backup" >&2
+        exit 1
+    fi
+
+Para executar: chmod +x backup.sh e depois ./backup.sh.
+
+### Variáveis
+    nome="Ana"            # sem espaços ao redor do =
+    echo "Olá, $nome"
+    hoje=$(date +%F)      # substituição de comando
+
+Variáveis especiais: **$0** (nome do script), **$1, $2...** (argumentos), **$#** (quantidade de argumentos), **$?** (código de saída do último comando; **0 = sucesso**), **$$** (PID).
+
+### Condições
+    if [ "$idade" -ge 18 ]; then
+        echo "Maior"
+    elif [ "$idade" -ge 16 ]; then
+        echo "Voto facultativo"
+    else
+        echo "Menor"
+    fi
+
+- Números: -eq, -ne, -lt, -le, -gt, -ge. Textos: =, !=, -z (vazio), -n (não vazio).
+- Arquivos: **-f** (é arquivo), **-d** (é diretório), **-e** (existe), -r, -w, -x.
+
+### Laços
+    for arq in *.log; do
+        echo "Processando $arq"
+    done
+
+    i=1
+    while [ $i -le 5 ]; do
+        echo $i
+        i=$((i + 1))
+    done
+
+### Funções e case
+    saudar() { echo "Olá, $1"; }
+    saudar Ana
+
+    case "$opcao" in
+        start) echo "Iniciando";;
+        stop)  echo "Parando";;
+        *)     echo "Opção inválida";;
+    esac
+
+### Boas práticas
+- Coloque **aspas** nas variáveis ("$var") para tratar espaços.
+- Verifique o **código de saída** ($?), e use **set -e** para parar no primeiro erro.
+- Comente e valide os argumentos.
+
+## 12. Erros comuns
+1. **Espaços em volta do = ** na atribuição (nome = "Ana" dá erro).
+2. **Esquecer aspas** em variáveis com espaços.
+3. **Usar rm -rf** sem conferir o caminho.
+4. **Esquecer chmod +x** no script.
+5. **Confundir > (sobrescreve) com >> (acrescenta).**
+6. **Rodar tudo como root.**
+7. **Achar que kill -9 é o primeiro recurso** (use SIGTERM antes).
+8. **Esquecer que Linux diferencia maiúsculas e minúsculas** (Arq.txt e arq.txt são diferentes).
+
+## 13. Resumo
+- **Linux** é o kernel; **distribuições** (Debian, Red Hat) agregam ferramentas; o shell (bash) interpreta os comandos. Tudo parte de **/**.
+- Comandos: ls, cd, cp, mv, rm, cat, grep, find, ps, top, kill, df, du, ssh.
+- **Permissões** rwx para dono, grupo e outros; octal (755, 644); chmod, chown, sudo.
+- **Redirecionamento** (>, >>, 2>) e **pipes** (|) combinam programas; filtros: grep, sort, uniq, cut, sed, awk.
+- **systemd** (systemctl) gerencia serviços; **apt/dnf** gerenciam pacotes; **cron** agenda tarefas.
+- **Shell script:** shebang, variáveis, if, for, while, funções, $? (0 = sucesso).`},
+"nucleo3_2":{q:[["O que ocorre na troca de contexto?", ["O SO salva o estado do processo atual e carrega o do próximo", "O processo é encerrado", "A memória é formatada"], 0, "O estado fica guardado no PCB. Tem custo, pois nesse tempo nada útil é executado."], ["Qual recurso é COMPARTILHADO entre as threads de um mesmo processo?", ["Pilha", "Espaço de memória (heap e dados)", "Registradores"], 1, "Cada thread tem sua própria pilha e registradores."], ["Qual NÃO é uma das quatro condições de Coffman para o deadlock?", ["Exclusão mútua", "Posse e espera", "Preempção obrigatória"], 2, "A condição é a ausência de preempção (não preempção)."], ["Qual algoritmo de escalonamento usa um quantum de tempo?", ["FCFS", "Round Robin", "SJF"], 1, "Cada processo recebe uma fatia de tempo em rodízio."], ["O que é um page fault?", ["Acesso a uma página que não está na memória principal", "Erro de impressão", "Falha de disco"], 0, "O SO precisa carregar a página do disco."], ["Qual fragmentação a paginação pode causar?", ["Interna", "Externa", "Nenhuma, nem interna"], 0, "A última página pode ficar parcialmente vazia. A externa é típica da segmentação."], ["Qual algoritmo de substituição de páginas é a referência teórica e impossível de implementar na prática?", ["FIFO", "LRU", "Ótimo (OPT)"], 2, "O ótimo exige conhecer o futuro dos acessos."], ["Qual nível de RAID espelha os dados e tolera a perda de um disco?", ["RAID 0", "RAID 1", "RAID 5"], 1, "RAID 0 não tem redundância. RAID 5 usa paridade."], ["O que armazena um inode em sistemas Unix?", ["O nome do arquivo e o conteúdo", "Metadados e ponteiros para os blocos do arquivo", "Apenas permissões"], 1, "O nome do arquivo fica no diretório, e não no inode."], ["O que é condição de corrida?", ["Quando o resultado depende da ordem de execução de acessos concorrentes a dados compartilhados", "Um processo muito rápido", "Uma falha do hardware"], 0, "Resolve-se com exclusão mútua (mutex, semáforo, monitor)."]],e:[["Processos chegam em t=0: P1 (duração 5), P2 (2), P3 (1). Calcule o tempo médio de espera em FCFS na ordem P1, P2, P3.", "P1 espera 0; P2 espera 5; P3 espera 7. Média = (0 + 5 + 7) / 3 = **4**."], ["Mesmos processos. Calcule a espera média com SJF.", "Ordem: P3 (1), P2 (2), P1 (5). Esperas: P3 = 0; P2 = 1; P1 = 3. Média = 4/3 = **1,33**."], ["Calcule o endereço (página, deslocamento) do endereço lógico 9000, com páginas de 4096 bytes.", "9000 ÷ 4096 = 2, resto 808. Logo: **página 2, deslocamento 808**."], ["Simule FIFO com 3 quadros para a sequência 7, 0, 1, 2, 0, 3, 0. Quantas faltas?", "7 (falta), 0 (falta), 1 (falta); 2 (falta, sai 7); 0 (já está, acerto); 3 (falta, sai 0); 0 (falta, sai 1). Total: **6 faltas**."], ["Explique por que dois depósitos simultâneos podem resultar em saldo errado e como evitar.", "Há condição de corrida: ambos leem o mesmo saldo e gravam, perdendo uma atualização. Evita-se colocando a atualização em seção crítica protegida por mutex, semáforo ou synchronized, garantindo exclusão mútua."], ["Cite como evitar a espera circular, uma das condições do deadlock.", "Definindo uma **ordem global** para solicitação de recursos: todos os processos devem pedir os recursos na mesma ordem (por exemplo, sempre R1 antes de R2), impedindo ciclos."], ["Diferencie fragmentação interna e externa, e diga qual é típica de paginação e de segmentação.", "Interna: sobra dentro do bloco alocado (típica da **paginação**, na última página). Externa: espaço livre total existe, mas dividido em partes pequenas (típica da **segmentação**/partições variáveis)."], ["Qual nível de RAID escolher para um servidor que precisa tolerar a falha de qualquer um dos discos e usar boa parte da capacidade, com 4 discos de 1 TB?", "**RAID 5**: tolera a falha de um disco e oferece capacidade útil de 3 TB (um disco equivalente vai para paridade). RAID 6 toleraria dois discos, com 2 TB úteis."], ["Qual a diferença entre um hard link e um link simbólico?", "Hard link é outro nome para o mesmo inode (continua válido se o original for apagado). O link simbólico é um arquivo que guarda o caminho do alvo (quebra se o alvo sumir)."]],b:`## Antes de começar
+Você abre o navegador, o editor de texto, o player de música e uma planilha, tudo ao mesmo tempo, e o computador parece fazer tudo junto. Quem decide quem usa o processador, onde cada programa guarda seus dados na memória e como os arquivos são organizados no disco? O **sistema operacional (SO)**.
+
+**Analogia: o gerente de um restaurante.** Os clientes (programas) pedem mesas (memória), atendimento do garçom (processador) e acesso à cozinha (disco e dispositivos). O gerente organiza tudo para que ninguém pegue a mesa de outro e todos sejam atendidos.
+
+Ao final você será capaz de:
+- explicar as funções do sistema operacional e o papel do kernel;
+- descrever processos e threads, estados e escalonamento;
+- compreender concorrência, deadlock e sincronização;
+- explicar a gerência de memória: paginação, segmentação e memória virtual;
+- entender sistemas de arquivos e entrada e saída;
+- resolver exercícios típicos de escalonamento e de substituição de páginas.
+
+## 1. Funções do sistema operacional
+1. **Gerenciar processos** (quem executa e quando).
+2. **Gerenciar a memória.**
+3. **Gerenciar arquivos e armazenamento.**
+4. **Gerenciar dispositivos de entrada e saída** (via drivers).
+5. **Proteger e controlar acesso** (usuários e permissões).
+6. **Oferecer uma interface** (gráfica e linha de comando) e **chamadas de sistema** para os programas.
+
+### Kernel e modos de execução
+- **Kernel:** o núcleo do SO, com acesso total ao hardware.
+- **Modo kernel (privilegiado)** x **modo usuário**: programas comuns rodam em modo usuário, sem acesso direto ao hardware. Para pedir algo (abrir arquivo, usar rede), fazem uma **chamada de sistema (system call)**, e a CPU passa ao modo kernel.
+- **Tipos de kernel:** **monolítico** (tudo no kernel, como o Linux), **microkernel** (o mínimo no kernel, o resto em processos de usuário) e **híbrido** (Windows NT, macOS).
+
+### Tipos de sistemas
+Em lote (batch), de tempo compartilhado (multiusuário/multitarefa), **tempo real** (prazos garantidos), distribuídos, embarcados.
+
+## 2. Processos
+**Processo** é um **programa em execução**. O programa é o arquivo no disco (a receita); o processo é a execução dela (alguém cozinhando).
+
+Cada processo tem:
+- **espaço de endereçamento** próprio (código, dados, **heap**, **pilha/stack**);
+- **PID** (identificador);
+- **estado da CPU** (registradores, contador de programa);
+- recursos abertos (arquivos);
+- um **PCB** (Process Control Block), a estrutura de dados com tudo isso, mantida pelo SO.
+
+### Estados de um processo
+    Novo -> Pronto <-> Executando -> Terminado
+               ^           |
+               |           v
+               +-------- Bloqueado (espera E/S)
+
+- **Pronto:** pode executar, esperando a CPU.
+- **Executando:** está usando a CPU.
+- **Bloqueado (esperando):** aguarda um evento (leitura do disco).
+- Quando termina a espera, volta a **Pronto** (e não direto a Executando).
+
+### Troca de contexto
+Quando a CPU passa de um processo a outro, o SO **salva** o estado do atual no PCB e **carrega** o do próximo: é a **troca de contexto (context switch)**. Tem **custo** (tempo em que nada útil é executado).
+
+### Criação de processos
+Um processo cria outro (**pai** e **filho**). No Unix: **fork()** cria uma cópia do processo e **exec()** troca o programa em execução. **wait()** faz o pai esperar o filho.
+
+## 3. Threads
+**Thread** é uma **linha de execução dentro de um processo**. Um processo pode ter várias, que **compartilham** o mesmo espaço de memória, mas cada uma tem sua **própria pilha e registradores**.
+
+**Analogia: a cozinha.** O processo é a cozinha; as threads são os cozinheiros trabalhando nela. Compartilham fogão e geladeira (memória), mas cada um segue sua receita (pilha).
+
+| | processo | thread |
+|---|---|---|
+| memória | **isolada** | **compartilhada** com as outras threads do processo |
+| criação e troca de contexto | mais custosas | mais leves |
+| comunicação | precisa de IPC (pipes, sockets, memória compartilhada) | direta, pela memória |
+| falha | um travado não derruba os outros | pode derrubar o processo todo |
+
+Threads permitem **paralelismo** e responsividade (a interface não congela enquanto algo é processado).
+
+### Concorrência x paralelismo
+- **Concorrência:** várias tarefas **progridem alternadamente** (um processador alternando entre elas).
+- **Paralelismo:** várias tarefas **executam literalmente ao mesmo tempo** (vários núcleos).
+
+## 4. Escalonamento de CPU
+O **escalonador** escolhe qual processo pronto usa a CPU. Pode ser:
+- **Não preemptivo:** o processo só deixa a CPU quando termina ou bloqueia.
+- **Preemptivo:** o SO pode **retirar** a CPU de um processo (por tempo ou prioridade).
+
+### Algoritmos
+| algoritmo | ideia | observação |
+|---|---|---|
+| **FCFS** (FIFO) | quem chega primeiro executa primeiro | simples; sofre com o **efeito comboio** (processo longo atrasa os curtos) |
+| **SJF** (menor tarefa primeiro) | executa o de menor duração | mínimo tempo médio de espera (não preemptivo); pode causar **inanição** nos longos |
+| **SRTF** | SJF **preemptivo** (menor tempo restante) | |
+| **Round Robin** | cada processo recebe um **quantum** de tempo, em rodízio | justo, bom para tempo compartilhado; preemptivo |
+| **Prioridades** | executa o de maior prioridade | risco de **inanição**, resolvido com **envelhecimento (aging)** |
+| **Filas multinível** | várias filas com políticas diferentes | |
+
+### Exemplo: FCFS x Round Robin
+Processos que chegam em t = 0: **A (duração 6), B (3), C (1)**.
+
+**FCFS** (ordem A, B, C):
+- A executa de 0 a 6; B de 6 a 9; C de 9 a 10.
+- Tempos de espera: A = 0, B = 6, C = 9. **Média = 5**.
+
+**SJF** (ordem C, B, A):
+- C: 0 a 1; B: 1 a 4; A: 4 a 10.
+- Espera: C = 0, B = 1, A = 4. **Média = 1,67**.
+
+**Round Robin, quantum 2:**
+- A (0-2), B (2-4), C (4-5, termina), A (5-7), B (7-8, termina), A (8-10, termina).
+- Término: C = 5, B = 8, A = 10.
+- Espera = término - duração: A = 10 - 6 = 4; B = 8 - 3 = 5; C = 5 - 1 = 4. **Média = 4,33**.
+
+Fórmulas: **tempo de retorno (turnaround)** = término - chegada; **tempo de espera** = retorno - duração do processo (no tempo de CPU).
+
+## 5. Sincronização e concorrência
+Quando várias threads ou processos mexem nos mesmos dados, surge a **condição de corrida (race condition)**: o resultado depende da ordem de execução.
+
+Exemplo: duas threads executam saldo = saldo + 100. Cada uma lê 1000, soma 100 e grava 1100. O saldo final é 1100, e não 1200: **uma atualização foi perdida**.
+
+### Seção crítica
+Trecho de código que acessa o recurso compartilhado. Só **uma** thread deve estar nele por vez (**exclusão mútua**).
+
+### Mecanismos
+- **Mutex (lock):** trava, só quem tem a trava entra.
+- **Semáforo:** contador com operações **P (wait/down)** e **V (signal/up)**; pode permitir N acessos simultâneos (semáforo contador) ou 1 (binário).
+- **Monitor:** estrutura de alto nível que garante exclusão mútua (a palavra **synchronized** em Java).
+- **Variáveis de condição**, **barreiras**, instruções atômicas (**test-and-set**, compare-and-swap).
+
+### Problemas clássicos
+**Produtor-consumidor**, **leitores-escritores**, **jantar dos filósofos**.
+
+### Deadlock (impasse)
+Processos **esperando uns pelos outros indefinidamente**.
+
+**Analogia: o cruzamento.** Quatro carros chegam ao mesmo tempo a um cruzamento sem sinal; cada um espera o da direita passar, e ninguém anda.
+
+**As quatro condições de Coffman (todas ao mesmo tempo):**
+1. **Exclusão mútua:** o recurso não é compartilhável.
+2. **Posse e espera (hold and wait):** o processo segura um recurso e pede outro.
+3. **Não preempção:** o recurso não pode ser tomado à força.
+4. **Espera circular:** A espera B, B espera C, C espera A.
+
+**Tratamento:** **prevenção** (negar uma das quatro condições, como ordenar a aquisição de recursos para impedir a espera circular), **evitação** (algoritmo do banqueiro), **detecção e recuperação** (grafo de alocação, matar um processo) ou **ignorar** (avestruz, comum na prática).
+
+**Outros problemas:** **inanição (starvation)**: um processo nunca é atendido; **livelock**: processos mudam de estado sem progredir.
+
+## 6. Gerência de memória
+A memória principal (RAM) é limitada e compartilhada. O SO deve **alocar, proteger e reaproveitar**.
+
+### Endereços
+- **Endereço lógico (virtual):** o que o programa enxerga.
+- **Endereço físico:** posição real na RAM.
+- A **MMU** (Memory Management Unit, no hardware) traduz um no outro.
+
+### Paginação
+A memória lógica é dividida em blocos de tamanho fixo chamados **páginas**; a memória física, em **quadros (frames)** do mesmo tamanho. A **tabela de páginas** mapeia página para quadro. Um endereço lógico = **(número da página, deslocamento)**.
+
+**Vantagem:** elimina a fragmentação externa e permite alocar páginas não contíguas. **Desvantagem:** pode haver **fragmentação interna** (sobra na última página).
+
+**TLB** (Translation Lookaside Buffer): pequeno cache de traduções recentes, acelerando o acesso.
+
+Exemplo: página de 4 KB (4096 bytes). O endereço lógico 10000 está na página 10000 ÷ 4096 = **2** (resto **1808**), então página 2, deslocamento 1808.
+
+### Segmentação
+Divide o programa em **segmentos lógicos** (código, dados, pilha) de tamanhos variáveis. Combina bem com a visão do programador, mas gera **fragmentação externa**. Existe também a **segmentação paginada**.
+
+### Fragmentação
+- **Interna:** espaço desperdiçado **dentro** de um bloco alocado.
+- **Externa:** espaço livre total suficiente, mas **dividido em pedaços** pequenos e separados. Pode ser tratada por **compactação**.
+
+### Algoritmos de alocação (partições variáveis)
+**First Fit** (primeiro que couber), **Best Fit** (o menor que couber), **Worst Fit** (o maior).
+
+## 7. Memória virtual
+Permite executar programas **maiores que a RAM**, mantendo na memória só as partes em uso e guardando o resto no disco (área de **swap/paginação**).
+
+- **Paginação por demanda:** a página só é carregada quando necessária.
+- **Falta de página (page fault):** o programa acessa uma página que **não está na RAM**; o SO a busca no disco. É **cara**, pois o disco é muito mais lento.
+- **Thrashing:** o sistema gasta mais tempo trocando páginas do que executando; ocorre quando há memória insuficiente para os processos ativos.
+
+### Algoritmos de substituição de páginas
+Quando a RAM está cheia e é preciso trazer uma página, qual sai?
+- **FIFO:** sai a mais antiga. Pode apresentar a **anomalia de Belady** (mais quadros, mais faltas).
+- **LRU** (Least Recently Used): sai a **menos recentemente usada**. Bom desempenho, caro de implementar exatamente.
+- **Ótimo (OPT):** sai a que **será usada mais tarde** no futuro; é a referência teórica, impossível de implementar na prática.
+- **Segunda chance / Relógio:** aproximação do LRU com bit de referência.
+
+### Exemplo: FIFO com 3 quadros
+Sequência de referências: **1, 2, 3, 4, 1, 2, 5**
+
+| ref | quadros | falta? |
+|---|---|---|
+| 1 | 1 | sim |
+| 2 | 1 2 | sim |
+| 3 | 1 2 3 | sim |
+| 4 | 2 3 4 (sai o 1) | sim |
+| 1 | 3 4 1 (sai o 2) | sim |
+| 2 | 4 1 2 (sai o 3) | sim |
+| 5 | 1 2 5 (sai o 4) | sim |
+
+Total: **7 faltas**. Com LRU e a sequência 1,2,3,1,4: ao chegar o 4, o menos recente é o 2 (pois o 1 foi usado há pouco), então sai o 2.
+
+## 8. Sistemas de arquivos
+**Arquivo:** unidade lógica de armazenamento, com nome, tipo, tamanho, permissões e datas.
+
+### Estruturas
+- **Diretórios** organizados em **árvore**.
+- **Alocação de arquivos:** contígua (rápida, mas fragmenta), **encadeada** (FAT), **indexada** (inode, como no Unix).
+- **Inode:** estrutura do Unix com os **metadados** do arquivo (dono, permissões, tamanho, ponteiros para os blocos de dados), mas **sem o nome** (o nome está no diretório).
+- **Links:** **físico (hard link)**, outro nome para o mesmo inode; **simbólico (soft link)**, um atalho que aponta para o caminho.
+- **Journaling:** o sistema registra as operações em um diário antes de aplicá-las, para recuperar rápido após uma falha (NTFS, ext4).
+
+### Sistemas de arquivos comuns
+| sistema | uso |
+|---|---|
+| **FAT32** | simples e compatível, limite de 4 GB por arquivo, sem permissões |
+| **exFAT** | pendrives e cartões, arquivos grandes |
+| **NTFS** | Windows, permissões, journaling, criptografia |
+| **ext4** | Linux, journaling |
+| **XFS, Btrfs** | Linux, grandes volumes e recursos avançados |
+
+### RAID
+Combina discos para **desempenho e/ou tolerância a falhas**:
+- **RAID 0:** divide (stripe), mais velocidade, **sem redundância**.
+- **RAID 1:** espelha (mirror), tolera a perda de um disco.
+- **RAID 5:** divide com **paridade** distribuída, tolera a falha de **um** disco (mínimo 3).
+- **RAID 6:** duas paridades, tolera **dois** discos.
+- **RAID 10 (1+0):** espelhos divididos, desempenho e redundância (mínimo 4).
+**RAID não é backup!**
+
+## 9. Entrada e saída
+- Dispositivos se comunicam por **controladores** e **drivers**.
+- **Polling** (o processador pergunta o tempo todo), **interrupção** (o dispositivo avisa quando termina) e **DMA** (Direct Memory Access: transfere dados direto à memória, sem ocupar a CPU).
+- **Buffer** (área temporária de dados), **cache** e **spooling** (fila de impressão).
+- **Interrupção:** sinal que faz a CPU desviar para uma rotina do SO e depois retomar.
+
+## 10. Erros comuns
+1. **Confundir processo e programa.**
+2. **Achar que threads têm memória isolada.**
+3. **Confundir concorrência e paralelismo.**
+4. **Esquecer que o processo bloqueado volta a "pronto", e não a "executando".**
+5. **Calcular o tempo de espera de Round Robin sem considerar as fatias intercaladas.**
+6. **Confundir as quatro condições do deadlock** (e achar que basta uma).
+7. **Confundir fragmentação interna (paginação) com externa (segmentação).**
+8. **Esperar que mais quadros sempre reduzam faltas no FIFO** (anomalia de Belady).
+9. **Dizer que RAID substitui backup.**
+
+## 11. Resumo
+- SO gerencia **processos, memória, arquivos e E/S**; programas pedem serviços por **chamadas de sistema** (modo usuário para modo kernel).
+- **Processo** (memória isolada, PCB) x **thread** (compartilha memória). Estados: pronto, executando, bloqueado. Há **troca de contexto**.
+- **Escalonamento:** FCFS, SJF, SRTF, Round Robin (quantum), prioridades (aging contra inanição).
+- **Condição de corrida** exige **exclusão mútua** (mutex, semáforo, monitor). **Deadlock:** quatro condições de Coffman.
+- **Memória:** paginação (fragmentação interna), segmentação (externa), MMU, TLB; **memória virtual** com page fault e thrashing; substituição **FIFO, LRU, ótimo**.
+- **Arquivos:** inode, journaling, NTFS/ext4; **RAID** 0, 1, 5, 6, 10; DMA e interrupções na E/S.`},
+"nucleo4_0":{q:[["Qual propriedade da tríade CID é violada quando um dado é alterado sem autorização?", ["Confidencialidade", "Integridade", "Disponibilidade"], 1, "Integridade garante que a informação não seja modificada indevidamente."], ["Com qual chave o remetente cifra uma mensagem para que SÓ o destinatário possa lê-la?", ["Chave privada do remetente", "Chave pública do destinatário", "Chave pública do remetente"], 1, "Só a chave privada do destinatário decifra o que foi cifrado com sua chave pública."], ["Qual chave é usada para criar uma assinatura digital?", ["Chave privada do signatário", "Chave pública do signatário", "Chave simétrica compartilhada"], 0, "A assinatura prova a autoria porque só o dono possui a chave privada."], ["Qual combinação é considerada MFA?", ["Senha e PIN", "Senha e impressão digital", "Senha e pergunta secreta"], 1, "MFA exige fatores de categorias diferentes (algo que se sabe + algo que se é)."], ["Qual característica define uma função de hash?", ["Reversível por quem tem a chave", "Resumo de tamanho fixo e unidirecional", "Usa um par de chaves"], 1, "Não é possível recuperar a entrada a partir do hash."], ["Qual algoritmo é simétrico e padrão atual de cifragem?", ["RSA", "AES", "SHA-256"], 1, "RSA é assimétrico e SHA-256 é hash."], ["Quem é a raiz de confiança da ICP-Brasil?", ["Uma AR", "A AC Raiz, mantida pelo ITI", "O navegador"], 1, "A AC Raiz emite os certificados das ACs de primeiro nível."], ["A ISO/IEC 27001 trata de:", ["Guia de controles, não certificável", "Requisitos de um Sistema de Gestão de Segurança da Informação (SGSI), certificável", "Continuidade de negócios"], 1, "A 27002 é o guia de controles; a 22301 é de continuidade."], ["Contratar um seguro contra perdas é um exemplo de qual tratamento de risco?", ["Mitigar", "Transferir", "Evitar"], 1, "Transferir (ou compartilhar) o risco com um terceiro."], ["O que o RTO define?", ["Máximo de dados que se aceita perder", "Tempo máximo tolerável de indisponibilidade", "Número de backups"], 1, "RPO é a perda máxima de dados; RTO é o tempo para recuperar."]],e:[["Ana quer enviar uma mensagem confidencial a Bruno e provar que é dela. Descreva quais chaves usar em cada etapa.", "Para a **confidencialidade**, Ana cifra com a **chave pública de Bruno**. Para a **autoria**, assina com a **chave privada de Ana**. Bruno decifra com a sua privada e verifica a assinatura com a pública de Ana."], ["Classifique: (a) senha e token; (b) senha e PIN; (c) digital e cartão; (d) senha e e-mail de recuperação. Quais são MFA?", "(a) MFA (sabe + tem). (b) Não, ambos são 'algo que se sabe'. (c) MFA (é + tem). (d) Em geral não é MFA verdadeiro: o e-mail é também uma forma de conhecimento/recuperação, não um segundo fator independente."], ["Um invasor explorou um servidor sem atualizações e vazou dados. Identifique ativo, vulnerabilidade, ameaça e o controle que faltou.", "Ativo: servidor/dados. Vulnerabilidade: **falta de atualização (patch)**. Ameaça: **o invasor**. Controle ausente: **gestão de patches** (preventivo) e, adicionalmente, monitoramento (detectivo)."], ["Por que armazenar o hash da senha com salt é melhor do que sem?", "O salt é um valor aleatório e único por usuário. Evita que senhas iguais tenham hashes iguais e inutiliza tabelas pré-calculadas (rainbow tables), dificultando a quebra em massa."], ["Explique a diferença entre assinatura digital e criptografia do documento.", "A assinatura garante integridade, autenticidade e não repúdio, mas o documento continua legível. A criptografia garante sigilo (confidencialidade). Podem ser usadas juntas."], ["Defina RTO e RPO para um sistema que faz backup às 00h e leva até 4 horas para ser restaurado.", "**RPO** de até 24 horas (pode-se perder tudo desde o último backup, se ele for diário). **RTO** de cerca de 4 horas (tempo de restauração). Para reduzir o RPO, é preciso backups mais frequentes ou replicação."], ["Por que o TLS usa criptografia híbrida?", "A assimétrica é lenta, mas resolve a troca segura de chaves; a simétrica é rápida, mas exige uma chave compartilhada. O TLS usa a assimétrica para combinar uma chave de sessão e a simétrica para cifrar os dados."], ["Qual a diferença entre certificado A1 e A3?", "O **A1** guarda a chave em arquivo no computador, com validade de 1 ano. O **A3** guarda a chave em hardware (cartão ou token), com validade maior e mais segurança, pois a chave não é exportada."]],b:`## Antes de começar
+Pense na sua casa. Você tem fechadura na porta (impedir a entrada), um porteiro ou câmera (saber quem entrou), um seguro (reduzir prejuízo) e um plano de fuga em caso de incêndio (continuar vivo e recuperar). **Segurança da informação** é o mesmo raciocínio aplicado aos dados e sistemas: proteger o que tem valor, saber o que acontece e se recuperar quando algo dá errado.
+
+Ao final você será capaz de:
+- explicar a tríade CID e os demais princípios (autenticidade, não repúdio);
+- diferenciar ativo, ameaça, vulnerabilidade, risco e controle;
+- distinguir autenticação, autorização e auditoria, e usar fatores e MFA;
+- explicar criptografia simétrica, assimétrica, hash, assinatura digital e certificado digital;
+- conhecer a ICP-Brasil, TLS/HTTPS e VPN;
+- entender gestão de riscos e as normas ISO 27001 e 27002.
+
+## 1. A tríade CID
+Três propriedades que a segurança busca preservar:
+
+| propriedade | significado | exemplo de violação | controle típico |
+|---|---|---|---|
+| **Confidencialidade** | só quem tem autorização acessa | vazamento de dados de processos sigilosos | criptografia, controle de acesso |
+| **Integridade** | a informação não é alterada indevidamente | alguém muda o valor de uma sentença no banco | hash, assinatura digital, controle de versão |
+| **Disponibilidade** | a informação está acessível quando necessária | ataque que derruba o sistema | redundância, backup, nobreak |
+
+**Analogia: a carta.** Confidencialidade: o envelope fechado (só o destinatário lê). Integridade: o lacre intacto (ninguém mexeu). Disponibilidade: o correio entregar a carta a tempo.
+
+### Outros princípios
+- **Autenticidade:** garantia de que quem diz ser o autor realmente é.
+- **Não repúdio (irretratabilidade):** o autor **não pode negar** que praticou o ato (obtido com assinatura digital).
+- **Legalidade** e **privacidade**, também citadas em normas.
+
+## 2. Vocabulário essencial
+- **Ativo:** tudo que tem valor para a organização (dados, sistemas, pessoas, instalações).
+- **Ameaça:** causa potencial de um incidente (hacker, malware, incêndio, erro humano).
+- **Vulnerabilidade:** fraqueza que pode ser explorada (software desatualizado, senha fraca).
+- **Ataque:** ação que explora uma vulnerabilidade.
+- **Risco:** possibilidade de uma ameaça explorar uma vulnerabilidade e causar **impacto**. Em termos: **risco = probabilidade x impacto**.
+- **Controle (contramedida):** o que reduz o risco (firewall, treinamento, backup).
+- **Incidente:** evento que compromete a segurança.
+
+**Exemplo:** o ativo é o banco de processos; a vulnerabilidade, uma senha padrão de administrador; a ameaça, um invasor; o risco, o vazamento; o controle, trocar a senha e ativar MFA.
+
+### Tipos de controles
+- **Preventivos:** evitam (firewall, senha, treinamento).
+- **Detectivos:** identificam (logs, IDS, câmeras).
+- **Corretivos:** corrigem e recuperam (backup, patch).
+- **Dissuasivos:** desencorajam (avisos, câmeras visíveis).
+- Também por natureza: **físicos**, **lógicos (técnicos)** e **administrativos** (políticas, procedimentos).
+
+## 3. O tripé AAA: autenticação, autorização e auditoria
+1. **Identificação:** dizer quem você é (login).
+2. **Autenticação:** **provar** quem você é.
+3. **Autorização:** definir **o que você pode fazer**.
+4. **Auditoria (accounting):** **registrar** o que foi feito (logs).
+
+**Analogia: o show.** Mostrar o ingresso (autenticação), ter acesso só ao setor comprado (autorização), e a câmera registrando quem entrou (auditoria).
+
+### Fatores de autenticação
+| fator | é... | exemplos |
+|---|---|---|
+| **Algo que você sabe** | conhecimento | senha, PIN |
+| **Algo que você tem** | posse | token, cartão, celular, certificado |
+| **Algo que você é** | biometria | digital, face, íris |
+
+**MFA/2FA (autenticação multifator):** combina **dois ou mais fatores de categorias diferentes**. Senha + digital é MFA; senha + pergunta secreta **não é** (os dois são "algo que você sabe").
+
+### Boas práticas de senha
+Longas (frases-senha), únicas por serviço, gerenciador de senhas, nunca reutilizar, armazenar no servidor apenas o **hash com salt**, bloqueio por tentativas.
+
+### Modelos de controle de acesso
+- **DAC** (discricionário): o dono do recurso decide quem acessa.
+- **MAC** (obrigatório): o sistema impõe níveis de classificação (sigiloso, secreto).
+- **RBAC** (baseado em papéis): permissões associadas a **papéis** (analista, juiz), e usuários recebem papéis.
+- Princípios: **menor privilégio**, **necessidade de saber**, **segregação de funções**.
+
+## 4. Criptografia
+**Criptografia** transforma informação legível (**texto claro**) em ilegível (**texto cifrado**) usando um **algoritmo** e uma **chave**.
+
+### Criptografia simétrica
+Usa a **mesma chave** para cifrar e decifrar.
+- Muito **rápida**, ideal para grandes volumes.
+- **Problema:** como entregar a chave com segurança (distribuição de chaves).
+- Algoritmos: **AES** (padrão atual; chaves de 128, 192 ou 256 bits), 3DES, ChaCha20. **DES** (56 bits) é obsoleto.
+
+**Analogia: o cadeado com uma cópia.** Quem tem a mesma chave tranca e destranca. Preciso entregar uma cópia da chave ao amigo, e esse transporte é o ponto frágil.
+
+### Criptografia assimétrica
+Usa um **par de chaves** matematicamente ligadas: **pública** (pode ser divulgada) e **privada** (secreta).
+- O que uma cifra, **só a outra** decifra.
+- **Mais lenta**, resolve a distribuição de chaves.
+- Algoritmos: **RSA**, **ECC** (curvas elípticas), ElGamal, Diffie-Hellman (troca de chaves).
+
+**Analogia: a caixa de correio.** Qualquer um pode colocar uma carta na caixa (chave pública), mas só o dono com a chave abre a caixa (chave privada).
+
+### Dois usos da assimétrica (muito cobrado)
+| objetivo | quem cifra | com qual chave | quem decifra |
+|---|---|---|---|
+| **Confidencialidade** | remetente | **pública do destinatário** | destinatário, com sua **privada** |
+| **Assinatura (autenticidade e não repúdio)** | remetente | **privada do remetente** | qualquer um, com a **pública** do remetente |
+
+### Criptografia híbrida
+Na prática, combina as duas: usa a **assimétrica** para trocar com segurança uma **chave de sessão** e a **simétrica** (rápida) para cifrar os dados. É o que o **TLS/HTTPS** faz.
+
+## 5. Funções de hash
+Uma **função hash** transforma qualquer entrada em um **resumo de tamanho fixo** (impressão digital).
+
+Propriedades:
+- **Determinística:** mesma entrada, mesmo hash.
+- **Efeito avalanche:** mudar 1 bit muda o hash por completo.
+- **Unidirecional:** não dá para recuperar a entrada a partir do hash.
+- **Resistente a colisões:** é muito difícil achar duas entradas com o mesmo hash.
+
+Algoritmos: **SHA-256**/SHA-3 (seguros); **MD5** e **SHA-1** (quebrados, não usar para segurança). Hash **não é criptografia** (não há como "decifrar").
+
+**Usos:** verificar **integridade** de arquivos, armazenar **senhas** (com **salt**, valor aleatório que evita ataques por tabelas pré-calculadas, e algoritmos lentos como bcrypt, scrypt e Argon2), compor **assinaturas digitais**. **HMAC** é um hash com chave, que garante integridade e autenticidade.
+
+## 6. Assinatura digital
+Garante **autenticidade, integridade e não repúdio**.
+
+Passo a passo:
+1. O remetente calcula o **hash** do documento.
+2. **Cifra o hash com a sua chave privada**: isso é a assinatura.
+3. Envia documento + assinatura.
+4. O destinatário calcula o hash do documento recebido, **decifra a assinatura com a chave pública** do remetente e compara os dois hashes.
+5. Se forem iguais: o documento não foi alterado (**integridade**) e só o dono da chave privada poderia ter assinado (**autenticidade e não repúdio**).
+
+Note: a assinatura **não dá sigilo** (o documento continua legível), a menos que também seja cifrado.
+
+## 7. Certificado digital e ICP-Brasil
+Como saber que a chave pública é mesmo de quem diz ser? Pelo **certificado digital**: um documento eletrônico que **liga uma chave pública a uma identidade**, assinado por uma **Autoridade Certificadora (AC)** confiável. Segue o padrão **X.509**.
+
+Contém: titular, chave pública, validade, emissor, número de série e a assinatura da AC.
+
+### PKI / ICP
+**PKI** (Public Key Infrastructure) é a infraestrutura de certificados. No Brasil: **ICP-Brasil**, instituída pela **MP 2.200-2/2001**, com hierarquia:
+- **AC Raiz** (Instituto Nacional de Tecnologia da Informação, ITI): a raiz de confiança, que emite certificados às ACs de primeiro nível.
+- **ACs** (como Serpro, Certisign, entre outras) emitem certificados aos usuários.
+- **AR** (Autoridade de Registro): faz a identificação presencial do solicitante.
+- Documentos assinados com certificado ICP-Brasil têm **presunção de validade jurídica**.
+
+### Tipos de certificado (A e S)
+- **A1:** chave no computador (arquivo), validade de **1 ano**.
+- **A3:** chave em **cartão ou token** (hardware), validade de até 5 anos; mais seguro.
+- Tipo **S** é para sigilo (cifragem).
+
+### Revogação
+Certificado comprometido é invalidado pela **LCR** (lista de certificados revogados) ou pelo **OCSP** (consulta em tempo real).
+
+## 8. TLS/HTTPS e VPN
+### TLS
+**TLS** (sucessor do SSL) protege a comunicação em trânsito (HTTPS = HTTP + TLS, porta 443). Fases do handshake simplificado: cliente e servidor combinam versão e algoritmos; o servidor envia seu **certificado**; o cliente o valida; trocam-se material para uma **chave de sessão simétrica**; o resto da conversa é cifrado. Oferece confidencialidade, integridade e autenticação do servidor.
+
+### VPN
+**Rede Privada Virtual:** cria um **túnel cifrado** pela internet entre dois pontos (usuário e rede da empresa). Protocolos: **IPsec**, **OpenVPN**, **WireGuard**, SSL VPN.
+
+### Outros protocolos seguros
+**SSH** (acesso remoto, porta 22), **SFTP**, **HTTPS**, **LDAPS**, **IPsec**, **WPA2/WPA3** (Wi-Fi). Protocolos antigos sem cifra (Telnet, FTP, HTTP) devem ser evitados.
+
+## 9. Gestão de riscos
+Processo para **identificar, avaliar e tratar** riscos:
+1. **Identificar** ativos, ameaças e vulnerabilidades.
+2. **Analisar** probabilidade e impacto (qualitativa ou quantitativamente).
+3. **Avaliar** e priorizar.
+4. **Tratar:**
+   - **Mitigar (reduzir)**: aplicar controles.
+   - **Transferir (compartilhar)**: seguro, terceirização.
+   - **Aceitar (reter)**: conviver conscientemente com o risco.
+   - **Evitar**: eliminar a atividade que gera o risco.
+5. **Monitorar** continuamente. O que sobra depois do tratamento é o **risco residual**.
+
+### Plano de continuidade
+- **BIA** (análise de impacto no negócio): identifica o que é crítico e define **RTO** (tempo máximo de indisponibilidade) e **RPO** (perda máxima de dados).
+- **PCN** (plano de continuidade de negócios) e **PRD/DRP** (recuperação de desastres).
+- Locais alternativos: **hot site** (pronto para operar), **warm site**, **cold site** (só infraestrutura básica).
+- **Backup** seguindo a regra **3-2-1**.
+
+## 10. Normas e frameworks
+- **ISO/IEC 27001:** requisitos para um **Sistema de Gestão de Segurança da Informação (SGSI)**, baseado no ciclo **PDCA** (Planejar, Executar, Verificar, Agir). É **certificável**.
+- **ISO/IEC 27002:** **guia de boas práticas** com os controles (não certificável).
+- **ISO/IEC 27005:** gestão de riscos. **ISO 22301:** continuidade de negócios.
+- **NIST Cybersecurity Framework:** funções Identificar, Proteger, Detectar, Responder e Recuperar.
+- **Política de segurança da informação:** documento aprovado pela direção que define regras e responsabilidades. É a base do SGSI.
+- **Classificação da informação:** pública, interna, confidencial, secreta.
+
+## 11. Erros comuns
+1. **Confundir os papéis das chaves** (cifrar com a pública do destinatário; assinar com a privada do remetente).
+2. **Achar que hash é criptografia reversível.**
+3. **Chamar de MFA** dois fatores da mesma categoria.
+4. **Achar que assinatura digital cifra o documento.**
+5. **Confundir ameaça e vulnerabilidade.**
+6. **Usar MD5/SHA-1** para segurança.
+7. **Guardar senha em texto puro ou só com hash sem salt.**
+8. **Confundir ISO 27001 (requisitos, certificável) e 27002 (boas práticas).**
+9. **Confundir RTO e RPO.**
+
+## 12. Resumo
+- **CID:** Confidencialidade, Integridade, Disponibilidade; mais autenticidade e **não repúdio**.
+- **Risco = probabilidade x impacto**; ameaça explora vulnerabilidade de um ativo; controles preventivos, detectivos, corretivos.
+- **AAA:** autenticação (saber, ter, ser; MFA), autorização (RBAC, menor privilégio), auditoria (logs).
+- **Simétrica** (mesma chave, rápida: AES); **assimétrica** (par de chaves, RSA/ECC); **híbrida** no TLS.
+- **Hash:** resumo irreversível (SHA-256); senhas com salt. **Assinatura digital** = hash cifrado com a chave **privada** (integridade, autenticidade, não repúdio).
+- **Certificado X.509**, ICP-Brasil (AC Raiz, ACs, ARs), A1/A3; **TLS/HTTPS**, **VPN**.
+- **Riscos:** mitigar, transferir, aceitar, evitar; **BIA, RTO, RPO, PCN**; **ISO 27001** (SGSI, certificável) e **27002** (controles).`},
+"nucleo4_1":{q:[["Qual malware se replica sozinho pela rede, sem precisar de hospedeiro?", ["Vírus", "Worm", "Trojan"], 1, "O worm explora vulnerabilidades e se espalha automaticamente."], ["Qual é a defesa mais eficaz contra SQL Injection?", ["Antivírus", "Consultas parametrizadas (prepared statements)", "Trocar a porta do banco"], 1, "Parâmetros são tratados como dados, nunca como parte do comando SQL."], ["O ataque DDoS afeta principalmente qual propriedade da tríade CID?", ["Confidencialidade", "Integridade", "Disponibilidade"], 2, "Sobrecarrega o serviço até torná-lo indisponível."], ["Qual a diferença principal entre IDS e IPS?", ["O IDS detecta e alerta; o IPS também bloqueia o tráfego malicioso", "São idênticos", "O IPS apenas registra logs"], 0, "O IPS fica em linha com o tráfego e pode agir."], ["Qual malware cifra os arquivos da vítima e exige pagamento?", ["Spyware", "Ransomware", "Adware"], 1, "A melhor defesa são backups offline e testados."], ["Qual ataque injeta script que é executado no navegador de outros usuários?", ["XSS", "CSRF", "DoS"], 0, "Cross-Site Scripting, evitado com escape da saída e CSP."], ["Para que serve uma DMZ?", ["Hospedar serviços públicos separados da rede interna", "Acelerar a internet", "Guardar backups"], 0, "Se um servidor da DMZ for comprometido, a rede interna segue protegida."], ["Spear phishing é:", ["Phishing em massa e genérico", "Phishing direcionado a uma pessoa ou grupo específico", "Ataque por SMS apenas"], 1, "Usa informações do alvo para parecer legítimo."], ["Qual ataque coloca o invasor entre dois comunicantes, podendo ler e alterar mensagens?", ["Man-in-the-Middle", "Port scan", "Rootkit"], 0, "TLS/HTTPS e VPN reduzem o risco."], ["O que é um falso negativo em um IDS?", ["Um alarme sem ataque", "Um ataque real que não foi detectado", "Um ataque bloqueado"], 1, "É mais grave que o falso positivo, pois o ataque passa despercebido."]],e:[["Classifique: (a) programa que parece um jogo e instala acesso remoto; (b) programa que se espalha pelas máquinas da rede sem ação de ninguém; (c) software que grava tudo o que se digita.", "(a) **Trojan** (com backdoor). (b) **Worm**. (c) **Keylogger** (um tipo de spyware)."], ["Reescreva este código para evitar SQL Injection (Java com JDBC):\n    String sql = \"SELECT * FROM usuarios WHERE login = '\" + login + \"'\";", "    String sql = \"SELECT * FROM usuarios WHERE login = ?\";\n    PreparedStatement ps = conexao.prepareStatement(sql);\n    ps.setString(1, login);\n    ResultSet rs = ps.executeQuery();\n\nO valor é tratado como dado, e não como comando."], ["Um site mostra comentários dos usuários sem tratamento. Que ataque é possível e qual a correção?", "**XSS armazenado**: o atacante publica um comentário com script, executado no navegador de quem o lê. Correção: **escapar a saída** (codificar < > & \" '), validar a entrada, usar **CSP** e cookies **HttpOnly**."], ["Uma pessoa recebe um e-mail do 'banco' pedindo para atualizar a senha em um link. Cite três sinais de phishing e a conduta correta.", "Sinais: **urgência/ameaça**, **remetente ou link suspeito** (domínio diferente), **pedido de dados sensíveis**, erros de linguagem. Conduta: não clicar, acessar o site digitando o endereço oficial, comunicar a TI e apagar a mensagem. MFA reduz o dano."], ["Explique por que a política 'negar tudo, liberar só o necessário' é mais segura em um firewall.", "Porque reduz a superfície de ataque: apenas o tráfego explicitamente permitido passa. Em 'liberar tudo e bloquear o ruim', qualquer coisa não prevista fica aberta."], ["Qual a diferença entre varredura de vulnerabilidades e teste de intrusão?", "A **varredura** é automática e lista falhas conhecidas. O **pentest** simula um ataque real, com autorização, tentando explorar as falhas e demonstrando o impacto, com análise humana."], ["Uma empresa teve os arquivos cifrados por ransomware. Que medidas prévias reduziriam o dano?", "Backups **offline/imutáveis e testados** (3-2-1), **atualização de sistemas**, **segmentação de rede**, **menor privilégio**, **treinamento** contra phishing, **EDR** e plano de resposta a incidentes."], ["Diferencie DoS e DDoS e dê um exemplo de técnica.", "DoS parte de uma única origem; DDoS parte de **muitas** (botnet), sendo mais difícil de bloquear. Exemplo: **SYN flood**, que esgota os recursos de conexões TCP do servidor."]],b:`## Antes de começar
+Na aula anterior você aprendeu os **princípios** da segurança. Agora vamos conhecer **quem ataca, como ataca e como nos defendemos**. Entender o ataque é o que dá sentido às defesas: um muro alto não adianta se o ladrão entra pela janela.
+
+Ao final você será capaz de:
+- diferenciar tipos de malware (vírus, worm, trojan, ransomware, spyware, rootkit, botnet);
+- reconhecer ataques de engenharia social (phishing, spear phishing);
+- explicar ataques de rede e web (DoS/DDoS, MITM, SQL Injection, XSS, CSRF);
+- descrever as defesas (firewall, IDS/IPS, antivírus, DMZ, WAF, SIEM);
+- aplicar boas práticas de hardening, patches, backup e resposta a incidentes;
+- reconhecer o OWASP Top 10 e conceitos de pentest.
+
+## 1. Quem ataca
+- **Hackers de chapéu preto (black hat / crackers):** atacam com intenção criminosa.
+- **Chapéu branco (white hat):** profissionais éticos, que testam sistemas **com autorização**.
+- **Chapéu cinza:** atuam sem autorização, mas sem fins maliciosos claros.
+- **Script kiddies:** usam ferramentas prontas, sem muito conhecimento.
+- **Hacktivistas:** motivação política ou ideológica.
+- **Insiders (ameaça interna):** funcionários ou ex-funcionários, de má-fé ou por descuido.
+- **Crime organizado e estados (APT):** ataques persistentes e sofisticados.
+
+## 2. Malware
+**Malware** (software malicioso) é qualquer programa feito para causar dano ou obter acesso indevido.
+
+| tipo | característica | como se espalha |
+|---|---|---|
+| **Vírus** | precisa de um **arquivo hospedeiro** e da **ação do usuário** para se propagar | anexos, programas infectados |
+| **Worm (verme)** | **se replica sozinho** pela rede, sem hospedeiro nem ação do usuário | vulnerabilidades de rede |
+| **Trojan (cavalo de Troia)** | parece um programa útil, mas esconde função maliciosa; **não se replica** | engana o usuário (jogo, crack) |
+| **Ransomware** | **cifra os arquivos** e exige **resgate** | phishing, vulnerabilidades |
+| **Spyware** | espiona e envia informações | pacotes de software |
+| **Keylogger** | registra as teclas digitadas | pode ser vírus ou trojan |
+| **Adware** | exibe propagandas indesejadas | |
+| **Rootkit** | **esconde** a presença do invasor com privilégios altos | após invasão |
+| **Backdoor** | abre uma "porta dos fundos" para acesso remoto | |
+| **Botnet** | rede de máquinas infectadas ("zumbis"), controladas por um **C2** (comando e controle) | usada para DDoS e spam |
+| **Fileless** | roda só na memória, sem arquivo | |
+
+**Analogia: o vírus x o verme.** O vírus é como um resfriado, que precisa de uma pessoa para passar a outra (precisa do usuário). O verme é como um boato nas redes sociais que se espalha sozinho para todos os contatos.
+
+### Ransomware: a ameaça atual
+Cifra os dados (e, na "dupla extorsão", também ameaça **vazá-los**). Defesas: **backups offline e testados** (regra 3-2-1), segmentação de rede, atualização, treinamento contra phishing, mínimo privilégio. **Pagar o resgate não garante a recuperação.**
+
+## 3. Engenharia social
+Ataque ao **elo humano**, enganando a pessoa para obter dados ou acesso. É frequentemente o caminho mais fácil.
+
+- **Phishing:** mensagens falsas (e-mail, SMS, mensagens) que imitam uma instituição para roubar credenciais ou instalar malware. Variações: **spear phishing** (direcionado a uma pessoa), **whaling** (alvo executivos), **smishing** (SMS), **vishing** (voz/telefone), **pharming** (redireciona para site falso adulterando o DNS).
+- **Pretexting:** invenção de um cenário para ganhar confiança ("sou do suporte").
+- **Baiting:** isca física, como um pen drive abandonado.
+- **Tailgating/piggybacking:** entrar atrás de alguém em área restrita.
+- **Shoulder surfing:** espiar a tela ou a digitação.
+- **Dumpster diving:** vasculhar o lixo atrás de informação.
+
+**Defesa:** conscientização e treinamento, desconfiar de urgência e links, verificar o remetente, MFA, procedimentos de verificação.
+
+## 4. Ataques à rede
+- **DoS** (negação de serviço): sobrecarrega um serviço a partir de **uma** fonte. **DDoS** (distribuído): a partir de **muitas** máquinas (botnet). Ataca a **disponibilidade**. Exemplos: **SYN flood** (inunda de pedidos de conexão TCP incompletos), **UDP flood**, amplificação por DNS/NTP.
+- **Man-in-the-Middle (MITM):** o atacante se coloca **no meio** da comunicação, lendo ou alterando. Técnicas: **ARP spoofing**, DNS spoofing, redes Wi-Fi falsas. Defesa: **TLS/HTTPS**, VPN.
+- **Sniffing:** captura de tráfego (ex.: Wireshark) em redes sem cifra.
+- **Spoofing:** falsificação de identidade (IP, e-mail, MAC).
+- **Port scanning:** varredura de portas abertas (nmap), fase de reconhecimento.
+- **Ataque de força bruta:** testa todas as combinações. **Dicionário:** testa palavras comuns. **Credential stuffing:** usa senhas vazadas de outros serviços. **Password spraying:** tenta poucas senhas comuns em muitas contas.
+- **Replay:** reenvia uma mensagem capturada.
+- **Wi-Fi:** WEP (quebrado), WPA, **WPA2**, **WPA3** (mais atual).
+
+## 5. Ataques a aplicações web
+Muito cobrados! A referência é o **OWASP Top 10**, lista dos riscos mais críticos em aplicações web (inclui controle de acesso quebrado, falhas criptográficas, injeção, design inseguro, configuração incorreta, componentes vulneráveis, falhas de autenticação, integridade, logs insuficientes e SSRF).
+
+### SQL Injection
+O atacante insere comandos SQL em campos de entrada.
+
+    -- código vulnerável (concatenação)
+    SELECT * FROM usuarios WHERE login = '" + login + "' AND senha = '" + senha + "'
+
+    -- o atacante digita no login:  ' OR '1'='1' --
+    SELECT * FROM usuarios WHERE login = '' OR '1'='1' --' AND senha = ''
+
+A condição '1'='1' é sempre verdadeira, e o atacante entra sem senha.
+
+**Defesas:** **consultas parametrizadas (prepared statements)**, validação de entrada, ORM com cuidado, **menor privilégio** da conta do banco, ocultar mensagens de erro, WAF.
+
+### XSS (Cross-Site Scripting)
+O atacante injeta **script** que roda no navegador de outros usuários (por exemplo, em um comentário). Pode roubar cookies de sessão. Tipos: **refletido**, **armazenado** (persistente, o mais perigoso) e **baseado em DOM**. Defesa: **escapar a saída** (codificar caracteres especiais), validar entrada, **CSP** (Content Security Policy), cookies **HttpOnly**.
+
+### CSRF
+Faz o navegador de uma vítima **autenticada** enviar uma requisição indesejada ao site (transferir dinheiro, alterar e-mail). Defesa: **token anti-CSRF**, cookie **SameSite**, reconfirmação em ações críticas.
+
+### Outros
+- **Controle de acesso quebrado (IDOR):** mudar um id na URL para ver dados de outro usuário.
+- **Path traversal:** ../../etc/passwd para ler arquivos fora do permitido.
+- **Command injection**, **XXE**, **SSRF** (o servidor faz requisições a destinos escolhidos pelo atacante).
+- **Session hijacking/fixation:** roubo ou fixação do identificador de sessão.
+- **Desserialização insegura**, componentes vulneráveis (como a falha do Log4j).
+
+## 6. Defesas de rede
+### Firewall
+Filtra o tráfego entre redes por **regras**.
+- **Filtro de pacotes** (stateless): olha endereços, portas e protocolo.
+- **Stateful:** acompanha o **estado das conexões**.
+- **Proxy/aplicação:** entende o conteúdo (camada 7).
+- **NGFW** (próxima geração): inspeção profunda, controle de aplicações, IPS integrado.
+- **WAF** (Web Application Firewall): protege aplicações web (SQLi, XSS).
+- Política recomendada: **negar por padrão (deny all)** e liberar só o necessário.
+
+### DMZ (zona desmilitarizada)
+Rede intermediária onde ficam os servidores acessíveis pela internet (web, e-mail), separada da rede interna. Se um servidor da DMZ for invadido, a rede interna continua protegida pelo segundo firewall.
+
+### IDS e IPS
+- **IDS** (Intrusion Detection System): **detecta** e alerta; **passivo**.
+- **IPS** (Intrusion Prevention System): detecta e **bloqueia**; fica **em linha** com o tráfego.
+- Por detecção: **assinaturas** (padrões conhecidos), **anomalias** (desvio do normal, pode ter mais falsos positivos).
+- **NIDS/NIPS** (de rede) e **HIDS/HIPS** (de máquina).
+- **Falso positivo:** alarme sem ataque. **Falso negativo:** ataque não detectado (mais grave).
+
+### Outros controles
+- **Segmentação de rede e VLANs:** limitar o alcance de um incidente.
+- **NAC** (controle de acesso à rede), **802.1X**.
+- **Proxy** (filtragem e cache), **honeypot** (isca para estudar atacantes).
+- **SIEM:** reúne e correlaciona **logs** de várias fontes para detectar incidentes. **SOC:** equipe que monitora.
+- **EDR/XDR:** detecção e resposta em estações e servidores. **Antivírus:** por assinatura e comportamento. **DLP:** evita vazamento de dados.
+- **Zero Trust:** "nunca confie, sempre verifique": nenhuma rede é confiável por padrão.
+
+## 7. Hardening e hábitos seguros
+**Hardening** é "endurecer" um sistema, reduzindo a **superfície de ataque**:
+- Remover serviços e contas desnecessários; trocar senhas padrão.
+- Manter **sistemas e aplicações atualizados** (gestão de patches e de vulnerabilidades).
+- **Menor privilégio**, MFA, **criptografia** de discos e comunicações.
+- Fechar portas não usadas; configurar firewall.
+- **Backups** testados, **logs** centralizados.
+- Seguir guias de configuração segura (**CIS Benchmarks**).
+
+## 8. Testes de segurança
+- **Varredura de vulnerabilidades** (scan): ferramenta automática que lista falhas conhecidas.
+- **Teste de intrusão (pentest):** simula um ataque real, com **autorização**, para explorar as falhas. Tipos: **black box** (sem informação), **white box** (com informação total), **gray box**.
+- **Fases do ataque (resumo):** reconhecimento, varredura, obtenção de acesso, manutenção do acesso, limpeza de rastros.
+- **Análise estática (SAST)** e **dinâmica (DAST)** de aplicações; **DevSecOps** coloca segurança desde o início do desenvolvimento.
+- **CVE:** identificador público de uma vulnerabilidade; **CVSS:** nota de gravidade (0 a 10). **Zero-day:** falha ainda sem correção.
+
+## 9. Resposta a incidentes
+Fases do ciclo (NIST):
+1. **Preparação** (equipe, plano, ferramentas).
+2. **Detecção e análise.**
+3. **Contenção, erradicação e recuperação.**
+4. **Atividade pós-incidente** (lições aprendidas).
+
+No Brasil, órgãos como o **CTIR Gov** tratam incidentes de redes do governo federal, e o **CERT.br** (do NIC.br) recebe notificações. Em incidentes com dados pessoais, a **LGPD** exige comunicação à ANPD e aos titulares quando houver risco relevante.
+
+## 10. Erros comuns
+1. **Confundir vírus (precisa de hospedeiro) e worm (replica sozinho).**
+2. **Confundir trojan com vírus** (o trojan não se replica).
+3. **Confundir IDS (detecta) com IPS (bloqueia).**
+4. **Achar que antivírus basta.**
+5. **Confundir DoS com DDoS.**
+6. **Confundir XSS (script no navegador do usuário) com SQL Injection (comando no banco).**
+7. **Esquecer que a maior parte dos ataques começa por engenharia social.**
+8. **Fazer pentest sem autorização** (é crime).
+9. **Concatenar entrada do usuário em SQL.**
+
+## 11. Resumo
+- **Malware:** vírus (hospedeiro), worm (replica sozinho), trojan (disfarçado), ransomware (cifra e pede resgate), spyware, rootkit, backdoor, botnet.
+- **Engenharia social:** phishing, spear phishing, pretexting, tailgating; defesa é treinamento e MFA.
+- **Rede:** DoS/DDoS (disponibilidade), MITM, sniffing, spoofing, força bruta, scan.
+- **Web:** SQL Injection (use consultas parametrizadas), XSS (escape de saída, CSP), CSRF (token), IDOR; OWASP Top 10.
+- **Defesas:** firewall (stateful, NGFW, WAF), DMZ, IDS (detecta) e IPS (bloqueia), SIEM, EDR, segmentação, Zero Trust.
+- **Hardening**, patches, backup 3-2-1; **pentest** autorizado; resposta a incidentes em fases.`},
+"nucleo5_1":{q:[["Qual tarefa de aprendizado supervisionado prevê uma categoria?", ["Regressão", "Classificação", "Agrupamento"], 1, "Regressão prevê números; agrupamento é não supervisionado."], ["O k-means é um algoritmo de:", ["Classificação supervisionada", "Agrupamento não supervisionado", "Regressão"], 1, "Agrupa dados sem rótulos em k clusters."], ["Qual fórmula define a precisão?", ["VP / (VP + FN)", "VP / (VP + FP)", "(VP + VN) / total"], 1, "Precisão é a proporção de acertos entre os que o modelo previu como positivos."], ["O que descreve o overfitting?", ["Modelo vai bem no treino e mal em dados novos", "Modelo vai mal em tudo", "Modelo sem dados"], 0, "O modelo decorou o treino, incluindo ruído, e não generaliza."], ["Em um problema de fraude (1% dos casos), por que a acurácia pode enganar?", ["Porque um modelo que sempre responde 'não fraude' tem 99% de acurácia e não detecta nada", "Porque a acurácia é sempre baixa", "Porque a fraude não pode ser prevista"], 0, "Em classes desbalanceadas, use precisão, revocação e F1."], ["Qual função de ativação é a mais comum em camadas ocultas de redes neurais?", ["ReLU", "Softmax", "Degrau"], 0, "ReLU é simples e eficiente. A softmax é usada na saída multiclasse."], ["Qual arquitetura é a mais usada para imagens?", ["CNN (convolucional)", "RNN", "Regressão linear"], 0, "Camadas convolucionais detectam padrões locais."], ["O que é o conjunto de teste?", ["Dados usados para treinar", "Dados nunca vistos pelo modelo, usados na avaliação final", "Dados de validação cruzada apenas"], 1, "Serve para estimar o desempenho real em dados novos."], ["Qual algoritmo é baseado no Teorema de Bayes e muito usado em classificação de texto/spam?", ["Naive Bayes", "k-means", "PCA"], 0, "Supõe independência entre as características."], ["O que faz o algoritmo de retropropagação (backpropagation)?", ["Calcula o erro na saída e o propaga para trás para ajustar os pesos", "Divide os dados em treino e teste", "Normaliza as variáveis"], 0, "Junto com a descida do gradiente, atualiza os pesos da rede."]],e:[["Um classificador teve VP=40, FN=10, FP=20, VN=130. Calcule acurácia, precisão, revocação e F1.", "Total = 200. Acurácia = (40+130)/200 = **85%**. Precisão = 40/(40+20) = **66,7%**. Revocação = 40/(40+10) = **80%**. F1 = 2·(0,667·0,8)/(0,667+0,8) ≈ **72,7%**."], ["Classifique cada problema como classificação, regressão ou agrupamento: (a) prever o preço de um carro; (b) dizer se uma foto tem cão ou gato; (c) segmentar clientes sem categorias prévias.", "(a) **Regressão**. (b) **Classificação**. (c) **Agrupamento** (não supervisionado)."], ["Um modelo tem 99% de acerto no treino e 70% no teste. Qual o diagnóstico e duas soluções?", "**Overfitting**. Soluções: mais dados, simplificar o modelo, regularização, validação cruzada, parada antecipada, dropout (em redes) ou poda (em árvores)."], ["Para triagem de uma doença grave, devemos priorizar precisão ou revocação? Por quê?", "**Revocação**: é pior deixar passar um doente (falso negativo) do que fazer um exame extra num saudável (falso positivo)."], ["Por que k-NN e k-means exigem normalização das variáveis?", "Porque usam **distância**. Uma variável em escala grande (salário em milhares) dominaria outra em escala pequena (idade), distorcendo o resultado."], ["Descreva as etapas de treinamento de uma rede neural em ordem.", "Propagação direta (previsão) → cálculo do erro pela função de perda → retropropagação do erro → atualização dos pesos pela descida do gradiente → repetição por várias épocas."], ["Explique a diferença entre parâmetros e hiperparâmetros com exemplos.", "**Parâmetros** são aprendidos pelo modelo (os pesos de uma rede, os coeficientes da regressão). **Hiperparâmetros** são definidos antes do treino (taxa de aprendizado, número de árvores, k no k-NN)."], ["Uma mercearia quer descobrir quais produtos costumam ser comprados juntos, sem rótulos. Que tipo de aprendizado e técnica?", "**Não supervisionado**, com **regras de associação** (algoritmo Apriori), como 'quem compra pão costuma comprar manteiga'."]],b:`## Antes de começar
+Como você aprendeu a reconhecer um gato? Ninguém lhe deu uma lista de regras ("tem bigode, quatro patas, orelha pontuda..."). Você **viu muitos exemplos** e seu cérebro aprendeu o padrão. **Aprendizagem de máquina (machine learning, ML)** faz o computador aprender assim: em vez de programar regras à mão, damos **dados** e o algoritmo **descobre o padrão** sozinho.
+
+**Programação tradicional:** dados + regras = respostas.
+**Aprendizagem de máquina:** dados + respostas = **regras (o modelo)**.
+
+Ao final você será capaz de:
+- situar IA, aprendizagem de máquina e aprendizagem profunda;
+- distinguir aprendizado supervisionado, não supervisionado e por reforço;
+- explicar classificação, regressão e agrupamento, com algoritmos típicos;
+- entender o fluxo de um projeto (dados, treino, teste, avaliação);
+- calcular e interpretar métricas (acurácia, precisão, revocação, F1);
+- reconhecer overfitting e underfitting, e noções de redes neurais.
+
+## 1. IA, ML e Deep Learning
+Círculos concêntricos:
+- **Inteligência Artificial (IA):** o campo amplo de fazer máquinas executarem tarefas que exigem inteligência.
+- **Aprendizagem de máquina (ML):** parte da IA em que o sistema **aprende com dados**.
+- **Aprendizagem profunda (deep learning):** parte do ML que usa **redes neurais com muitas camadas**.
+
+## 2. Tipos de aprendizagem
+### Supervisionada
+Os dados vêm com a **resposta correta (rótulo)**. O modelo aprende a relação entre **entradas (características, features)** e **saída (alvo, target)**.
+
+**Analogia: o aluno com gabarito.** O professor entrega exercícios já corrigidos para o aluno estudar. Depois testa com exercícios novos.
+
+Duas tarefas:
+- **Classificação:** prever uma **categoria**. Ex.: o e-mail é spam ou não? O processo é de qual assunto?
+- **Regressão:** prever um **número**. Ex.: o valor de um imóvel, o tempo de tramitação.
+
+### Não supervisionada
+Os dados **não têm rótulo**. O algoritmo procura **estrutura** sozinho.
+
+**Analogia: separar uma caixa de botões sem instrução.** Você agrupa por cor, tamanho e formato, sem ninguém dizer os grupos.
+
+Tarefas:
+- **Agrupamento (clustering):** juntar itens parecidos (segmentar clientes).
+- **Redução de dimensionalidade:** resumir muitas variáveis em poucas (**PCA**).
+- **Regras de associação:** "quem compra A costuma comprar B" (**Apriori**).
+- **Detecção de anomalias.**
+
+### Por reforço
+Um **agente** interage com um **ambiente**, recebe **recompensas ou punições** e aprende a maximizar a recompensa ao longo do tempo (jogos, robôs, **Q-learning**).
+
+### Semissupervisionada e autossupervisionada
+Combinam poucos dados rotulados com muitos não rotulados. A autossupervisionada é a base dos grandes modelos de linguagem.
+
+## 3. O fluxo de um projeto de ML
+1. **Entender o problema** e definir o objetivo.
+2. **Coletar** os dados.
+3. **Preparar (pré-processar):** limpar, tratar valores faltantes e duplicados, **normalizar/padronizar** escalas, **codificar** variáveis categóricas (one-hot), criar variáveis (**feature engineering**). Costuma tomar a maior parte do tempo.
+4. **Dividir** em conjuntos de **treino**, **validação** e **teste**.
+5. **Treinar** o modelo.
+6. **Avaliar** com métricas.
+7. **Ajustar** hiperparâmetros.
+8. **Implantar e monitorar** (os dados mudam com o tempo: **deriva/drift**).
+
+### Treino, validação e teste
+- **Treino:** o modelo aprende (por exemplo, 70%).
+- **Validação:** ajusta escolhas e hiperparâmetros.
+- **Teste:** avaliação **final**, com dados que o modelo **nunca viu** (por exemplo, 15 a 20%).
+**Vazamento de dados (data leakage):** informação do teste ou do futuro "vaza" para o treino, inflando falsamente o resultado.
+
+### Validação cruzada (k-fold)
+Divide os dados em **k partes**, treina com k-1 e testa na restante, repetindo k vezes. Dá uma estimativa mais estável.
+
+### Parâmetros x hiperparâmetros
+- **Parâmetros:** o modelo **aprende** (pesos).
+- **Hiperparâmetros:** **você define antes** (taxa de aprendizado, número de árvores, k do kNN).
+
+## 4. Algoritmos supervisionados
+### Regressão linear
+Ajusta uma **reta** (ou plano) aos dados: **y = a·x + b**. Prevê números. Usa **mínimos quadrados** (minimiza o erro quadrático). Métricas: **MAE, MSE, RMSE, R²**.
+
+### Regressão logística
+Apesar do nome, é para **classificação**: devolve a **probabilidade** de uma classe (usa a função sigmoide). Simples e interpretável.
+
+### k-NN (k vizinhos mais próximos)
+Classifica um item pela **maioria entre seus k vizinhos mais próximos**. "Diga-me com quem andas e direi quem és." Não tem fase de treino real ("preguiçoso") e é sensível à escala dos dados.
+
+### Árvore de decisão
+Faz uma sequência de **perguntas sim/não** que dividem os dados, como um fluxograma. **Fácil de interpretar**; tende ao **overfitting**.
+
+### Random Forest
+Muitas árvores treinadas em amostras diferentes, que **votam** (**ensemble**, método de conjunto). Mais robusto e preciso. **Gradient Boosting** (XGBoost, LightGBM) treina árvores em sequência, cada uma corrigindo os erros da anterior.
+
+### Naive Bayes
+Baseado no **Teorema de Bayes**, supõe independência entre características ("ingênuo"). Rápido, muito usado em **classificação de texto e spam**.
+
+### SVM (Máquina de vetores de suporte)
+Encontra a **fronteira que separa as classes com a maior margem**. Usa **kernels** para casos não lineares.
+
+## 5. Algoritmos não supervisionados
+### k-means
+Agrupa em **k clusters**: escolhe k centros, atribui cada ponto ao centro mais próximo, recalcula os centros, e repete até estabilizar. É preciso **definir k** antes (método do cotovelo ajuda). Sensível à escala e a outliers.
+
+### Clustering hierárquico
+Constrói uma árvore de agrupamentos (**dendrograma**).
+
+### DBSCAN
+Agrupa por **densidade**, acha clusters de formatos irregulares e identifica **ruído** (outliers).
+
+### PCA
+Reduz dimensões, preservando a maior variância possível; ajuda na visualização e na eficiência.
+
+## 6. Avaliação de modelos de classificação
+### Matriz de confusão
+Para duas classes (positivo e negativo):
+
+| | previsto positivo | previsto negativo |
+|---|---|---|
+| **real positivo** | **VP** (verdadeiro positivo) | **FN** (falso negativo) |
+| **real negativo** | **FP** (falso positivo) | **VN** (verdadeiro negativo) |
+
+### Métricas
+- **Acurácia** = (VP + VN) / total. Proporção de acertos. **Engana com classes desbalanceadas.**
+- **Precisão** = VP / (VP + FP). Dos que o modelo disse "positivo", **quantos eram mesmo**.
+- **Revocação (recall, sensibilidade)** = VP / (VP + FN). Dos positivos reais, **quantos o modelo achou**.
+- **F1** = 2 · (precisão · revocação) / (precisão + revocação). Média harmônica entre as duas.
+- **Especificidade** = VN / (VN + FP).
+- **Curva ROC e AUC:** desempenho em diferentes limiares; **AUC** próxima de 1 é melhor, e 0,5 equivale a um palpite.
+
+### Exemplo numérico
+Um teste de 100 casos: VP = 20, FN = 10, FP = 5, VN = 65.
+- Acurácia = (20 + 65) / 100 = **85%**.
+- Precisão = 20 / (20 + 5) = **80%**.
+- Revocação = 20 / (20 + 10) = **66,7%**.
+- F1 = 2 · (0,8 · 0,667) / (0,8 + 0,667) ≈ **72,7%**.
+
+### Qual métrica priorizar?
+- Diagnóstico de doença grave: não pode deixar passar casos, então priorizar a **revocação** (reduzir FN).
+- Filtro de spam: não se quer perder e-mail importante, então priorizar a **precisão** (reduzir FP).
+- **Classes desbalanceadas** (1% de fraude): um modelo que sempre diz "não é fraude" tem 99% de acurácia e é inútil. Use precisão, revocação e F1.
+
+## 7. Overfitting e underfitting
+- **Overfitting (sobreajuste):** o modelo **decorou** os dados de treino, inclusive o ruído, e **vai mal em dados novos**. Sinal: ótimo no treino, ruim no teste.
+- **Underfitting (subajuste):** o modelo é **simples demais** e não capta o padrão. Ruim nos dois.
+
+**Analogia: o aluno.** O que decora as provas passadas (overfitting) vai mal em uma prova nova. O que mal estudou (underfitting) vai mal em todas. O bom aluno entendeu a matéria (generalização).
+
+**Como combater o overfitting:** mais dados, **simplificar o modelo**, **regularização** (L1/L2), **validação cruzada**, **parada antecipada** (early stopping), **dropout** (em redes neurais), poda em árvores.
+
+### Compromisso viés-variância
+- **Viés alto:** modelo simplista (underfitting).
+- **Variância alta:** modelo sensível demais aos dados (overfitting).
+Busca-se o equilíbrio.
+
+## 8. Redes neurais e aprendizagem profunda
+Inspiradas livremente no cérebro. Uma **rede neural artificial** é formada por **camadas de neurônios**: **entrada**, **ocultas** e **saída**.
+
+### O neurônio artificial
+Recebe entradas, multiplica cada uma por um **peso**, soma, adiciona um **viés (bias)** e passa por uma **função de ativação**:
+
+    saida = ativacao( w1·x1 + w2·x2 + ... + b )
+
+Funções de ativação: **sigmoide**, **tanh**, **ReLU** (a mais usada nas camadas ocultas), **softmax** (na saída de classificação multiclasse, devolve probabilidades).
+
+### Como a rede aprende
+1. **Propagação direta (forward):** os dados atravessam a rede e geram uma previsão.
+2. Calcula-se o **erro** com uma **função de perda** (loss).
+3. **Retropropagação (backpropagation):** o erro é "devolvido" pelas camadas para ajustar os pesos.
+4. **Descida do gradiente:** os pesos são atualizados na direção que diminui o erro, em passos controlados pela **taxa de aprendizado**.
+5. Repete-se por várias **épocas** (passadas completas pelos dados), usando **lotes (batches)**.
+
+### Arquiteturas
+- **MLP** (perceptron multicamadas): rede básica totalmente conectada.
+- **CNN** (convolucional): para **imagens** e vídeo; detecta padrões locais (bordas, formas).
+- **RNN/LSTM:** para **sequências** (séries temporais, texto), com memória.
+- **Transformers:** baseados em **atenção**; base dos **LLMs** (como o GPT) e de tradução, dominam o processamento de linguagem natural.
+- **GAN, autoencoders, modelos de difusão:** modelos generativos.
+
+**Quando usar deep learning:** muitos dados e dados não estruturados (imagem, áudio, texto). Para dados tabulares pequenos, árvores e Random Forest costumam ser melhores e mais explicáveis.
+
+## 9. Ferramentas
+- **Python** é a linguagem dominante; bibliotecas: **NumPy** (vetores), **pandas** (tabelas), **scikit-learn** (ML clássico), **TensorFlow/Keras** e **PyTorch** (deep learning), **matplotlib/seaborn** (gráficos).
+- **Jupyter Notebook** para experimentação. **R** também é usado em estatística.
+- **MLOps:** práticas para colocar modelos em produção, versionar dados e modelos e monitorar.
+
+    from sklearn.model_selection import train_test_split
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.metrics import accuracy_score
+
+    X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, random_state=42)
+    modelo = RandomForestClassifier(n_estimators=100)
+    modelo.fit(X_tr, y_tr)                    # treino
+    print(accuracy_score(y_te, modelo.predict(X_te)))   # teste
+
+## 10. Ética, vieses e explicabilidade
+- **Viés nos dados** gera **modelos enviesados** (discriminação em crédito, seleção de pessoas, sistemas judiciais).
+- **Explicabilidade (XAI):** entender por que o modelo decidiu (LIME, SHAP); importante em decisões que afetam direitos.
+- **Privacidade** e **LGPD**: dados pessoais, direito de revisão de decisões automatizadas.
+- **Transparência, responsabilização e supervisão humana.**
+
+## 11. Erros comuns
+1. **Avaliar o modelo nos mesmos dados de treino.**
+2. **Confiar na acurácia com classes desbalanceadas.**
+3. **Confundir classificação (categoria) com regressão (número).**
+4. **Achar que regressão logística é regressão** (é classificação).
+5. **Confundir aprendizado supervisionado (com rótulos) e não supervisionado.**
+6. **Ignorar a normalização** em k-NN, k-means e redes.
+7. **Vazamento de dados.**
+8. **Confundir precisão e revocação.**
+9. **Achar que mais complexo é sempre melhor** (overfitting).
+
+## 12. Resumo
+- **IA > ML > Deep learning.** ML: dados + respostas geram o modelo.
+- **Supervisionada** (rótulos: classificação e regressão), **não supervisionada** (clustering, PCA, associação), **por reforço** (recompensas).
+- Fluxo: preparar dados, dividir treino/validação/teste, treinar, avaliar, ajustar, implantar.
+- Algoritmos: regressão linear/logística, k-NN, árvores, Random Forest, Naive Bayes, SVM; k-means, DBSCAN, PCA.
+- Métricas: acurácia, **precisão = VP/(VP+FP)**, **revocação = VP/(VP+FN)**, F1, ROC/AUC; cuidado com desbalanceamento.
+- **Overfitting** (decora) x **underfitting** (simplista); regularização e validação cruzada.
+- **Redes neurais:** pesos, ativação, backpropagation e descida do gradiente; CNN (imagens), RNN/LSTM (sequências), **Transformers** (linguagem).`},
+"trf26_0":{q:[["Qual topologia liga todos os nós a um ponto central, como um switch?", ["Barramento", "Estrela", "Anel"], 1, "Em estrela, a falha de um nó não afeta os demais, mas o ponto central é crítico."], ["Qual o comprimento máximo recomendado para um segmento de par trançado UTP em Ethernet?", ["10 metros", "100 metros", "1 quilômetro"], 1, "O limite é de 100 m por segmento."], ["Qual fibra óptica é usada para longas distâncias?", ["Multimodo", "Monomodo", "Coaxial"], 1, "A monomodo usa laser e alcança dezenas de quilômetros."], ["Qual método de acesso ao meio é usado no Wi-Fi?", ["CSMA/CD", "CSMA/CA", "Token Ring"], 1, "No Wi-Fi não é possível detectar colisões, então tenta-se evitá-las."], ["Quantos enlaces tem uma malha completa de 6 nós?", ["12", "15", "30"], 1, "n(n-1)/2 = 6 x 5 / 2 = 15."], ["O que o jitter mede?", ["A capacidade do enlace", "A variação da latência", "A perda de pacotes"], 1, "Importante para voz e vídeo."], ["Qual protocolo é usado para monitorar e gerenciar dispositivos de rede?", ["SNMP", "SMTP", "DHCP"], 0, "O gerente consulta agentes por UDP (161), e os traps usam a 162."], ["Qual versão do SNMP oferece autenticação e criptografia?", ["v1", "v2c", "v3"], 2, "v1 e v2c usam a 'comunidade' em texto claro."], ["O que a comutação de pacotes faz?", ["Reserva um caminho dedicado durante toda a comunicação", "Divide os dados em pacotes que seguem caminhos independentes", "Só funciona em redes sem fio"], 1, "É o princípio da internet. A de circuitos reserva o caminho (telefonia clássica)."], ["O que significa a letra F do FCAPS?", ["Firewall", "Fault (falhas)", "Frame"], 1, "Fault, Configuration, Accounting, Performance e Security."]],e:[["Quanto tempo leva, no mínimo, para transmitir um arquivo de 250 MB por um enlace de 100 Mbps?", "250 MB = 2000 megabits. 2000 / 100 = **20 segundos**, no mínimo (na prática, mais, pela vazão real e pelo overhead)."], ["Classifique as redes: (a) Wi-Fi de um escritório; (b) rede que liga os fóruns do estado; (c) fone Bluetooth e celular.", "(a) **WLAN/LAN**. (b) **WAN** (ou MAN, se restrita a uma cidade). (c) **PAN**."], ["Qual cabo escolher para ligar dois prédios distantes 2 km?", "**Fibra óptica monomodo**, pois o UTP chega a 100 m e a multimodo a centenas de metros."], ["Compare estrela e malha quanto a custo e tolerância a falhas.", "A **estrela** é mais barata e simples, mas o ponto central é crítico. A **malha** tem várias rotas, com alta tolerância a falhas, porém exige muitos enlaces e é mais cara e complexa."], ["Por que o 5 GHz costuma ter menos interferência que o 2,4 GHz, e qual a desvantagem?", "Há mais canais disponíveis e menos dispositivos concorrendo (micro-ondas, Bluetooth usam 2,4 GHz). A desvantagem é o **menor alcance** e a pior penetração em paredes."], ["Qual a diferença entre largura de banda e latência? Dê uma analogia.", "Largura de banda é a **capacidade** (a largura do cano); latência é o **tempo de ida** (o comprimento do cano). Um link pode ter banda alta e latência alta, como um satélite."], ["Explique como um gerente SNMP descobre que um switch caiu um enlace sem consultar o equipamento.", "Por um **TRAP** (ou INFORM): o agente do switch envia ao gerente, por iniciativa própria, um aviso à porta UDP 162."], ["Associe cada atividade a uma área do FCAPS: (a) gerar relatório de consumo por setor; (b) restaurar uma configuração anterior de um roteador; (c) alertar queda de link.", "(a) **Accounting**. (b) **Configuration**. (c) **Fault**."]],b:`## Antes de começar
+Quando você manda uma mensagem pelo celular, ela atravessa fios, antenas, equipamentos e vários computadores até chegar à outra pessoa em segundos. Uma **rede de computadores** é o conjunto de dispositivos interligados que trocam informações. Em um tribunal, a rede é o que permite ao servidor acessar o processo eletrônico, ao juiz assinar digitalmente e ao cidadão consultar o andamento pela internet.
+
+Ao final você será capaz de:
+- classificar redes por alcance (PAN, LAN, MAN, WAN, WLAN) e por topologia;
+- conhecer meios de transmissão (cabos e sem fio) e padrões Ethernet e Wi-Fi;
+- diferenciar comutação de circuitos e de pacotes;
+- descrever o gerenciamento de redes (FCAPS, SNMP, monitoramento);
+- entender conceitos de desempenho: largura de banda, latência, jitter e vazão.
+
+## 1. O que é uma rede
+**Rede** = dois ou mais dispositivos (nós, hosts) ligados por um **meio de transmissão**, seguindo **regras comuns (protocolos)** para trocar dados.
+
+**Analogia: o sistema de correios.** Há endereços (IPs), envelopes padronizados (pacotes), agências intermediárias (roteadores) e regras de entrega (protocolos). Quem envia não precisa saber o caminho exato.
+
+### Componentes
+- **Hosts/estações:** computadores, celulares, servidores.
+- **Meios de transmissão:** cabos, fibra, ondas de rádio.
+- **Dispositivos de rede:** switches, roteadores, access points.
+- **Protocolos:** TCP/IP, Ethernet, Wi-Fi.
+- **Placa de rede (NIC):** liga o host à rede; tem um endereço **MAC** de 48 bits (ex.: 00:1A:2B:3C:4D:5E).
+
+## 2. Classificação por alcance
+| sigla | nome | alcance | exemplo |
+|---|---|---|---|
+| **PAN** | Personal Area Network | poucos metros | celular com fone (Bluetooth) |
+| **LAN** | Local Area Network | prédio ou campus | rede de uma vara |
+| **MAN** | Metropolitan Area Network | cidade | rede que liga fóruns de uma cidade |
+| **WAN** | Wide Area Network | países, continentes | internet; rede entre tribunais |
+| **WLAN** | LAN sem fio (Wi-Fi) | local | Wi-Fi do tribunal |
+| **SAN** | Storage Area Network | datacenter | rede dedicada a armazenamento |
+
+- **Intranet:** rede interna que usa tecnologias da internet, restrita à organização.
+- **Extranet:** extensão da intranet a parceiros autorizados.
+- **Internet:** rede mundial de redes.
+- **VPN:** túnel cifrado sobre a internet, que simula uma rede privada.
+
+## 3. Modelos de relacionamento
+- **Cliente-servidor:** servidores centralizam serviços; clientes os solicitam (web, e-mail).
+- **Ponto a ponto (P2P):** todos são clientes e servidores (compartilhamento de arquivos, BitTorrent).
+
+## 4. Topologias
+É o **desenho** de como os nós se ligam. Pode ser **física** (cabos reais) ou **lógica** (caminho dos dados).
+
+| topologia | como é | vantagens | desvantagens |
+|---|---|---|---|
+| **Barramento (bus)** | todos em um cabo único | barata | se o cabo falha, cai tudo; colisões; obsoleta |
+| **Anel (ring)** | cada nó liga ao próximo, em círculo | desempenho previsível | uma falha pode interromper o anel (resolvido com anel duplo) |
+| **Estrela (star)** | todos ligados a um **ponto central** (switch) | fácil manutenção, a falha de um nó não afeta os demais | o ponto central é crítico; mais cabos |
+| **Malha (mesh)** | nós interligados entre si (total ou parcial) | **redundância** e alta disponibilidade | cara e complexa |
+| **Árvore (tree)** | estrelas ligadas hierarquicamente | escalável | falha em nó raiz afeta ramos |
+| **Híbrida** | combinação | flexível | |
+
+**Hoje**, a LAN cabeada típica usa **estrela física** (com switch). Redes de datacenter usam **spine-leaf**, uma malha estruturada.
+
+Número de enlaces em malha completa com **n** nós: **n(n-1)/2**. Com 5 nós, 10 enlaces.
+
+## 5. Meios de transmissão
+### Guiados (cabos)
+- **Par trançado (UTP/STP):** o mais comum em LANs. As categorias definem velocidade:
+  - **Cat5e:** até 1 Gbps (100 m). **Cat6:** 1 Gbps a 100 m, 10 Gbps em curtas distâncias. **Cat6a:** 10 Gbps a 100 m. Cat7/8: mais.
+  - **UTP** sem blindagem; **STP/FTP** com blindagem contra interferência.
+  - Limite de **100 metros** por segmento. Conector **RJ-45**.
+  - Padrões de crimpagem **T568A e T568B**; cabo **direto** (mesmo padrão nas duas pontas, liga dispositivos diferentes) e **crossover** (padrões diferentes, liga dispositivos iguais; hoje o Auto-MDIX dispensa).
+- **Cabo coaxial:** usado em TV a cabo e internet por cabo (antigo em LANs).
+- **Fibra óptica:** transmite **luz**; imune a interferência eletromagnética, longas distâncias e altíssima velocidade.
+  - **Monomodo (single-mode):** núcleo fino, laser, **dezenas de km**.
+  - **Multimodo:** núcleo mais grosso, LED, **centenas de metros** (dentro de prédios e datacenters).
+  - Conectores: LC, SC, ST.
+
+### Não guiados (sem fio)
+- **Rádio** (Wi-Fi, Bluetooth, celular), **micro-ondas**, **satélite**, **infravermelho**.
+
+### Atenuação e interferência
+O sinal **enfraquece** com a distância (**atenuação**) e sofre **ruído**/**diafonia (crosstalk)**; por isso há limites de comprimento e uso de repetidores.
+
+## 6. Ethernet
+A tecnologia **dominante** de LAN cabeada, padrão **IEEE 802.3**.
+
+- Velocidades: 10 Mbps (Ethernet), 100 Mbps (**Fast Ethernet**), 1 Gbps (**Gigabit**), 10/25/40/100 Gbps.
+- **Quadro Ethernet (frame):** contém MAC de destino e origem, tipo, dados e **FCS** (verificação de erros). MTU padrão de **1500 bytes** de dados.
+- **CSMA/CD:** método antigo de acesso ao meio compartilhado (ouvir antes de falar, detectar colisão). Em redes **full duplex** com switches, **não há colisões**, e o CSMA/CD não é mais usado.
+- **Half duplex** (transmite ou recebe por vez) x **full duplex** (os dois ao mesmo tempo).
+- **PoE** (Power over Ethernet): alimenta dispositivos (câmeras, telefones IP, access points) pelo próprio cabo de rede.
+
+## 7. Redes sem fio (Wi-Fi, IEEE 802.11)
+| padrão | nome | faixa | velocidade máxima aproximada |
+|---|---|---|---|
+| 802.11b | | 2,4 GHz | 11 Mbps |
+| 802.11a | | 5 GHz | 54 Mbps |
+| 802.11g | | 2,4 GHz | 54 Mbps |
+| 802.11n | **Wi-Fi 4** | 2,4 e 5 GHz | 600 Mbps (MIMO) |
+| 802.11ac | **Wi-Fi 5** | 5 GHz | acima de 1 Gbps |
+| 802.11ax | **Wi-Fi 6/6E** | 2,4, 5 e 6 GHz | vários Gbps (OFDMA) |
+
+- **2,4 GHz:** maior alcance, atravessa melhor paredes, mas **mais interferência** (poucos canais sem sobreposição: 1, 6, 11) e menor velocidade.
+- **5 GHz:** mais velocidade e menos interferência, menor alcance.
+- **SSID:** nome da rede. **BSSID:** MAC do access point. **Roaming:** troca de AP sem perder conexão.
+- **CSMA/CA:** método de acesso do Wi-Fi (evita colisões, pois não consegue detectá-las).
+- **Segurança:** **WEP** (quebrado), **WPA**, **WPA2** (AES/CCMP), **WPA3** (mais atual). **WPA2-Enterprise** usa **802.1X** com servidor **RADIUS**, autenticando cada usuário.
+- **Bluetooth** (PAN), **NFC** (curtíssima distância).
+
+## 8. Comutação
+- **Comutação de circuitos:** reserva um **caminho dedicado** durante toda a comunicação (telefonia tradicional). Garante qualidade, mas desperdiça capacidade quando ninguém fala.
+- **Comutação de pacotes:** os dados são divididos em **pacotes** que seguem **caminhos independentes** e são remontados no destino (a internet). Aproveita melhor a capacidade, mas pode haver atrasos e perdas.
+  - **Datagrama** (cada pacote roteado sozinho, como o IP) e **circuito virtual** (caminho definido antes, como no MPLS/ATM).
+
+## 9. Desempenho
+- **Largura de banda (bandwidth):** capacidade máxima de um enlace (bps). É o "tamanho do cano".
+- **Vazão (throughput):** taxa **realmente** obtida; é menor ou igual à largura de banda.
+- **Latência (atraso):** tempo para um dado ir de A a B (e o **RTT** é a ida e volta; o ping mede RTT).
+- **Jitter:** **variação** da latência; prejudica voz e vídeo.
+- **Perda de pacotes:** pacotes que não chegam.
+
+Componentes da latência: **processamento**, **fila**, **transmissão** (tamanho ÷ banda) e **propagação** (distância ÷ velocidade do sinal).
+
+**Exemplo:** transmitir um arquivo de 100 MB (800 megabits) por um enlace de 100 Mbps leva no mínimo 800/100 = **8 segundos**. Note a diferença: B (byte) x b (bit); 1 byte = 8 bits.
+
+## 10. Gerenciamento de redes
+Conjunto de atividades para **manter a rede funcionando bem**. A ISO define as áreas **FCAPS**:
+- **F**ault (falhas): detectar e corrigir problemas.
+- **C**onfiguration (configuração): controlar versões e mudanças.
+- **A**ccounting (contabilização): medir uso para cobrança ou cotas.
+- **P**erformance (desempenho): monitorar e otimizar.
+- **S**ecurity (segurança).
+
+### SNMP
+**Simple Network Management Protocol:** protocolo padrão para **monitorar e gerenciar** dispositivos (roteadores, switches, servidores).
+- **Gerente (NMS)** consulta os **agentes** instalados nos dispositivos.
+- **MIB:** base de informações de gerenciamento, uma árvore de objetos identificados por **OID**.
+- Operações: **GET** (ler), **SET** (alterar), **GETNEXT/GETBULK**, **TRAP/INFORM** (o agente avisa o gerente de um evento).
+- Usa **UDP**, portas **161** (consultas) e **162** (traps).
+- **SNMPv1/v2c:** segurança fraca (comunidade em texto simples). **SNMPv3:** autenticação e criptografia.
+
+### Ferramentas e práticas
+- **Monitoramento:** Zabbix, Nagios, PRTG, Grafana/Prometheus.
+- **Análise de tráfego:** Wireshark, NetFlow/sFlow.
+- **Comandos de diagnóstico:** ping, traceroute/tracert, nslookup, netstat/ss, ipconfig/ip.
+- **Syslog** para logs centralizados; **NTP** para sincronizar relógios.
+- **Documentação, inventário e gestão de mudanças.**
+
+## 11. Erros comuns
+1. **Confundir largura de banda com vazão.**
+2. **Confundir bit e byte** em cálculos (Mbps x MBps).
+3. **Dizer que a topologia estrela tem ponto central de falha como se fosse vantagem.**
+4. **Achar que CSMA/CD existe em Wi-Fi** (usa CSMA/CA).
+5. **Esquecer o limite de 100 m do par trançado.**
+6. **Confundir fibra monomodo (longas distâncias) e multimodo (curtas).**
+7. **Confundir SNMP GET (leitura) com TRAP (alerta enviado pelo agente).**
+8. **Dizer que jitter é a mesma coisa que latência.**
+
+## 12. Resumo
+- Redes por alcance: PAN, LAN, MAN, WAN; **WLAN** é a LAN sem fio.
+- Topologias: barramento, anel, **estrela** (a mais usada), malha (redundância; n(n-1)/2 enlaces), árvore, híbrida.
+- Meios: **UTP** (Cat5e/6/6a, 100 m, RJ-45), **fibra** (monomodo: longas; multimodo: curtas), rádio.
+- **Ethernet 802.3** (full duplex, sem colisão com switches); **Wi-Fi 802.11** (CSMA/CA; 2,4 e 5 GHz; WPA2/WPA3).
+- **Comutação de pacotes** (internet) x de circuitos (telefonia).
+- Desempenho: banda, vazão, latência, jitter e perda.
+- Gerenciamento: **FCAPS**; **SNMP** (agente, gerente, MIB, UDP 161/162, v3 seguro).`},
+"trf26_1":{q:[["Qual equipamento encaminha quadros usando a tabela de endereços MAC?", ["Hub", "Switch", "Repetidor"], 1, "O switch aprende MACs por porta e entrega só à porta correta."], ["Quantos domínios de colisão tem um switch de 8 portas (sem VLAN)?", ["1", "8", "0"], 1, "Cada porta é um domínio de colisão separado."], ["O que separa domínios de broadcast?", ["Hub", "Switch comum", "Roteador (ou VLANs)"], 2, "O switch comum encaminha broadcast para todas as portas."], ["Qual padrão define o tagging de VLANs em trunks?", ["802.1Q", "802.3", "802.11"], 0, "A etiqueta 802.1Q leva o ID da VLAN."], ["Qual o objetivo do STP?", ["Evitar loops em redes comutadas com caminhos redundantes", "Traduzir endereços", "Criptografar quadros"], 0, "Bloqueia enlaces redundantes para formar uma árvore sem laços."], ["Qual protocolo de roteamento é do tipo estado de enlace e usa o algoritmo de Dijkstra?", ["RIP", "OSPF", "BGP"], 1, "O RIP usa vetor de distância e o BGP, vetor de caminhos."], ["Qual protocolo faz o roteamento entre sistemas autônomos na internet?", ["OSPF", "BGP", "RIP"], 1, "BGP é um EGP."], ["Qual técnica de NAT permite que muitos hosts privados compartilhem um único IP público?", ["NAT estático", "PAT (NAT overload)", "DNAT"], 1, "As conexões são diferenciadas pelas portas de origem."], ["Qual a diferença entre policiamento (policing) e modelagem (shaping) em QoS?", ["O policiamento descarta o excesso e a modelagem o atrasa em buffer", "São idênticos", "O shaping descarta e o policing atrasa"], 0, "A modelagem suaviza o tráfego, e o policiamento o limita."], ["Qual a regra de uma ACL ao final da lista, se nenhuma regra casar?", ["Permitir tudo", "Negar tudo (implícito)", "Reiniciar a lista"], 1, "É o 'deny any' implícito."]],e:[["Um hub de 5 portas e um switch de 5 portas. Quantos domínios de colisão e de broadcast cada um tem?", "Hub: **1 domínio de colisão e 1 de broadcast**. Switch (sem VLAN): **5 de colisão (um por porta) e 1 de broadcast**."], ["Explique como o switch aprende e usa a tabela MAC, citando o que acontece quando o MAC de destino é desconhecido.", "Ao receber um quadro, registra o MAC de origem e a porta. Para o destino, consulta a tabela: se conhecido, envia só pela porta correta; se desconhecido, faz **flooding** (por todas as portas, exceto a de origem)."], ["Dois departamentos estão em VLANs diferentes no mesmo switch. Como fazê-los se comunicar?", "Com **roteamento inter-VLAN**: um roteador (router on a stick, com subinterfaces e um trunk) ou um **switch L3** com interfaces virtuais (SVIs)."], ["A tabela de rotas tem 10.0.0.0/8 via A, 10.1.0.0/16 via B e 0.0.0.0/0 via C. Para onde vão os pacotes para 10.1.5.9? E para 8.8.8.8?", "10.1.5.9: por **B** (prefixo mais longo, /16). 8.8.8.8: por **C** (rota padrão)."], ["Compare RIP e OSPF em três aspectos.", "**Tipo:** vetor de distância x estado de enlace. **Métrica:** saltos (máx. 15) x custo baseado em banda. **Convergência/escala:** RIP é lento e limitado; OSPF converge rápido, usa áreas e serve a redes maiores."], ["Escreva uma ACL (em linguagem natural) que permita HTTP e HTTPS de qualquer origem ao servidor 10.0.0.10 e bloqueie o resto.", "1) Permitir TCP, origem qualquer, destino 10.0.0.10, porta 80. 2) Permitir TCP, origem qualquer, destino 10.0.0.10, porta 443. 3) (Implícito) negar todo o restante."], ["Em uma rede com chamadas de voz e transferência de arquivos, como o QoS ajuda?", "Classifica a voz (marcação DSCP EF), a coloca em uma **fila de prioridade (LLQ)** para ter baixa latência e jitter, e deixa o tráfego de arquivos em filas comuns, limitado se necessário por shaping/policing."], ["Qual ataque faz o switch se comportar como hub e como se defender?", "**MAC flooding**: enche a tabela MAC com endereços falsos, e o switch passa a inundar os quadros por todas as portas. Defesa: **port security** (limitar MACs por porta), 802.1X e monitoramento."]],b:`## Antes de começar
+Na aula anterior você viu como as redes se desenham. Agora vamos conhecer **os equipamentos** que as formam: o que cada um faz e **em que camada do modelo OSI** atua. Em prova, a pergunta típica é: "qual equipamento toma decisões com base no MAC? E no IP?".
+
+**Analogia: o prédio de apartamentos.** O **hub** grita para todos os moradores. O **switch** é o porteiro que conhece o apartamento de cada um e entrega só ao morador certo. O **roteador** é o correio que leva a encomenda de um prédio a outro, olhando o endereço da rua.
+
+Ao final você será capaz de:
+- distinguir hub, repetidor, bridge, switch, roteador, gateway e access point;
+- explicar domínios de colisão e de broadcast;
+- entender VLAN, trunk (802.1Q), STP e agregação de links;
+- descrever roteamento estático e dinâmico (RIP, OSPF, BGP), NAT e ACL;
+- explicar QoS e seus mecanismos;
+- compreender balanceadores, firewalls e proxies como equipamentos de rede.
+
+## 1. O modelo OSI em uma olhada
+(Será detalhado na próxima aula; aqui o essencial.)
+| camada | nome | exemplos | equipamento típico |
+|---|---|---|---|
+| 7 | Aplicação | HTTP, DNS | gateway de aplicação, proxy, WAF |
+| 4 | Transporte | TCP, UDP | firewall de estado, balanceador L4 |
+| 3 | Rede | IP | **roteador**, switch L3 |
+| 2 | Enlace | Ethernet, MAC | **switch**, bridge, access point |
+| 1 | Física | cabos, sinais | **hub**, repetidor |
+
+## 2. Camada física: repetidor e hub
+- **Repetidor:** **regenera e amplifica** o sinal para estender o alcance. Não entende o conteúdo.
+- **Hub:** repetidor com **várias portas**. Recebe um sinal e o **reenvia a todas as portas**. Todos os dispositivos compartilham o mesmo meio: **um único domínio de colisão**, funcionam em **half duplex**. **Obsoleto**.
+
+## 3. Camada de enlace: bridge e switch
+### Bridge
+Liga dois segmentos de rede e **filtra o tráfego pelo endereço MAC**, aprendendo quem está em cada lado. **Separa domínios de colisão.**
+
+### Switch (comutador)
+É uma bridge com **muitas portas** e processamento em hardware (ASIC).
+
+**Como aprende:** mantém uma **tabela MAC** (CAM table) que associa cada **MAC a uma porta**.
+1. Ao receber um quadro, **aprende** o MAC de origem e anota a porta.
+2. Olha o MAC de destino:
+   - **conhecido:** envia **somente pela porta correta** (unicast).
+   - **desconhecido:** **inunda (flooding)** por todas as portas, menos a de origem.
+   - **broadcast** (FF:FF:FF:FF:FF:FF): envia a todas.
+3. As entradas **expiram** (aging, em geral 300 s).
+
+**Resultado:** cada porta é um **domínio de colisão separado** e, em full duplex, sem colisões.
+
+### Domínios de colisão e de broadcast
+- **Domínio de colisão:** conjunto de dispositivos que podem colidir ao transmitir. Hub: todos em um só. **Switch: um por porta.**
+- **Domínio de broadcast:** conjunto que recebe os broadcasts uns dos outros. **Switch comum: um só domínio de broadcast** (todas as portas). **Roteador (e VLANs): separa** domínios de broadcast.
+
+**Regra de ouro para prova:**
+| equipamento | domínios de colisão | domínios de broadcast |
+|---|---|---|
+| hub | 1 | 1 |
+| switch | 1 por porta | 1 (sem VLAN) |
+| roteador | 1 por interface | 1 por interface |
+
+### Tipos de switch
+- **Não gerenciável** x **gerenciável** (acesso por SSH/web/SNMP, VLANs, QoS).
+- **Switch camada 3 (L3):** além de comutar, **roteia entre VLANs**.
+- Modos de encaminhamento: **store-and-forward** (recebe o quadro inteiro e verifica erros), **cut-through** (encaminha assim que lê o MAC de destino; mais rápido, sem verificação).
+
+### Segurança em switches
+- **Port security:** limita MACs por porta.
+- **802.1X:** autenticação antes de liberar a porta.
+- **DHCP snooping, DAI** (Dynamic ARP Inspection), contra ataques de falsificação.
+- Ataques: **MAC flooding** (enche a tabela e força o switch a agir como hub), **ARP spoofing**, **VLAN hopping**.
+
+## 4. VLAN
+**VLAN** (Virtual LAN) divide logicamente **um switch físico em várias redes independentes**, cada uma com seu próprio domínio de broadcast.
+
+**Analogia: o prédio com andares isolados.** Mesmo prédio (mesmo switch), mas o andar da TI não escuta o barulho do andar da contabilidade.
+
+**Vantagens:** segurança (isolamento), menos broadcast, organização por função e não por local físico, flexibilidade.
+
+- Cada VLAN tem um **ID** (1 a 4094). A VLAN 1 é a padrão (nativa).
+- **Porta de acesso (access):** pertence a **uma VLAN** (liga o computador).
+- **Porta tronco (trunk):** transporta **várias VLANs** entre switches e roteadores, marcando os quadros com a **etiqueta 802.1Q** (**tag** de 4 bytes com o ID da VLAN).
+- **Comunicação entre VLANs:** exige um **roteador** ou **switch L3** (roteamento inter-VLAN, "router on a stick" usa subinterfaces em um trunk).
+- **VLAN nativa:** tráfego **sem tag** no trunk.
+
+## 5. Redundância e agregação
+### STP (Spanning Tree Protocol, 802.1D)
+Redundância em switches cria **laços (loops)**, que geram **tempestades de broadcast**. O STP **bloqueia logicamente** alguns enlaces para formar uma **árvore sem laços**, reativando-os se um caminho falhar.
+- Elege uma **bridge raiz (root bridge)**, a de menor prioridade/MAC.
+- Estados: bloqueio, escuta, aprendizado, encaminhamento.
+- **RSTP (802.1w)** converge muito mais rápido; **MSTP (802.1s)** trata várias VLANs.
+
+### Agregação de links (LACP, 802.3ad)
+Junta **várias portas físicas em um canal lógico** (EtherChannel, bonding) para **mais banda e redundância**.
+
+## 6. Camada de rede: roteador
+O **roteador** liga **redes diferentes** e encaminha **pacotes IP** com base no **endereço IP de destino**, consultando a **tabela de roteamento**.
+
+### Tabela de roteamento
+Cada linha: **rede de destino/máscara**, **próximo salto (next hop)**, **interface** e **métrica**.
+- Vale a rota com o **prefixo mais longo** (longest prefix match): entre 10.0.0.0/8 e 10.1.1.0/24 para o destino 10.1.1.5, usa a /24.
+- **Rota padrão (default route)** 0.0.0.0/0: para tudo o que não tem rota específica.
+- **Gateway padrão:** o roteador que o host usa para sair da sua rede.
+
+### Roteamento estático x dinâmico
+- **Estático:** configurado à mão; simples, previsível, sem tráfego de controle; não se adapta a falhas.
+- **Dinâmico:** os roteadores **trocam informações** e calculam rotas sozinhos.
+
+### Protocolos de roteamento dinâmico
+| protocolo | tipo | características |
+|---|---|---|
+| **RIP** | **vetor de distância**, interno (IGP) | métrica = **número de saltos** (máx. 15); lento; simples |
+| **OSPF** | **estado de enlace**, interno (IGP) | usa **Dijkstra**; métrica = custo (baseado em banda); **áreas**; converge rápido; muito usado em redes corporativas |
+| **EIGRP** | híbrido (Cisco) | |
+| **BGP** | **vetor de caminhos**, **externo (EGP)** | roteamento **entre sistemas autônomos (AS)**; é o protocolo da **internet** |
+
+- **IGP** (Interior Gateway Protocol): dentro de um AS. **EGP:** entre ASs.
+- **Distância administrativa:** confiabilidade da origem da rota (estática 1, OSPF 110, RIP 120). Menor é preferida.
+
+### Camada 3 e TTL
+O **TTL** (Time To Live) do pacote diminui a cada roteador; ao chegar a 0, o pacote é descartado, evitando laços infinitos. O **traceroute** explora isso.
+
+## 7. NAT e ACL
+### NAT (Network Address Translation)
+Traduz endereços IP **privados** (RFC 1918: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) em **públicos** para sair à internet, economizando endereços IPv4.
+- **NAT estático:** um IP privado para um público (1:1).
+- **NAT dinâmico:** de um **conjunto** de públicos.
+- **PAT / NAT overload (masquerade):** **muitos privados compartilham um IP público**, diferenciados pelas **portas**. É o mais comum.
+- **Port forwarding (DNAT):** redireciona conexões externas a um servidor interno.
+- Limitação: quebra a conectividade fim a fim; o IPv6 elimina a necessidade.
+
+### ACL (Access Control List)
+Lista de regras **permitir/negar** aplicada a interfaces de roteadores e switches L3, verificada **em ordem**; a **primeira regra que casa vale**; há um **"negar tudo" implícito** no final.
+- **Padrão:** filtra só pelo IP de **origem**.
+- **Estendida:** origem, destino, protocolo e porta.
+
+## 8. Gateway, ponto de acesso e outros
+- **Gateway:** nome genérico para o ponto de **saída para outra rede**; também é o dispositivo que **converte protocolos** (ex.: gateway VoIP/PSTN). Opera em qualquer camada, até a de aplicação.
+- **Access Point (AP):** liga dispositivos Wi-Fi à rede cabeada (camada 2). **Controladora WLAN** gerencia vários APs centralmente. **Mesh** forma uma malha de APs.
+- **Modem:** converte sinais digitais e analógicos (ex.: ADSL, cabo). **Roteador Wi-Fi doméstico** reúne modem, roteador, switch, AP e NAT.
+- **Balanceador de carga (L4/L7):** distribui requisições entre servidores (veja Clusterização).
+- **Firewall, IDS/IPS, proxy:** segurança (ver aulas de Segurança).
+
+## 9. QoS (Qualidade de Serviço)
+Em uma rede congestionada, **nem todo tráfego é igual**: voz e vídeo toleram pouco atraso, e o download de um arquivo, muito. **QoS** prioriza o tráfego importante e controla banda, latência, jitter e perda.
+
+### Etapas e mecanismos
+1. **Classificação e marcação:** identificar o tráfego e marcá-lo.
+   - **DSCP** (campo no cabeçalho IP) e **CoS/802.1p** (no quadro Ethernet).
+2. **Enfileiramento (queuing):** filas por prioridade: **FIFO**, **PQ** (prioridade estrita), **WFQ** (justo ponderado), **CBWFQ**, **LLQ** (fila de baixa latência, para voz).
+3. **Policiamento (policing):** **descarta** (ou remarca) o excedente de uma taxa contratada.
+4. **Modelagem (shaping):** **atrasa** o excesso em buffer, suavizando o tráfego.
+5. **Controle de congestionamento:** **RED/WRED** descartam pacotes antecipadamente para evitar congestionamento total.
+
+### Modelos
+- **Best effort:** sem garantia (padrão da internet).
+- **IntServ:** reserva de recursos por fluxo (**RSVP**); não escala bem.
+- **DiffServ:** classes de tráfego marcadas no DSCP; **escalável**, o mais usado.
+
+### Exigências aproximadas da voz sobre IP
+Atraso unidirecional abaixo de 150 ms, jitter baixo (menos de 30 ms) e perda menor que 1%.
+
+## 10. Erros comuns
+1. **Dizer que o switch separa domínios de broadcast** (só o roteador e as VLANs).
+2. **Confundir hub (repete a todos) e switch (entrega à porta correta).**
+3. **Achar que VLANs diferentes se comunicam sem roteador/switch L3.**
+4. **Confundir trunk e acesso.**
+5. **Esquecer o "negar tudo" implícito** da ACL.
+6. **Confundir RIP (vetor de distância, saltos) e OSPF (estado de enlace, Dijkstra).**
+7. **Dizer que BGP é interno:** é o protocolo entre sistemas autônomos.
+8. **Confundir policing (descarta) e shaping (atrasa).**
+9. **Esquecer que o STP existe para evitar loops.**
+
+## 11. Resumo
+- **Hub** (camada 1, repete a todos), **switch** (camada 2, tabela MAC, um domínio de colisão por porta), **roteador** (camada 3, tabela de rotas, separa domínios de broadcast).
+- **VLAN** isola logicamente (802.1Q, trunk x acesso); entre VLANs, só com roteamento. **STP** evita loops; **LACP** agrega links.
+- **Roteamento:** estático x dinâmico; **RIP** (saltos), **OSPF** (estado de enlace/Dijkstra), **BGP** (entre ASs, internet).
+- **NAT/PAT** (privado para público), **ACL** (primeira regra que casa; negar tudo implícito).
+- **QoS:** classificação (DSCP), filas (LLQ), policiamento x modelagem, DiffServ.`},
+"trf26_2":{q:[["Qual a PDU da camada de enlace?", ["Pacote", "Quadro (frame)", "Segmento"], 1, "Bits na física, quadro no enlace, pacote na rede, segmento no transporte."], ["Qual camada do OSI cuida do endereçamento lógico e do roteamento?", ["Enlace", "Rede", "Transporte"], 1, "A camada 3 usa o IP e os roteadores operam nela."], ["Como é o handshake de três vias do TCP?", ["SYN, SYN-ACK, ACK", "ACK, SYN, FIN", "SYN, ACK, FIN"], 0, "O cliente envia SYN, o servidor responde SYN-ACK, e o cliente confirma com ACK."], ["Quantos hosts válidos tem uma rede /26?", ["64", "62", "30"], 1, "2^6 - 2 = 62."], ["Qual o endereço de rede do host 192.168.10.77/26?", ["192.168.10.0", "192.168.10.64", "192.168.10.77"], 1, "Os blocos do /26 são 0, 64, 128 e 192, e o 77 está no bloco 64."], ["Qual destas faixas NÃO é privada?", ["172.20.1.1", "172.32.1.1", "10.5.5.5"], 1, "A faixa privada 172.16.0.0/12 vai de 172.16 a 172.31."], ["Qual abreviação de IPv6 é válida para 2001:0db8:0000:0000:0000:0000:0000:0001?", ["2001:db8::1", "2001::db8::1", "2001:db8:1"], 0, "O :: só pode aparecer uma vez, substituindo a sequência de zeros."], ["O IPv6 usa qual protocolo no lugar do ARP?", ["NDP", "ICMPv4", "DHCP"], 0, "O Neighbor Discovery Protocol funciona sobre o ICMPv6."], ["Qual protocolo de transporte é preferido para VoIP e jogos por ter baixa latência?", ["TCP", "UDP", "ICMP"], 1, "O UDP não tem handshake nem retransmissão."], ["Qual a função do ARP?", ["Descobrir o MAC de um IP na mesma rede", "Traduzir nomes em IPs", "Atribuir IPs automaticamente"], 0, "O DNS traduz nomes em IPs e o DHCP atribui os IPs."]],e:[["Para o host 10.20.30.130/25, calcule rede, broadcast e quantidade de hosts.", "/25 = 255.255.255.128, blocos de 128 no último octeto (0 e 128). Rede: **10.20.30.128**. Broadcast: **10.20.30.255**. Hosts: 2^7 - 2 = **126** (de .129 a .254)."], ["Divida 172.16.0.0/16 em 8 sub-redes iguais. Qual a máscara e quais as três primeiras sub-redes?", "8 = 2^3, emprestam-se 3 bits: máscara **/19** (255.255.224.0). Sub-redes: **172.16.0.0/19**, **172.16.32.0/19**, **172.16.64.0/19**..."], ["Aplique VLSM em 192.168.5.0/24 para: LAN1 com 60 hosts, LAN2 com 28 hosts, link com 2 hosts.", "LAN1: 62 úteis (64 endereços), **/26**: 192.168.5.0/26. LAN2: precisa de 30, **/27**: 192.168.5.64/27. Link: **/30**: 192.168.5.96/30."], ["Abrevie: 2001:0db8:00a0:0000:0000:0000:0000:0001.", "**2001:db8:a0::1**."], ["Indique a camada OSI de cada item: (a) cabo UTP; (b) endereço MAC; (c) endereço IP; (d) porta 443; (e) criptografia/formatação.", "(a) **Física (1)**. (b) **Enlace (2)**. (c) **Rede (3)**. (d) **Transporte (4)**. (e) **Apresentação (6)**."], ["Explique por que o TCP é considerado confiável, citando três mecanismos.", "Usa **handshake** para abrir a conexão, **números de sequência e confirmações (ACK)** com retransmissão de segmentos perdidos, entrega **ordenada**, **controle de fluxo** (janela) e **controle de congestionamento**."], ["Um host recebeu o IP 169.254.12.5. O que isso indica?", "É um endereço **APIPA** (169.254.0.0/16), autoatribuído porque o host **não conseguiu obter IP via DHCP**. Deve-se verificar o servidor DHCP e a conectividade."], ["Sumarize em uma só rota: 10.1.0.0/24, 10.1.1.0/24, 10.1.2.0/24 e 10.1.3.0/24.", "Os quatro blocos contíguos formam **10.1.0.0/22** (os dois últimos bits do terceiro octeto variam)."]],b:`## Antes de começar
+Quando você digita um endereço no navegador e a página aparece, dezenas de coisas acontecem em sequência: o nome vira número, o pedido é dividido em partes, as partes viajam por vários equipamentos e são remontadas do outro lado. Para que milhares de fabricantes consigam fazer isso funcionar juntos, é preciso uma **organização em camadas**, cada uma com uma função.
+
+**Analogia: enviar uma encomenda.** Você escreve a carta (aplicação), coloca em um envelope com remetente e destinatário (transporte), a agência dos correios escolhe a rota entre cidades (rede), o caminhão percorre cada trecho de estrada (enlace) e a estrada é o meio físico (física). Cada etapa só se preocupa com o seu trabalho.
+
+Ao final você será capaz de:
+- explicar o modelo OSI (7 camadas) e a arquitetura TCP/IP (4 camadas);
+- descrever encapsulamento e as PDUs de cada camada;
+- comparar TCP e UDP (handshake, portas, controle);
+- calcular endereçamento IPv4: classes, máscara, CIDR, sub-redes e VLSM;
+- entender IPv6: formato, abreviação, tipos e transição.
+
+## 1. O modelo OSI
+Criado pela **ISO**, é um **modelo de referência** com **7 camadas**. Serve para **ensinar e padronizar** a conversa sobre redes. (Atenção: a internet usa a arquitetura TCP/IP, que não segue o OSI à risca.)
+
+| nº | camada | função | PDU | exemplos |
+|---|---|---|---|---|
+| 7 | **Aplicação** | interface com o usuário/serviços de rede | dados | HTTP, SMTP, DNS, FTP |
+| 6 | **Apresentação** | formato, **criptografia**, compressão, codificação | dados | TLS (em parte), JPEG, ASCII/UTF-8 |
+| 5 | **Sessão** | abre, mantém e encerra **diálogos** | dados | NetBIOS, RPC |
+| 4 | **Transporte** | comunicação **fim a fim**, portas, confiabilidade | **segmento** (TCP) / **datagrama** (UDP) | TCP, UDP |
+| 3 | **Rede** | **endereçamento lógico** e roteamento | **pacote** | IP, ICMP, OSPF |
+| 2 | **Enlace** | entrega entre nós **adjacentes**, endereços MAC, detecção de erros | **quadro (frame)** | Ethernet, Wi-Fi, ARP, PPP |
+| 1 | **Física** | transmissão de **bits** pelo meio | **bit** | cabos, sinais, hubs |
+
+**Macete (de cima para baixo):** "**A**ntes **A**pós **S**er **T**omado **R**eceberá **E**nlace **F**inal" (Aplicação, Apresentação, Sessão, Transporte, Rede, Enlace, Física). Em inglês: "All People Seem To Need Data Processing" (de cima para baixo).
+
+### Encapsulamento
+Ao descer pelas camadas no emissor, cada uma **acrescenta seu cabeçalho** (header) ao dado; no receptor, cada camada **remove o seu** (desencapsulamento).
+
+    Aplicação:   [ DADOS ]
+    Transporte:  [ TCP | DADOS ]                 (segmento)
+    Rede:        [ IP | TCP | DADOS ]            (pacote)
+    Enlace:      [ ETH | IP | TCP | DADOS | FCS ] (quadro)
+    Física:      101001110...                    (bits)
+
+## 2. A arquitetura TCP/IP
+Modelo prático da internet, com **4 camadas** (alguns autores usam 5):
+
+| TCP/IP | corresponde no OSI | exemplos |
+|---|---|---|
+| **Aplicação** | 7, 6, 5 | HTTP, DNS, SMTP, SSH |
+| **Transporte** | 4 | TCP, UDP |
+| **Internet (rede)** | 3 | IP, ICMP, ARP*, IPsec |
+| **Acesso à rede (enlace + física)** | 2 e 1 | Ethernet, Wi-Fi |
+
+*O ARP é discutido entre as camadas 2 e 3.
+
+## 3. Camada de enlace: MAC e ARP
+- **Endereço MAC:** 48 bits (6 bytes), em hexadecimal, gravado na placa. Os 3 primeiros bytes identificam o **fabricante (OUI)**. Broadcast: **FF:FF:FF:FF:FF:FF**.
+- **ARP** (Address Resolution Protocol): descobre o **MAC a partir de um IP** na mesma rede. O host envia um **broadcast** ("quem tem o IP 192.168.0.5?") e o dono responde com seu MAC (**unicast**). Resultado guardado na **tabela ARP** (cache). Para sair da rede, o host faz ARP do **gateway**.
+- **ARP spoofing:** ataque que forja respostas ARP para interceptar tráfego.
+
+## 4. Camada de transporte: TCP e UDP
+### Portas
+A camada de transporte usa **portas** (16 bits, 0 a 65535) para identificar o **serviço/aplicação**. O IP leva ao computador; a porta leva ao programa.
+- **Conhecidas (0-1023):** serviços padrão (80 HTTP, 443 HTTPS, 22 SSH, 25 SMTP, 53 DNS).
+- **Registradas (1024-49151)** e **dinâmicas/efêmeras (49152-65535)**, usadas pelos clientes.
+- Um **socket** é o par **IP:porta**.
+
+### TCP (Transmission Control Protocol)
+**Confiável, orientado à conexão.**
+- **Handshake de três vias (3-way handshake)** para abrir: **SYN** → **SYN-ACK** → **ACK**.
+- **Numeração de segmentos** e **confirmações (ACK)**; **retransmite** o que se perdeu; entrega **em ordem**.
+- **Controle de fluxo** (janela deslizante: o receptor diz quanto aguenta) e **controle de congestionamento** (slow start, etc.).
+- Encerramento com **FIN** (quatro vias).
+- Usos: web, e-mail, transferência de arquivos, SSH.
+
+### UDP (User Datagram Protocol)
+**Não confiável, sem conexão.** Só endereça e envia: **sem handshake, sem confirmação, sem ordem, sem retransmissão**. Cabeçalho pequeno (8 bytes), **baixa latência**.
+- Usos: **DNS, DHCP, VoIP, streaming, jogos online, SNMP**, onde a rapidez importa mais que a perfeição.
+
+| | TCP | UDP |
+|---|---|---|
+| conexão | sim (handshake) | não |
+| confiabilidade | sim | não |
+| ordem | garante | não garante |
+| cabeçalho | 20 bytes ou mais | 8 bytes |
+| velocidade | menor | maior |
+
+## 5. Camada de rede: IPv4
+**IP** é o protocolo que **endereça e roteia pacotes**, sem garantias ("melhor esforço"). **ICMP** auxilia (mensagens de erro e diagnóstico: **ping** e **traceroute**).
+
+### O endereço IPv4
+- **32 bits**, escritos em **4 octetos decimais** separados por ponto: **192.168.10.25**. Cada octeto vai de 0 a 255.
+- Dividido em **parte da rede** e **parte do host**; quem define a divisão é a **máscara de sub-rede**.
+
+### Conversão binário/decimal (revisão)
+Valores dos bits de um octeto: **128 64 32 16 8 4 2 1**.
+- 192 = 128 + 64 = **11000000**; 168 = 128 + 32 + 8 = **10101000**.
+
+### Classes (modelo antigo)
+| classe | primeiro octeto | máscara padrão | uso |
+|---|---|---|---|
+| **A** | 1 a 126 | 255.0.0.0 (/8) | redes enormes |
+| **B** | 128 a 191 | 255.255.0.0 (/16) | redes médias |
+| **C** | 192 a 223 | 255.255.255.0 (/24) | redes pequenas |
+| **D** | 224 a 239 | | multicast |
+| **E** | 240 a 255 | | experimental |
+
+(127.x.x.x é **loopback**; 127.0.0.1 é a própria máquina.)
+
+### Endereços especiais
+- **Privados (RFC 1918):** 10.0.0.0/8, 172.16.0.0/12 (172.16 a 172.31), 192.168.0.0/16. Não roteados na internet (usam NAT).
+- **APIPA:** 169.254.0.0/16 (autoatribuído quando o DHCP falha).
+- **Broadcast limitado:** 255.255.255.255. **Multicast:** 224.0.0.0/4.
+
+### Máscara e notação CIDR
+A **máscara** tem bits **1** na parte da rede e **0** na parte dos hosts. A notação **CIDR** (/n) informa **quantos bits são da rede**.
+- /24 = 255.255.255.0; /16 = 255.255.0.0; /8 = 255.0.0.0.
+- /25 = 255.255.255.128; /26 = 255.255.255.192; /27 = .224; /28 = .240; /29 = .248; /30 = .252.
+
+### Como calcular (passo a passo)
+**Número de hosts** em uma rede /n: **2^(32-n) - 2** (tira o endereço de **rede** e o de **broadcast**).
+- /24: 2^8 - 2 = **254** hosts. /26: 2^6 - 2 = **62**. /30: 2^2 - 2 = **2** (enlaces ponto a ponto).
+
+**Dados:** o host **192.168.10.77/26**. Descubra rede, broadcast e faixa.
+1. /26 = máscara 255.255.255.192; o salto (tamanho do bloco) é 256 - 192 = **64**.
+2. Blocos no último octeto: 0, 64, 128, 192.
+3. 77 está no bloco **64**: **endereço de rede = 192.168.10.64**.
+4. **Broadcast** = próximo bloco - 1 = 128 - 1 = **192.168.10.127**.
+5. **Hosts válidos:** de **192.168.10.65** a **192.168.10.126** (62 hosts).
+
+### Sub-redes (subnetting)
+Dividir uma rede maior em várias menores, "emprestando" bits da parte de host.
+
+**Problema:** dividir 192.168.1.0/24 em **4 sub-redes** iguais.
+1. 4 sub-redes = 2^2, então empresta-se **2 bits**: nova máscara **/26**.
+2. Cada sub-rede tem 64 endereços (62 hosts).
+3. Sub-redes: **192.168.1.0/26**, **.64/26**, **.128/26**, **.192/26**.
+
+### VLSM (máscaras de tamanho variável)
+Usar **tamanhos diferentes** conforme a necessidade, evitando desperdício. Regra: atribuir **da maior sub-rede para a menor**.
+
+**Exemplo:** de 192.168.1.0/24, atender: A com 100 hosts, B com 50 hosts, C com 2 hosts (enlace).
+- A: precisa de 100 + 2 = 102 endereços, então 128 (/25): **192.168.1.0/25** (0 a 127).
+- B: 50 + 2 = 52, então 64 (/26): **192.168.1.128/26** (128 a 191).
+- C: 2 + 2 = 4 (/30): **192.168.1.192/30** (192 a 195).
+
+### Sumarização (agregação de rotas)
+Resumir várias redes contíguas em **uma rota** menor. Ex.: 192.168.0.0/24 + 192.168.1.0/24 + 192.168.2.0/24 + 192.168.3.0/24 = **192.168.0.0/22**.
+
+### Cabeçalho IPv4 (campos importantes)
+Versão, tamanho, **TTL**, **protocolo** (6 = TCP, 17 = UDP, 1 = ICMP), endereços de origem e destino, **fragmentação** (quando o pacote é maior que a **MTU** do enlace).
+
+## 6. IPv6
+O IPv4 tem cerca de **4,3 bilhões** de endereços (2^32), insuficientes. O **IPv6** tem **128 bits** (2^128, um número gigantesco).
+
+### Formato
+8 grupos de 16 bits em **hexadecimal**, separados por **dois-pontos**:
+
+    2001:0db8:0000:0000:0000:ff00:0042:8329
+
+**Regras de abreviação:**
+1. Zeros à esquerda de cada grupo podem ser omitidos: 0db8 → db8.
+2. **Uma única sequência** de grupos zerados pode ser trocada por **::**.
+
+    2001:db8::ff00:42:8329
+
+(Usar :: duas vezes seria ambíguo, por isso só **uma vez**.)
+
+### Prefixos e tipos
+- Notação de prefixo parecida com o CIDR: **2001:db8::/32**. Em LANs, o padrão é **/64** (os 64 bits finais identificam a interface).
+- **Unicast:** um destino. **Multicast:** um grupo (FF00::/8). **Anycast:** o mais próximo de um grupo. **Não há broadcast em IPv6** (substituído por multicast).
+- **Global unicast:** 2000::/3 (roteável na internet). **Link-local:** **FE80::/10**, válido só no enlace local (toda interface tem um). **Unique local (ULA):** FC00::/7 (equivalente aos privados). **Loopback:** ::1. **Não especificado:** ::.
+
+### Vantagens e diferenças
+- Espaço enorme (fim da necessidade de NAT); cabeçalho **simplificado** e de tamanho fixo (40 bytes); **IPsec** previsto de origem; **autoconfiguração** (**SLAAC**: o host forma o endereço com o prefixo anunciado pelo roteador) e também DHCPv6; roteadores **não fragmentam** pacotes; o **ARP é substituído pelo NDP** (Neighbor Discovery Protocol, sobre ICMPv6).
+
+### Transição IPv4 para IPv6
+- **Dual stack:** executar os dois protocolos ao mesmo tempo.
+- **Tunelamento:** transportar IPv6 dentro de IPv4 (6to4, Teredo).
+- **Tradução:** **NAT64/DNS64**.
+
+## 7. Resumo de protocolos por camada
+| camada | protocolos |
+|---|---|
+| Aplicação | HTTP, HTTPS, FTP, SMTP, POP3, IMAP, DNS, DHCP, SSH, SNMP, LDAP |
+| Transporte | TCP, UDP |
+| Rede | IP, ICMP, IGMP, IPsec, OSPF, BGP |
+| Enlace | Ethernet, Wi-Fi, ARP, PPP, VLAN 802.1Q |
+
+## 8. Erros comuns
+1. **Esquecer de subtrair 2** (rede e broadcast) no cálculo de hosts.
+2. **Confundir o número de bits da máscara** com o número de hosts.
+3. **Usar "::" duas vezes** em um endereço IPv6.
+4. **Confundir PDUs:** segmento (transporte), pacote (rede), quadro (enlace).
+5. **Dizer que o TCP é mais rápido que o UDP.**
+6. **Achar que o IPv6 tem broadcast.**
+7. **Calcular VLSM da menor para a maior sub-rede** (começar pela maior).
+8. **Confundir camadas:** roteador (3), switch (2).
+9. **Achar que o endereço 172.32.x.x é privado** (a faixa privada vai de 172.16 a 172.31).
+
+## 9. Resumo
+- **OSI (7):** Física, Enlace, Rede, Transporte, Sessão, Apresentação, Aplicação. **TCP/IP (4):** Aplicação, Transporte, Internet, Acesso à rede. **PDUs:** bit, quadro, pacote, segmento/datagrama, dados.
+- **TCP:** handshake SYN, SYN-ACK, ACK; confiável, ordenado. **UDP:** rápido, sem garantias (DNS, VoIP).
+- **IPv4:** 32 bits; máscara/CIDR; hosts = 2^(32-n) - 2; sub-redes e **VLSM** (da maior para a menor); privados 10/8, 172.16/12, 192.168/16.
+- **IPv6:** 128 bits em hexadecimal, abreviação com ::, **sem broadcast**, link-local FE80::/10, NDP no lugar do ARP, SLAAC, dual stack.`},
+"trf26_3":{q:[["Qual a porta padrão do SSH?", ["21", "22", "23"], 1, "21 é FTP e 23, Telnet."], ["Qual protocolo envia e-mails entre servidores?", ["IMAP", "SMTP", "POP3"], 1, "SMTP envia. IMAP e POP3 servem para receber/ler."], ["Qual registro DNS indica o servidor de e-mail de um domínio?", ["MX", "CNAME", "PTR"], 0, "MX (Mail Exchanger) tem prioridade entre servidores."], ["Qual registro faz a resolução reversa (IP para nome)?", ["A", "PTR", "SRV"], 1, "Fica na zona in-addr.arpa."], ["Qual a sequência do DHCP?", ["Discover, Offer, Request, Acknowledge", "Request, Offer, Discover, Ack", "Hello, Offer, Accept, Ack"], 0, "DORA."], ["Qual a principal diferença entre POP3 e IMAP?", ["O IMAP mantém as mensagens no servidor e sincroniza entre dispositivos; o POP3 baixa e normalmente as remove", "São idênticos", "O POP3 envia e o IMAP recebe"], 0, "IMAP é melhor para múltiplos dispositivos."], ["Por que o FTP é considerado inseguro?", ["Transmite usuário e senha em texto claro", "É muito lento", "Usa UDP"], 0, "Alternativas: SFTP (sobre SSH) e FTPS (FTP com TLS)."], ["Qual protocolo do IPsec cifra o conteúdo do pacote?", ["AH", "ESP", "IKE"], 1, "AH só garante integridade e autenticação. O IKE negocia chaves."], ["Em qual modo do IPsec o pacote IP original é totalmente encapsulado, típico de VPN site a site?", ["Transporte", "Túnel", "Híbrido"], 1, "No modo túnel, é criado um novo cabeçalho IP."], ["O que torna o HTTP 'stateless'?", ["Cada requisição é tratada de forma independente, sem memória das anteriores", "Não usa TCP", "Não tem métodos"], 0, "Cookies e sessões foram criados para manter estado."]],e:[["Associe: (a) 53; (b) 67/68; (c) 143; (d) 389; (e) 2049.", "(a) **DNS**. (b) **DHCP** (servidor/cliente). (c) **IMAP**. (d) **LDAP**. (e) **NFS**."], ["Descreva os passos para resolver www.exemplo.com.br quando o resolvedor não tem nada em cache.", "O resolvedor consulta um **servidor raiz**, que indica o servidor do TLD **.br**; este indica o servidor **autoritativo** de exemplo.com.br, que devolve o IP. O resolvedor entrega a resposta ao cliente e a guarda em cache pelo TTL."], ["Um servidor de e-mail do domínio recebe mensagens, mas os usuários querem ler no celular e no computador, vendo as mesmas pastas. Qual protocolo?", "**IMAP**, pois mantém as mensagens e as pastas no servidor, sincronizando entre os dispositivos."], ["Por que usar chaves SSH em vez de senha?", "As chaves não trafegam o segredo pela rede e resistem a força bruta/adivinhação; permitem desabilitar a autenticação por senha, automatizar acessos e revogar chaves individualmente."], ["Em uma VPN entre a matriz e a filial, qual modo e protocolo do IPsec usar, e por quê?", "**Modo túnel com ESP**: o pacote original é encapsulado e cifrado entre os gateways, protegendo o conteúdo e a topologia interna."], ["Qual a diferença entre SFTP e FTPS?", "**SFTP** é um protocolo diferente, que roda sobre **SSH** (porta 22). **FTPS** é o FTP tradicional com **TLS** para cifrar controle e dados."], ["Classifique os códigos: 201, 301, 403, 404, 503.", "201: sucesso (criado). 301: redirecionamento permanente. 403: erro do cliente (proibido). 404: erro do cliente (não encontrado). 503: erro do servidor (indisponível)."], ["Para que servem SPF, DKIM e DMARC?", "Combatem falsificação de e-mail. **SPF** lista os servidores autorizados a enviar pelo domínio; **DKIM** assina digitalmente as mensagens; **DMARC** define a política (aceitar, quarentena, rejeitar) quando SPF/DKIM falham e gera relatórios."]],b:`## Antes de começar
+Você já aprendeu como os pacotes viajam. Agora, o que **viaja dentro deles**: os **protocolos de aplicação**, as "línguas" que os programas usam para conversar. Quando você acessa um site, usa e-mail, baixa um arquivo ou acessa um servidor remoto, está usando um desses protocolos.
+
+Esta aula cobre os do edital: **DNS, FTP, NFS, Telnet, SMTP, HTTP, LDAP, DHCP, IPsec, SSH, SNMP e NAT** (alguns já vistos antes; aqui ficam os pontos de prova de cada um).
+
+Ao final você será capaz de:
+- dizer a porta e o transporte (TCP/UDP) de cada protocolo;
+- explicar o funcionamento do DNS (hierarquia, tipos de registro, resolução);
+- descrever o DHCP, o HTTP e o ciclo de e-mail (SMTP, POP3, IMAP);
+- diferenciar FTP, SFTP e NFS; Telnet e SSH;
+- entender IPsec (AH, ESP, modos transporte e túnel) e VPN.
+
+## 1. Tabela de portas
+| protocolo | porta | transporte | função |
+|---|---|---|---|
+| **HTTP** | 80 | TCP | web |
+| **HTTPS** | 443 | TCP | web com TLS |
+| **FTP** | **20** (dados) e **21** (controle) | TCP | transferência de arquivos |
+| **SSH / SFTP** | 22 | TCP | acesso remoto e arquivos seguros |
+| **Telnet** | 23 | TCP | acesso remoto (sem criptografia) |
+| **SMTP** | 25 (587 submissão, 465 SMTPS) | TCP | envio de e-mail |
+| **DNS** | 53 | **UDP** (consultas) e TCP (transferências de zona e respostas grandes) | nomes |
+| **DHCP** | 67 (servidor) e 68 (cliente) | UDP | configuração automática de IP |
+| **TFTP** | 69 | UDP | transferência simples |
+| **POP3** | 110 (995 seguro) | TCP | receber e-mail |
+| **NTP** | 123 | UDP | sincronização de hora |
+| **IMAP** | 143 (993 seguro) | TCP | receber e-mail (no servidor) |
+| **SNMP** | 161 e 162 (traps) | UDP | gerenciamento de rede |
+| **LDAP** | 389 (**LDAPS 636**) | TCP | diretório |
+| **SMB/CIFS** | 445 | TCP | compartilhamento Windows |
+| **NFS** | 2049 | TCP/UDP | compartilhamento Unix/Linux |
+| **RDP** | 3389 | TCP | área de trabalho remota Windows |
+| **IPsec (IKE)** | 500 (UDP) e 4500 (NAT-T) | UDP | VPN |
+
+## 2. DNS (Domain Name System)
+Traduz **nomes** (www.trf2.jus.br) em **endereços IP**, e vice-versa. É a "lista telefônica" da internet.
+
+### Estrutura hierárquica
+    . (raiz)
+      br  (domínio de topo, TLD)
+        jus.br
+          trf2.jus.br   (domínio)
+            www.trf2.jus.br   (host)
+
+- **Raiz (.)**, **TLDs** (.com, .org, .br), **domínios** e **subdomínios**. Lê-se da **direita para a esquerda** (do mais genérico ao mais específico).
+- Um **FQDN** (nome totalmente qualificado) termina com o ponto da raiz: www.trf2.jus.br.
+
+### Servidores DNS
+- **Servidores raiz:** 13 conjuntos (A a M), replicados por anycast.
+- **Servidores TLD.**
+- **Servidores autoritativos:** guardam os registros **oficiais** de uma zona.
+- **Servidores recursivos (resolvedores):** recebem a consulta do cliente e **fazem o trabalho** de perguntar a outros servidores, guardando em **cache**.
+
+### Resolução de um nome (resumo)
+1. O cliente pergunta ao **resolvedor** (do provedor, ou 8.8.8.8).
+2. Se não estiver no **cache**, o resolvedor pergunta a um servidor **raiz**, que indica o servidor do **TLD** (.br).
+3. O TLD indica o servidor **autoritativo** do domínio.
+4. O autoritativo devolve o IP; o resolvedor repassa ao cliente e guarda em cache pelo tempo do **TTL**.
+
+**Consulta recursiva** (o cliente pede a resposta final) x **iterativa** (o servidor devolve apenas indicações do próximo a consultar).
+
+### Tipos de registro
+| tipo | significado |
+|---|---|
+| **A** | nome para IPv4 |
+| **AAAA** | nome para IPv6 |
+| **CNAME** | apelido (alias) de outro nome |
+| **MX** | servidor de e-mail do domínio (com prioridade) |
+| **NS** | servidores de nomes da zona |
+| **PTR** | reverso: IP para nome |
+| **SOA** | início de autoridade (dados da zona, serial, TTLs) |
+| **TXT** | texto (SPF, DKIM, verificações) |
+| **SRV** | localização de serviços (usado pelo Active Directory) |
+
+### Outros pontos
+- **Zona:** parte do espaço de nomes administrada por um servidor. **Transferência de zona (AXFR)** replica entre primário e secundário; deve ser restrita.
+- **Zona reversa:** in-addr.arpa (IPv4) e ip6.arpa (IPv6).
+- **DNSSEC:** assina os registros para garantir **autenticidade e integridade** (contra envenenamento de cache).
+- **Ataques:** envenenamento de cache (cache poisoning), amplificação em DDoS.
+- Ferramentas: **nslookup**, **dig**, **host**. Servidores: **BIND**, Unbound, Windows DNS.
+
+## 3. DHCP
+Entrega **configuração de rede automaticamente** (IP, máscara, gateway, DNS) aos clientes.
+
+**Processo DORA:** **D**iscover (cliente, broadcast, "tem DHCP aí?"), **O**ffer (servidor oferece um IP), **R**equest (cliente aceita), **A**cknowledge (servidor confirma). Usa UDP 67 e 68.
+- **Concessão (lease):** o IP é emprestado por tempo limitado; renova-se na metade do prazo (T1 = 50%).
+- **Escopo (pool),** **reserva** (IP fixo por MAC), **exclusões**.
+- **Relay agent (DHCP relay):** encaminha pedidos broadcast a um servidor em outra rede.
+- Risco: **DHCP falso (rogue)**, combatido com **DHCP snooping**.
+
+## 4. HTTP e HTTPS
+Protocolo da web, do modelo **requisição-resposta** e **sem estado (stateless)**: cada requisição é independente (por isso se usam **cookies** e **sessões**).
+
+### Requisição
+    GET /processos/123 HTTP/1.1
+    Host: www.trf2.jus.br
+    Accept: application/json
+
+### Resposta
+    HTTP/1.1 200 OK
+    Content-Type: text/html
+    Content-Length: 1250
+
+    <html>...</html>
+
+### Métodos
+**GET** (ler), **POST** (criar/enviar), **PUT** (substituir), **PATCH** (alterar parte), **DELETE** (apagar), **HEAD** (só cabeçalhos), **OPTIONS**. **GET, PUT e DELETE são idempotentes**; o POST não é.
+
+### Códigos de status
+**1xx** informativo; **2xx** sucesso (200 OK, 201 Created, 204 No Content); **3xx** redirecionamento (301 permanente, 302 temporário, 304 não modificado); **4xx** erro do cliente (400, 401 não autenticado, 403 proibido, 404 não encontrado); **5xx** erro do servidor (500, 502, 503 indisponível).
+
+### Versões
+- **HTTP/1.1:** conexões persistentes.
+- **HTTP/2:** binário, **multiplexação** de requisições em uma conexão, compressão de cabeçalhos.
+- **HTTP/3:** usa **QUIC** sobre **UDP**.
+- **HTTPS:** HTTP sobre **TLS**: confidencialidade, integridade e autenticação do servidor.
+
+## 5. Correio eletrônico
+- **SMTP:** **envia** e-mails (do cliente ao servidor e entre servidores). Porta 25 (entre servidores) e 587 (envio pelo cliente).
+- **POP3:** **baixa** as mensagens para o computador e (normalmente) as **apaga do servidor**. Simples, bom para uma máquina só.
+- **IMAP:** mantém as mensagens **no servidor** e **sincroniza** entre vários dispositivos (pastas, marcações).
+
+Percurso: cliente (SMTP) → servidor de saída → (DNS: registro **MX**) → servidor do destinatário → o destinatário lê por **IMAP/POP3**.
+
+### Segurança do e-mail
+- **SPF:** quais servidores podem enviar pelo domínio. **DKIM:** assinatura digital das mensagens. **DMARC:** política que combina SPF e DKIM e define o que fazer com falhas. Combatem **spoofing e phishing**.
+- Cifragem: **STARTTLS**, S/MIME, PGP.
+
+## 6. Transferência de arquivos
+### FTP
+- Dois canais: **controle (21)** e **dados (20)**. **Modo ativo** (o servidor abre a conexão de dados ao cliente) e **passivo** (o cliente abre ambas, melhor com firewalls/NAT).
+- **Sem criptografia:** usuário e senha em **texto claro**. Alternativas: **FTPS** (FTP + TLS) e **SFTP** (sobre SSH, porta 22; não é "FTP seguro", é outro protocolo).
+- **TFTP:** versão mínima, UDP 69, sem autenticação (boot de equipamentos, configurações).
+
+### NFS (Network File System)
+Compartilha **sistemas de arquivos** em redes **Unix/Linux**: o cliente **monta** o diretório remoto como se fosse local. Porta 2049. Versão 4 usa só TCP e melhora a segurança. **SMB/CIFS** é o equivalente do mundo Windows (também usado pelo Samba no Linux).
+
+## 7. Acesso remoto: Telnet e SSH
+- **Telnet (23):** acesso remoto em modo texto, **sem criptografia**; tudo, inclusive senhas, trafega em claro. **Obsoleto e inseguro.**
+- **SSH (22):** acesso remoto **cifrado**. Oferece autenticação por **senha** ou por **chaves públicas/privadas** (mais seguro), **túneis** (port forwarding), **SFTP** e **SCP**. Verifica a identidade do servidor por sua **chave de host**.
+
+    ssh usuario@servidor
+    ssh -L 8080:interno:80 usuario@bastiao      # túnel
+
+**Boas práticas:** desabilitar login do root e por senha, usar chaves, trocar a porta ou usar fail2ban, MFA, hosts "bastião".
+- **RDP (3389)** é o equivalente gráfico no Windows (proteger com NLA e VPN).
+
+## 8. LDAP, SNMP e NTP
+- **LDAP:** consulta e atualização de diretórios (AD, OpenLDAP); porta 389 (**636 LDAPS**).
+- **SNMP:** monitoramento de dispositivos; UDP 161/162; v3 com segurança.
+- **NTP:** sincroniza os relógios (UDP 123), vital para logs, certificados e Kerberos.
+
+## 9. IPsec e VPN
+**IPsec** é um conjunto de protocolos que **protege o tráfego IP na camada 3** (autenticação, integridade, confidencialidade e proteção contra replay).
+
+### Protocolos
+- **AH** (Authentication Header, protocolo 51): **integridade e autenticação**, **sem criptografia** do conteúdo.
+- **ESP** (Encapsulating Security Payload, protocolo 50): **confidencialidade (cifra)**, mais integridade e autenticação. É o mais usado.
+- **IKE** (Internet Key Exchange, UDP 500): **negocia** os algoritmos e **troca as chaves**, criando as **SAs (associações de segurança)**.
+
+### Modos
+- **Transporte:** protege apenas a **carga útil** (os dados), mantendo o cabeçalho IP original. Comunicação **host a host**.
+- **Túnel:** **encapsula o pacote IP inteiro** em um novo, com novo cabeçalho. Usado em **VPNs site a site** (entre gateways).
+
+### Tipos de VPN
+- **Site a site (site-to-site):** liga duas redes (matriz e filial).
+- **Acesso remoto (remote access):** usuário individual se conecta à rede da empresa.
+- Tecnologias: **IPsec**, **SSL/TLS VPN** (OpenVPN), **WireGuard**, L2TP/IPsec. **PPTP** é inseguro.
+
+## 10. NAT (revisão)
+Traduz IPs privados em públicos. **PAT** (muitos para um, pelas portas) é o mais comum. É uma tradução na camada 3/4, **não é um mecanismo de segurança** (embora oculte a rede interna). Pode conflitar com o IPsec (resolvido com **NAT-T**, porta 4500 UDP).
+
+## 11. Erros comuns
+1. **Trocar as portas** (SSH 22 e Telnet 23; DNS 53; LDAP 389 e LDAPS 636).
+2. **Achar que o DNS usa só UDP** (também TCP para zonas e respostas grandes).
+3. **Dizer que SFTP é FTP sobre TLS** (isso é FTPS; o SFTP roda sobre SSH).
+4. **Confundir POP3 (baixa e apaga) e IMAP (sincroniza no servidor).**
+5. **Achar que o HTTP guarda estado** entre requisições.
+6. **Confundir AH (sem cifra) e ESP (com cifra).**
+7. **Confundir modo transporte (host a host) e modo túnel (gateways).**
+8. **Usar Telnet e FTP em redes reais.**
+9. **Pensar que o NAT é um firewall.**
+
+## 12. Resumo
+- **Portas:** HTTP 80, HTTPS 443, FTP 20/21, SSH 22, Telnet 23, SMTP 25, DNS 53, DHCP 67/68, POP3 110, IMAP 143, SNMP 161/162, LDAP 389, LDAPS 636, NFS 2049, RDP 3389.
+- **DNS:** hierarquia raiz, TLD, autoritativo, recursivo; registros A, AAAA, CNAME, MX, NS, PTR, SOA, TXT, SRV; DNSSEC.
+- **DHCP:** DORA, lease, relay. **HTTP:** stateless, métodos e códigos 2xx/3xx/4xx/5xx; HTTP/2 multiplexa e HTTP/3 usa QUIC/UDP.
+- **E-mail:** SMTP envia; POP3 baixa; IMAP sincroniza; SPF, DKIM e DMARC.
+- **FTP** em claro (use SFTP/FTPS); **NFS** monta diretórios Unix; **SSH** substitui o Telnet.
+- **IPsec:** AH (integridade), ESP (cifra), IKE (chaves); modos transporte e túnel.`},
+"trf28_0":{q:[["Quantos objetivos de governança e gestão tem o COBIT 2019?", ["32", "37", "40"], 2, "São 40, distribuídos em 5 domínios (5 + 14 + 11 + 6 + 4)."], ["Qual domínio do COBIT 2019 trata da governança, e não da gestão?", ["EDM", "APO", "DSS"], 0, "EDM (Avaliar, Dirigir e Monitorar). Os demais são de gestão."], ["Qual domínio inclui a gestão de incidentes, problemas e continuidade?", ["APO", "BAI", "DSS"], 2, "DSS (Entregar, Serviços e Suporte)."], ["A sigla APO significa:", ["Align, Plan and Organise", "Assess, Perform and Operate", "Acquire, Plan and Optimise"], 0, "Alinhar, Planejar e Organizar."], ["Quantos componentes tem o sistema de governança do COBIT 2019?", ["5", "7", "11"], 1, "Processos, estruturas, princípios e políticas, informação, cultura, pessoas e serviços/infraestrutura/aplicações."], ["A escala de níveis de capacidade de um processo no COBIT 2019 vai de:", ["0 a 5", "1 a 10", "1 a 5"], 0, "De 0 (incompleto) a 5 (otimizado), inspirada no CMMI."], ["Qual princípio afirma que governança e gestão são atividades diferentes?", ["Governança dinâmica", "Governança distinta da gestão", "Abordagem holística"], 1, "É um dos seis princípios do sistema de governança."], ["O que são os fatores de projeto (design factors)?", ["Aspectos que ajudam a personalizar o sistema de governança conforme a organização", "Os 40 objetivos", "Os níveis de capacidade"], 0, "São 11 fatores, como estratégia, perfil de risco, conformidade e papel da TI."], ["O nível 3 de capacidade (Estabelecido) indica que o processo:", ["Existe apenas informalmente", "É definido e segue um processo padrão da organização", "É medido quantitativamente"], 1, "O 1 é executado, o 2 gerenciado, o 3 estabelecido, o 4 previsível e o 5 otimizado."], ["Qual framework é mais voltado à gestão de serviços de TI e complementa o COBIT?", ["ITIL", "TOGAF", "ISO 14001"], 0, "O ITIL detalha o como de processos de serviço."]],e:[["Classifique cada objetivo no domínio correto: (a) APO13 gerenciar segurança; (b) DSS03 gerenciar problemas; (c) EDM03 assegurar otimização de risco; (d) MEA03 conformidade externa; (e) BAI06 gerenciar mudanças.", "(a) **APO** (planejar/organizar). (b) **DSS** (operar e suportar). (c) **EDM** (governança). (d) **MEA** (monitorar). (e) **BAI** (construir e implementar)."], ["Some os objetivos dos cinco domínios e mostre que o total é 40.", "EDM 5 + APO 14 + BAI 11 + DSS 6 + MEA 4 = **40**."], ["Explique a diferença entre governança e gestão com um exemplo de um tribunal.", "**Governança:** a alta administração e o comitê de TI definem que a prioridade é o processo eletrônico estável e seguro e cobram indicadores. **Gestão:** a área de TI planeja a equipe, compra servidores, implanta o sistema e opera o suporte para cumprir essa direção."], ["Monte uma cascata de metas para o objetivo 'aumentar a transparência do tribunal'.", "Necessidade das partes interessadas: transparência. Meta corporativa: ampliar o acesso à informação. Meta de alinhamento de I&T: dados e serviços públicos confiáveis e disponíveis. Objetivos de governança/gestão: por exemplo, APO14 (dados), DSS01 (operações), APO13 e DSS05 (segurança), MEA03 (conformidade)."], ["Um processo é executado com sucesso, mas depende da experiência de cada pessoa, sem documentação. Qual o nível de capacidade provável?", "**Nível 1 (Executado)**: atinge sua finalidade, de forma informal. Para chegar ao nível 2 seria preciso planejar e monitorar."], ["Cite quatro dos sete componentes do sistema de governança e um exemplo de cada.", "Por exemplo: **processos** (gestão de incidentes), **estruturas organizacionais** (comitê de TI), **políticas** (política de segurança), **informação** (indicadores), cultura, pessoas ou serviços e infraestrutura (sistema de processo eletrônico)."], ["Por que o COBIT é descrito como 'adaptável'?", "Porque os **fatores de projeto** (porte, risco, conformidade, papel da TI, etc.) orientam quais objetivos priorizar e em qual profundidade, em vez de impor um conjunto único a todas as organizações."], ["Como o COBIT e o ITIL se complementam?", "O COBIT define **o quê** governar e gerir e os objetivos de controle (visão corporativa). O ITIL oferece práticas detalhadas de **como** gerir serviços (incidentes, mudanças, nível de serviço), apoiando domínios como DSS e BAI."]],b:`## Antes de começar
+Imagine um tribunal que investe milhões em sistemas, mas ninguém sabe se esses sistemas realmente ajudam a entregar justiça mais rápido, se estão seguros, se o dinheiro é bem gasto. Quem decide as prioridades da TI? Como saber se ela está funcionando bem? Essas perguntas são de **governança de TI**.
+
+**Analogia: a empresa de ônibus.** A **governança** é o conselho que decide **para onde a empresa vai**, quais rotas valem a pena e cobra resultados. A **gestão** é o gerente de operações, que **organiza os motoristas, a manutenção e o combustível** para cumprir a direção definida. Governança **direciona e supervisiona**; gestão **planeja e executa**.
+
+O **COBIT 2019** (Control Objectives for Information and Related Technologies, da **ISACA**) é o framework mais conhecido de governança e gestão de TI corporativa.
+
+Ao final você será capaz de:
+- diferenciar governança e gestão e explicar o que é o COBIT;
+- citar os princípios do sistema de governança e do framework;
+- descrever os 5 domínios e os 40 objetivos de governança e gestão (e exemplos);
+- explicar a cascata de metas, fatores de projeto e os 7 componentes;
+- interpretar os níveis de capacidade (0 a 5) e a relação com o CMMI;
+- relacionar o COBIT com ITIL, ISO 27001, PMBOK e a governança no setor público.
+
+## 1. Governança de TI e governança corporativa
+**Governança corporativa** cuida de como a organização é dirigida e controlada. **Governança de TI** é a parte que garante que a TI **gere valor ao negócio**, com **riscos controlados** e **recursos bem aplicados**.
+
+### Áreas-foco clássicas da governança de TI
+1. **Alinhamento estratégico** da TI com o negócio.
+2. **Entrega de valor.**
+3. **Gestão de riscos.**
+4. **Gestão de recursos** (pessoas, infraestrutura, informação).
+5. **Medição de desempenho.**
+
+### Governança x gestão (muito cobrado)
+| | governança | gestão |
+|---|---|---|
+| papel | **avaliar, dirigir e monitorar** | **planejar, construir, executar e monitorar** |
+| quem | conselho, alta direção | gestores, equipes |
+| foco | decidir **o que** e **por que** | executar **como** |
+| COBIT | domínio **EDM** | domínios **APO, BAI, DSS, MEA** |
+
+## 2. O que é o COBIT 2019
+- Framework de **governança e gestão da informação e tecnologia (I&T) corporativa**; "corporativa" porque abrange **toda** a tecnologia e informação usadas pela organização, e não só o departamento de TI.
+- Evolução do COBIT 5 (2012) e anteriores. Criado pela **ISACA**.
+- **Genérico e adaptável:** serve a qualquer porte e setor, inclusive o público.
+- Dá **objetivos de controle** e **orientações**, mas **não** diz **como** implementar cada coisa em detalhe; combina com outros padrões (ITIL, ISO 27001, PMBOK).
+
+## 3. Princípios
+### Seis princípios do sistema de governança
+1. **Fornecer valor às partes interessadas** (stakeholders).
+2. **Abordagem holística:** vários componentes trabalhando juntos.
+3. **Sistema de governança dinâmico:** adapta-se a mudanças.
+4. **Governança distinta da gestão.**
+5. **Adaptada às necessidades da organização** (personalizada).
+6. **Sistema de governança fim a fim (end-to-end).**
+
+### Três princípios do framework de governança
+1. **Baseado em um modelo conceitual.**
+2. **Aberto e flexível.**
+3. **Alinhado aos principais padrões** do mercado.
+
+## 4. A estrutura: domínios e objetivos
+O COBIT 2019 tem **40 objetivos de governança e gestão**, organizados em **5 domínios**:
+
+| domínio | significado | tipo | nº de objetivos |
+|---|---|---|---|
+| **EDM** | **E**valuate, **D**irect and **M**onitor (Avaliar, Dirigir e Monitorar) | **governança** | 5 |
+| **APO** | **A**lign, **P**lan and **O**rganise (Alinhar, Planejar e Organizar) | gestão | 14 |
+| **BAI** | **B**uild, **A**cquire and **I**mplement (Construir, Adquirir e Implementar) | gestão | 11 |
+| **DSS** | **D**eliver, **S**ervice and **S**upport (Entregar, Serviços e Suporte) | gestão | 6 |
+| **MEA** | **M**onitor, **E**valuate and **A**ssess (Monitorar, Avaliar e Analisar) | gestão | 4 |
+
+Soma: 5 + 14 + 11 + 6 + 4 = **40**.
+
+### Exemplos de objetivos por domínio
+- **EDM:** EDM01 governança assegurada; EDM02 entrega de benefícios; **EDM03 otimização de risco**; EDM04 otimização de recursos; EDM05 engajamento das partes interessadas.
+- **APO:** APO01 gestão do framework de I&T; **APO02 estratégia**; APO03 arquitetura corporativa; **APO07 recursos humanos**; APO09 acordos de serviço; APO10 fornecedores; **APO12 riscos**; **APO13 segurança**; APO14 dados gerenciados.
+- **BAI:** BAI01 **programas**; BAI02 requisitos; BAI03 soluções; BAI06 **mudanças de TI**; BAI09 **ativos**; BAI10 **configuração**; BAI11 **projetos**.
+- **DSS:** DSS01 operações; **DSS02 requisições e incidentes**; **DSS03 problemas**; **DSS04 continuidade**; **DSS05 segurança**; DSS06 controles de processos de negócio.
+- **MEA:** MEA01 monitoramento de desempenho; MEA02 sistema de controle interno; MEA03 conformidade com requisitos externos; MEA04 **garantia** (assurance).
+
+**Macete de leitura:** a sigla indica o **momento** do ciclo: EDM = decide e supervisiona; APO = planeja; BAI = constrói; DSS = opera e suporta; MEA = mede e verifica.
+
+## 5. Cascata de metas (goals cascade)
+Liga as **necessidades das partes interessadas** às ações de TI:
+
+    Direcionadores e necessidades das partes interessadas
+              |
+    Metas corporativas (enterprise goals)
+              |
+    Metas de alinhamento (alignment goals) de I&T
+              |
+    Metas de governança e gestão (os 40 objetivos)
+
+Exemplo: o tribunal quer **reduzir o tempo de tramitação** (meta corporativa). A meta de alinhamento é **sistemas de processo eletrônico disponíveis e ágeis**. Os objetivos relevantes: DSS (disponibilidade), BAI (entrega de soluções), APO (arquitetura) etc.
+
+## 6. Os sete componentes do sistema de governança
+Para atingir cada objetivo, o COBIT considera **sete tipos de componentes**:
+1. **Processos.**
+2. **Estruturas organizacionais.**
+3. **Princípios, políticas e frameworks.**
+4. **Informação.**
+5. **Cultura, ética e comportamento.**
+6. **Pessoas, habilidades e competências.**
+7. **Serviços, infraestrutura e aplicações.**
+
+**Analogia: o bolo.** Não adianta ter só a receita (processos): precisa dos ingredientes (informação), do cozinheiro (pessoas), do forno (infraestrutura), da cozinha (estrutura) e das regras de higiene (políticas e cultura).
+
+## 7. Fatores de projeto (design factors)
+Para **personalizar** o sistema de governança, o COBIT 2019 considera **11 fatores de projeto**, como: estratégia da empresa, metas corporativas, **perfil de risco**, **requisitos de conformidade**, **papel da TI**, **modelo de fornecimento de TI**, **método de implementação (ágil, DevOps, tradicional)**, tamanho da empresa, estratégia de adoção de tecnologias, cenário de ameaças. Cada um indica **quais objetivos priorizar**. Daí o princípio "adaptado às necessidades".
+
+## 8. Gerenciamento de desempenho: níveis de capacidade
+O COBIT 2019 usa um esquema **inspirado no CMMI** para avaliar a **capacidade dos processos**, de **0 a 5**:
+
+| nível | nome | significado |
+|---|---|---|
+| **0** | Incompleto | o processo não existe ou não alcança sua finalidade |
+| **1** | Executado | o processo atinge sua finalidade, mas de forma informal |
+| **2** | Gerenciado | planejado, monitorado e ajustado |
+| **3** | Estabelecido | definido, com padrões e uso de um processo padrão |
+| **4** | Previsível | opera dentro de limites, medido quantitativamente |
+| **5** | Otimizado | melhoria contínua e inovação |
+
+- A **maturidade** (do COBIT 5/CMMI, aplicada ao conjunto) difere da **capacidade** (aplicada a **cada processo**), que é o foco do COBIT 2019.
+- Também há avaliação de **maturidade** por **foco de área** (segurança, DevOps, riscos).
+- **Foco de área (focus area):** assuntos específicos, como **segurança da informação, DevOps, riscos, pequenas e médias empresas**.
+
+## 9. Relação com outros frameworks
+| framework | foco | relação com o COBIT |
+|---|---|---|
+| **ITIL** | gestão de serviços de TI | detalha o **como** de DSS/BAI |
+| **ISO/IEC 27001/27002** | segurança da informação | detalha APO13 e DSS05 |
+| **PMBOK / PRINCE2** | gerenciamento de projetos | apoia BAI01 e BAI11 |
+| **CMMI** | maturidade de processos | base dos níveis de capacidade |
+| **TOGAF** | arquitetura corporativa | apoia APO03 |
+| **ISO/IEC 38500** | governança de TI | princípios de governança (responsabilidade, estratégia, aquisição, desempenho, conformidade, comportamento humano) |
+
+## 10. Governança de TI no setor público
+No Judiciário, a governança é orientada por normativos do **CNJ** (Estratégia Nacional do Poder Judiciário, **Resolução CNJ 370/2021: Estratégia Nacional de TIC do Poder Judiciário, ENTIC-JUD**), com **comitês de governança de TIC**, **PETIC** (Plano Estratégico de TIC), **PDTIC** (Plano Diretor de TIC), gestão de riscos, de contratações e de segurança. Também há referências do **TCU** (Acórdãos de governança de TI) e da **IN SGD/ME** (contratações de TIC no executivo federal). O COBIT é uma das **referências** possíveis para estruturar isso.
+
+## 11. Erros comuns
+1. **Confundir governança com gestão** (EDM é governança; os outros quatro domínios são gestão).
+2. **Errar o número de objetivos** (40) e de domínios (5).
+3. **Trocar as siglas** dos domínios (APO planeja; BAI constrói; DSS entrega; MEA monitora).
+4. **Achar que o COBIT diz como implementar** em detalhes técnicos.
+5. **Achar que é só para o departamento de TI.**
+6. **Confundir níveis de capacidade (0 a 5) com os níveis de maturidade antigos.**
+7. **Esquecer que o COBIT 2019 é personalizável pelos fatores de projeto.**
+
+## 12. Resumo
+- **Governança** (avaliar, dirigir e monitorar) x **gestão** (planejar, construir, executar, monitorar).
+- **COBIT 2019 (ISACA):** framework de governança e gestão de I&T corporativa; **6 princípios** do sistema e **3** do framework.
+- **5 domínios e 40 objetivos:** **EDM** (5, governança), **APO** (14), **BAI** (11), **DSS** (6), **MEA** (4).
+- **Cascata de metas:** necessidades das partes interessadas, metas corporativas, metas de alinhamento, objetivos.
+- **7 componentes:** processos, estruturas organizacionais, políticas, informação, cultura, pessoas e serviços/infraestrutura/aplicações.
+- **11 fatores de projeto** para personalizar; **níveis de capacidade 0 a 5** (inspirados no CMMI).
+- Combina-se com ITIL, ISO 27001, PMBOK, CMMI e, no Judiciário, com os normativos do CNJ.`},
+"trf28_1":{q:[["Quantos processos tem o PMBOK 6ª edição?", ["47", "49", "42"], 1, "São 49 processos, 5 grupos e 10 áreas de conhecimento."], ["Qual documento autoriza formalmente o projeto?", ["Plano de gerenciamento", "Termo de abertura (project charter)", "EAP"], 1, "É emitido pelo patrocinador, nomeia o gerente e dá autoridade para usar recursos."], ["Qual a fórmula do índice de desempenho de custos (CPI)?", ["EV / AC", "EV / PV", "AC / EV"], 0, "CPI = valor agregado / custo real. O SPI é EV/PV."], ["Um CPI menor que 1 indica:", ["Projeto abaixo do orçamento", "Projeto acima do orçamento (gastando mais que o previsto)", "Projeto adiantado"], 1, "CPI < 1: para cada real gasto, agregou-se menos de um real de valor."], ["O caminho crítico é:", ["A sequência mais curta de atividades", "A sequência mais longa de atividades dependentes, com folga zero", "O caminho de menor custo"], 1, "Define a menor duração possível do projeto."], ["Qual a estimativa PERT para O = 4, M = 6, P = 14?", ["6", "7", "8"], 1, "(4 + 4x6 + 14)/6 = 42/6 = 7."], ["Qual resposta a um risco negativo consiste em adquirir um seguro?", ["Mitigar", "Transferir", "Evitar"], 1, "A transferência passa o impacto financeiro a um terceiro."], ["Qual estrutura organizacional dá MAIOR autoridade ao gerente de projetos?", ["Funcional", "Matricial fraca", "Projetizada"], 2, "Na projetizada, as equipes são dedicadas ao projeto."], ["Quantos canais de comunicação existem entre 6 pessoas?", ["12", "15", "30"], 1, "n(n-1)/2 = 6 x 5 / 2 = 15."], ["O que é a EAP (WBS)?", ["Decomposição hierárquica das entregas do projeto", "Cronograma detalhado", "Lista de riscos"], 0, "Parte das entregas até os pacotes de trabalho. Segue a regra dos 100%."]],e:[["BAC = 200.000; PV = 80.000; EV = 90.000; AC = 100.000. Calcule CV, SV, CPI, SPI e EAC.", "CV = 90.000 - 100.000 = **-10.000**. SV = 90.000 - 80.000 = **+10.000** (adiantado). CPI = 90/100 = **0,90**. SPI = 90/80 = **1,125**. EAC = 200.000/0,90 ≈ **222.222**."], ["Atividades: A (2 dias) precede B (5) e C (3); B e C precedem D (4). Qual o caminho crítico e a duração do projeto?", "A-B-D = 2+5+4 = **11 dias** (crítico). A-C-D = 2+3+4 = 9. A atividade C tem folga de **2 dias**."], ["Calcule a estimativa PERT e o desvio-padrão para O = 10, M = 16, P = 28.", "PERT = (10 + 4x16 + 28)/6 = 102/6 = **17**. Desvio = (28 - 10)/6 = **3**."], ["Um risco tem 20% de chance e impacto de R$ 80.000. Calcule o VME e diga qual reserva o cobre.", "VME = 0,2 x 80.000 = **R$ 16.000** (negativo se for ameaça). Entra na **reserva de contingência**, pois é um risco identificado."], ["Classifique cada ação como crashing ou fast tracking: (a) alocar mais pessoas à atividade crítica; (b) começar o teste antes de o desenvolvimento terminar.", "(a) **Crashing** (mais recursos, mais custo). (b) **Fast tracking** (paralelismo, mais risco de retrabalho)."], ["Explique a diferença entre 'validar o escopo' e 'controlar a qualidade'.", "**Validar o escopo** é a **aceitação formal das entregas pelo cliente/patrocinador**. **Controlar a qualidade** verifica internamente se as entregas atendem aos requisitos de qualidade, e costuma ocorrer antes."], ["Em uma matriz poder x interesse, que estratégia usar para uma parte com alto poder e baixo interesse?", "**Manter satisfeita**: informar o suficiente para não gerar oposição, sem sobrecarregá-la."], ["Qual tipo de contrato é adequado quando o escopo está muito bem definido e se quer transferir o risco ao fornecedor?", "**Preço fixo**, pois o risco de custo fica com o vendedor. Quando o escopo é incerto, prefere-se custo reembolsável ou tempo e material."], ["Associe cada grupo de processos a um exemplo: Iniciação, Planejamento, Execução, Monitoramento e controle, Encerramento.", "Iniciação: desenvolver o termo de abertura. Planejamento: criar a EAP. Execução: gerenciar a equipe. Monitoramento e controle: controlar o cronograma. Encerramento: encerrar o projeto ou fase."]],b:`## Antes de começar
+Construir um prédio, desenvolver um sistema, implantar um novo processo no tribunal: tudo isso é **projeto**. E projetos têm um destino comum de fracasso: estourar o prazo, o orçamento ou entregar algo diferente do combinado. O **gerenciamento de projetos** existe para evitar isso. O **PMBOK** (Project Management Body of Knowledge) é o guia do **PMI** (Project Management Institute) que reúne as boas práticas. O edital cita a **6ª edição**, com **49 processos**, **5 grupos** e **10 áreas de conhecimento**.
+
+Ao final você será capaz de:
+- definir projeto, programa, portfólio, operação e escritório de projetos (PMO);
+- identificar os 5 grupos de processos e as 10 áreas de conhecimento;
+- descrever os principais documentos e artefatos (termo de abertura, EAP, cronograma);
+- calcular PERT, caminho crítico e indicadores de valor agregado (EVM);
+- tratar riscos, qualidade, comunicação e partes interessadas;
+- reconhecer as estruturas organizacionais e as práticas ágeis no PMBOK.
+
+## 1. Conceitos fundamentais
+### Projeto
+Esforço **temporário** para criar um **produto, serviço ou resultado único**.
+- **Temporário:** tem começo e fim definidos.
+- **Único:** resulta em algo diferente do que já existe.
+- **Elaboração progressiva:** os detalhes surgem à medida que o projeto avança.
+
+### Operação x projeto
+**Operações** são atividades **contínuas e repetitivas** (atendimento diário do suporte). **Projetos** são temporários e únicos (implantar um novo sistema de suporte).
+
+### Programa e portfólio
+- **Programa:** grupo de **projetos relacionados** gerenciados de forma coordenada para obter benefícios que não se teriam isoladamente.
+- **Portfólio:** conjunto de projetos, programas e operações agrupados para atingir **objetivos estratégicos**.
+- **Gerente de projetos:** pessoa responsável por **atingir os objetivos do projeto**. **PMO** (Project Management Office, escritório de projetos): estrutura que **padroniza** a governança de projetos (tipos: de apoio, de controle e diretivo).
+
+### Restrições (as "triplas restrições" ampliadas)
+Escopo, **cronograma (prazo)**, **custo**, **qualidade**, **recursos** e **riscos**. Mudar uma delas afeta as outras.
+
+### Partes interessadas (stakeholders)
+Pessoas ou organizações que **afetam ou são afetadas** pelo projeto: patrocinador, cliente, equipe, gerentes funcionais, fornecedores.
+
+## 2. Ambiente do projeto
+- **Fatores ambientais da empresa (EEF):** condições **externas ao controle da equipe** que influenciam: cultura, regulamentos, infraestrutura, condições de mercado.
+- **Ativos de processos organizacionais (OPA):** **processos, políticas, procedimentos e bases de conhecimento** da própria organização (modelos, lições aprendidas, histórico).
+
+### Estruturas organizacionais
+| estrutura | autoridade do gerente de projetos | característica |
+|---|---|---|
+| **Funcional** | **mínima** | equipes por especialidade; o gerente funcional manda |
+| **Matricial fraca** | baixa | o gerente de projetos é mais um coordenador |
+| **Matricial balanceada** | moderada | autoridade dividida |
+| **Matricial forte** | **alta** | gerente de projetos com mais poder |
+| **Projetizada** | **máxima** (quase total) | equipe dedicada ao projeto |
+
+### Ciclo de vida
+- **Ciclo de vida do projeto:** fases do início ao fim (Início, Organização e preparação, Execução, Encerramento).
+- **Ciclo de vida do produto.** Abordagens: **preditiva (cascata)**, **iterativa**, **incremental**, **adaptativa/ágil** e **híbrida**.
+- O custo de mudanças **cresce** ao longo do projeto, e a influência das partes interessadas **diminui**.
+
+## 3. Os 5 grupos de processos
+Os 49 processos se organizam em 5 grupos (**não são fases**; ocorrem de forma sobreposta):
+
+| grupo | objetivo | nº de processos |
+|---|---|---|
+| **Iniciação** | autorizar o projeto/fase | 2 |
+| **Planejamento** | definir escopo, objetivos e plano de ação | 24 |
+| **Execução** | realizar o trabalho do plano | 10 |
+| **Monitoramento e controle** | acompanhar, medir e corrigir | 12 |
+| **Encerramento** | concluir formalmente | 1 |
+
+Soma: 2 + 24 + 10 + 12 + 1 = **49**.
+
+## 4. As 10 áreas de conhecimento
+| # | área | foco | nº de processos |
+|---|---|---|---|
+| 4 | **Integração** | coordenar todas as áreas | 7 |
+| 5 | **Escopo** | o que está e o que não está no projeto | 6 |
+| 6 | **Cronograma** | prazos | 6 |
+| 7 | **Custos** | orçamento | 4 |
+| 8 | **Qualidade** | atender requisitos | 3 |
+| 9 | **Recursos** | equipe e materiais | 6 |
+| 10 | **Comunicações** | informação certa, para a pessoa certa | 3 |
+| 11 | **Riscos** | ameaças e oportunidades | 7 |
+| 12 | **Aquisições** | contratos e fornecedores | 3 |
+| 13 | **Partes interessadas** | engajamento | 4 |
+
+Soma: 7+6+6+4+3+6+3+7+3+4 = **49**.
+
+(Observação: no PMBOK 6, "Recursos" substituiu "Recursos Humanos" da 5ª edição, e o gerenciamento de recursos passou a incluir recursos físicos.)
+
+## 5. Integração
+- **Desenvolver o termo de abertura do projeto (TAP, project charter):** **autoriza formalmente** o projeto e dá ao gerente a autoridade para usar recursos. Contém objetivos, justificativa, requisitos de alto nível, riscos iniciais, marcos e orçamento resumido. É emitido pelo **patrocinador**. (Está na **iniciação**.)
+- **Desenvolver o plano de gerenciamento do projeto:** reúne os planos auxiliares (escopo, cronograma, custos, qualidade, recursos, comunicações, riscos, aquisições, partes interessadas) e as **linhas de base** (escopo, cronograma, custos).
+- **Orientar e gerenciar o trabalho do projeto.** **Gerenciar o conhecimento do projeto.**
+- **Monitorar e controlar o trabalho.**
+- **Realizar o controle integrado de mudanças:** toda mudança passa pelo **comitê de controle de mudanças (CCB)**.
+- **Encerrar o projeto ou fase.**
+
+## 6. Escopo
+- **Escopo do produto:** características do produto. **Escopo do projeto:** o trabalho necessário para entregá-lo.
+- **Coletar requisitos** (entrevistas, workshops, protótipos, questionários); **Definir o escopo** (a **declaração do escopo**); **Criar a EAP**.
+- **EAP (Estrutura Analítica do Projeto, WBS):** decomposição **hierárquica** das entregas em partes menores gerenciáveis, até o **pacote de trabalho**. Focada em **entregas**, e não em atividades. **Regra dos 100%:** a EAP inclui todo o trabalho, e só ele.
+- **Linha de base do escopo** = declaração do escopo + EAP + dicionário da EAP.
+- **Validar o escopo:** o **cliente aceita formalmente** as entregas. **Controlar o escopo.** **Gold plating:** adicionar extras não pedidos (prática ruim).
+- Diferença: **validar** (aceitação do cliente) x **controlar a qualidade** (verificar se atende aos requisitos).
+
+## 7. Cronograma
+Processos: planejar; **definir as atividades**; **sequenciar**; **estimar as durações**; **desenvolver** o cronograma; **controlar**.
+
+### Dependências
+**Término-início (TI/FS):** a mais comum. **Início-início (II/SS), término-término (TT/FF), início-término (IT/SF)**. **Antecipação (lead)** adianta e **atraso (lag)** retarda o sucessor.
+
+### Técnicas de estimativa
+- **Análoga:** baseada em projetos semelhantes (rápida, menos precisa).
+- **Paramétrica:** usa relação estatística (custo por metro quadrado).
+- **Ascendente (bottom-up):** soma das estimativas das partes (precisa e trabalhosa).
+- **Três pontos (PERT):** considera **otimista (O)**, **mais provável (M)** e **pessimista (P)**:
+  - **Estimativa PERT = (O + 4M + P) / 6**
+  - **Desvio-padrão = (P - O) / 6**
+
+**Exemplo:** O = 6, M = 9, P = 18 dias. PERT = (6 + 4·9 + 18)/6 = 60/6 = **10 dias**. Desvio = (18-6)/6 = **2 dias**.
+
+### Caminho crítico (CPM)
+É a **sequência mais longa** de atividades dependentes; define a **menor duração possível** do projeto. Atividades nele têm **folga zero**; atrasar uma delas **atrasa o projeto**.
+- **Folga total:** quanto uma atividade pode atrasar sem atrasar o projeto = **TF = LS - ES** (ou LF - EF).
+- **Folga livre:** sem atrasar o início do sucessor.
+- Cálculo: **passagem para frente** (ES e EF) e **para trás** (LS e LF).
+- **Compressão do cronograma:** **crashing** (mais recursos, **aumenta custo**) e **fast tracking** (fazer em paralelo o que era em sequência, **aumenta risco**).
+- **Nivelamento de recursos** pode alterar o caminho crítico.
+- Ferramentas: **diagrama de rede**, **Gantt**, marcos.
+
+### Exemplo
+Atividades: A (3 dias), depois B (4) e C (2) em paralelo, ambas seguidas de D (5).
+- Caminho A-B-D = 3 + 4 + 5 = **12**. Caminho A-C-D = 3 + 2 + 5 = 10.
+- **Caminho crítico: A-B-D (12 dias)**; a atividade C tem folga de **2 dias**.
+
+## 8. Custos e valor agregado (EVM)
+Processos: planejar; **estimar os custos**; **determinar o orçamento** (a **linha de base de custos**); **controlar os custos**.
+
+### Termos
+- **BAC** (Orçamento no Término): orçamento total.
+- **PV** (Valor Planejado): quanto **deveria** ter sido feito até hoje (em valor).
+- **EV** (Valor Agregado): valor do trabalho **realmente concluído**.
+- **AC** (Custo Real): quanto **realmente se gastou**.
+
+### Fórmulas
+| indicador | fórmula | interpretação |
+|---|---|---|
+| **CV** variação de custos | **EV - AC** | negativo: acima do orçamento |
+| **SV** variação de prazo | **EV - PV** | negativo: atrasado |
+| **CPI** índice de custos | **EV / AC** | < 1: gastando demais |
+| **SPI** índice de prazo | **EV / PV** | < 1: atrasado |
+| **EAC** estimativa no término | **BAC / CPI** | projeção do custo final (se o desempenho de custo se mantiver) |
+| **ETC** estimativa para terminar | **EAC - AC** | quanto ainda falta gastar |
+| **VAC** variação no término | **BAC - EAC** | |
+| **TCPI** | (BAC - EV) / (BAC - AC) | desempenho necessário para cumprir o orçamento |
+
+**Macete:** em CV e SV, **EV vem primeiro** (EV menos o outro). Nos índices, **EV é o numerador**.
+
+### Exemplo
+BAC = 100.000. Hoje: PV = 40.000; EV = 30.000; AC = 45.000.
+- CV = 30.000 - 45.000 = **-15.000** (estourando o orçamento).
+- SV = 30.000 - 40.000 = **-10.000** (atrasado).
+- CPI = 30.000 / 45.000 = **0,67**; SPI = 30.000 / 40.000 = **0,75**.
+- EAC = 100.000 / 0,67 = **150.000** (aprox.). ETC = 150.000 - 45.000 = **105.000**.
+
+## 9. Qualidade
+- **Planejar, gerenciar e controlar a qualidade.**
+- **Qualidade** = grau em que as características atendem aos **requisitos**. **Prevenção** é preferível à inspeção. 
+- Ferramentas: **diagrama de causa e efeito (Ishikawa/espinha de peixe)**, **gráfico de Pareto** (regra 80/20), **histograma**, **gráficos de controle**, **diagrama de dispersão**, **folha de verificação**, **auditorias**, **benchmarking**, **custo da qualidade (conformidade e não conformidade)**.
+- **PDCA** (Plan-Do-Check-Act) e melhoria contínua; Six Sigma.
+
+## 10. Recursos
+- **Planejar o gerenciamento dos recursos;** estimar; **adquirir; desenvolver** a equipe; **gerenciar** a equipe; **controlar** os recursos.
+- **Matriz de responsabilidades (RAM/RACI):** **R**esponsible (executa), **A**ccountable (responde/aprova; um só por tarefa), **C**onsulted (consultado), **I**nformed (informado).
+- **Estágios de formação de equipe (Tuckman):** formação (forming), tempestade (storming), normatização (norming), desempenho (performing) e dispersão (adjourning).
+- **Liderança e motivação:** teorias de **Maslow** (hierarquia de necessidades), **Herzberg** (fatores higiênicos e motivacionais), **McGregor** (Teoria X e Y), **Vroom** (expectativa).
+- **Resolução de conflitos:** **colaborar/resolver o problema** (melhor), comprometer, forçar, suavizar/acomodar, **evitar**.
+
+## 11. Comunicações
+- Planejar, **gerenciar** e **monitorar** as comunicações.
+- **Canais de comunicação** com **n** pessoas: **n(n-1)/2**. Com 6 pessoas: 15 canais. Adicionar pessoas aumenta muito a complexidade.
+- Comunicação: **formal/informal**, **escrita/verbal**, **push** (enviada), **pull** (buscada), **interativa**.
+- **Modelo básico:** emissor, mensagem codificada, canal, receptor, retorno; o **ruído** atrapalha.
+
+## 12. Riscos
+**Risco:** evento ou condição **incerta** que, se ocorrer, tem efeito **positivo (oportunidade)** ou **negativo (ameaça)** nos objetivos.
+
+Processos: **planejar o gerenciamento**; **identificar**; **análise qualitativa**; **análise quantitativa**; **planejar as respostas**; **implementar as respostas**; **monitorar**.
+
+- **Registro dos riscos:** lista com descrição, probabilidade, impacto, resposta, responsável.
+- **Análise qualitativa:** **matriz de probabilidade e impacto**, classifica prioridade.
+- **Análise quantitativa:** **valor monetário esperado (VME/EMV) = probabilidade x impacto**; simulação de **Monte Carlo**; árvore de decisão.
+- **Respostas a ameaças:** **evitar**, **transferir** (seguro, contratos), **mitigar**, **aceitar** (passiva ou ativa, com **reserva de contingência**), **escalar**.
+- **Respostas a oportunidades:** **explorar**, **compartilhar**, **melhorar (aumentar)**, **aceitar**, **escalar**.
+- **Risco residual** (resta após a resposta) e **risco secundário** (surge da resposta).
+- **Reserva de contingência** (para riscos **conhecidos**, "known unknowns") x **reserva gerencial** (para riscos **desconhecidos**, fora da linha de base).
+
+**Exemplo de VME:** 30% de chance de um atraso que custa R$ 50.000: VME = 0,3 x (-50.000) = **-15.000**.
+
+## 13. Aquisições
+Planejar, **conduzir** (selecionar fornecedor) e **controlar** as aquisições. Tipos de contrato:
+- **Preço fixo (fixed price):** o **risco é do vendedor**; escopo bem definido.
+- **Custo reembolsável (cost plus):** o comprador paga os custos mais um lucro; **risco do comprador**; escopo incerto.
+- **Tempo e material (T&M):** híbrido, com preço por hora.
+Documentos: **RFP**, RFQ, RFI; **Termo de referência / edital**; **declaração do trabalho (SOW)**. No setor público brasileiro, a **Lei 14.133/2021** disciplina licitações.
+
+## 14. Partes interessadas
+**Identificar** as partes interessadas; **planejar o engajamento**; **gerenciar** o engajamento; **monitorar**.
+- **Matriz poder x interesse:** alto poder/alto interesse (**gerenciar de perto**), alto poder/baixo interesse (**manter satisfeito**), baixo poder/alto interesse (**manter informado**), baixo/baixo (**monitorar**).
+- **Registro das partes interessadas.** **Nível de engajamento:** desconhecedor, resistente, neutro, apoiador, líder.
+
+## 15. Encerramento
+**Encerrar o projeto ou fase:** obter aceitação final, **lições aprendidas**, arquivar documentos, liberar recursos, encerrar contratos (**encerrar as aquisições**), entregar o produto.
+
+## 16. Métodos ágeis e o PMBOK
+O PMBOK 6 reconhece **abordagens adaptativas/ágeis**, e o PMI criou o **Guia Ágil**. No Scrum: papéis (Product Owner, Scrum Master, Time de Desenvolvimento), eventos (Sprint, Planejamento, Reunião Diária, Revisão e Retrospectiva), artefatos (Backlog do Produto, Backlog da Sprint, Incremento). (Veja a aula de metodologias.) O PMBOK 7 (2021) passou a ser orientado a **princípios e domínios de desempenho**, mas **o edital cita a 6ª edição**.
+
+## 17. Erros comuns
+1. **Chamar grupos de processos de "fases".**
+2. **Esquecer que o termo de abertura autoriza o projeto** e o gerente.
+3. **Confundir validar escopo (aceitação do cliente) com controlar a qualidade.**
+4. **Trocar a ordem em CV e SV** (é EV menos o outro).
+5. **Esquecer que CPI e SPI maiores que 1 são bons.**
+6. **Confundir crashing (mais recursos, mais custo) e fast tracking (paralelismo, mais risco).**
+7. **Dizer que o caminho crítico é o mais curto** (é o mais longo).
+8. **Esquecer que riscos podem ser oportunidades.**
+9. **Confundir risco (incerto) com problema (já ocorreu).**
+10. **Errar o número de processos** (49) e das áreas (10).
+
+## 18. Resumo
+- **Projeto:** temporário, resultado único. **Programa** (projetos relacionados) e **portfólio** (estratégia).
+- **49 processos, 5 grupos** (Iniciação 2, Planejamento 24, Execução 10, Monitoramento e controle 12, Encerramento 1) e **10 áreas** (integração, escopo, cronograma, custos, qualidade, recursos, comunicações, riscos, aquisições, partes interessadas).
+- **Termo de abertura** autoriza; **EAP** decompõe entregas; **caminho crítico** = sequência mais longa; **PERT = (O + 4M + P)/6**.
+- **EVM:** CV = EV - AC; SV = EV - PV; CPI = EV/AC; SPI = EV/PV; EAC = BAC/CPI.
+- Riscos: evitar, transferir, mitigar, aceitar; VME = probabilidade x impacto.
+- Estruturas: funcional, matricial (fraca, balanceada, forte) e projetizada.`},
+"trf28_2":{q:[["Segundo o ITIL 4, valor é obtido pela combinação de:", ["Custo e prazo", "Utilidade e garantia", "Pessoas e processos"], 1, "Utilidade (o que o serviço faz) e garantia (como performa: disponibilidade, segurança, capacidade)."], ["Quantos princípios orientadores o ITIL 4 apresenta?", ["4", "7", "9"], 1, "Foco no valor, comece onde está, iterativo com feedback, colaborar, holístico, simples e prático, otimizar e automatizar."], ["Qual das opções NÃO é uma dimensão do ITIL 4?", ["Organizações e pessoas", "Informação e tecnologia", "Orçamento e contratos"], 2, "As quatro são: organizações e pessoas; informação e tecnologia; parceiros e fornecedores; fluxos de valor e processos."], ["Qual o principal objetivo do gerenciamento de incidentes?", ["Encontrar a causa raiz", "Restaurar a operação normal do serviço o mais rápido possível", "Aprovar mudanças"], 1, "Achar a causa raiz é objetivo do gerenciamento de problemas."], ["O que é um erro conhecido?", ["Um incidente resolvido", "Um problema com causa documentada, ainda sem solução definitiva, que pode ter contorno", "Uma mudança emergencial"], 1, "Ele permite resolver incidentes recorrentes com o workaround."], ["Um pedido de reset de senha é, em geral, um(a):", ["Incidente", "Requisição de serviço", "Problema"], 1, "É um pedido padrão e previamente acordado, sem nada quebrado."], ["Qual tipo de mudança é de baixo risco e pré-autorizada?", ["Padrão", "Normal", "Emergencial"], 0, "Segue um procedimento documentado, sem nova avaliação a cada vez."], ["O acordo entre áreas internas de um provedor de serviço é o:", ["SLA", "OLA", "UC"], 1, "SLA é com o cliente, OLA é interno e UC é com fornecedor externo."], ["Quantas atividades tem a cadeia de valor de serviço?", ["4", "6", "8"], 1, "Planejar, melhorar, engajar, desenhar e fazer a transição, obter/construir, entregar e suportar."], ["Qual a principal diferença estrutural entre o ITIL v3 e o ITIL 4?", ["O v3 usa ciclo de vida e processos; o v4 usa o sistema de valor de serviço e práticas", "O v4 elimina a melhoria contínua", "Não há diferenças"], 0, "O v4 também integra Agile, DevOps e Lean."]],e:[["Classifique: (a) o sistema de processos está fora do ar; (b) o usuário pede acesso a uma pasta; (c) a investigação mostra que uma falha no storage causa quedas semanais; (d) trocar a versão do sistema operacional dos servidores.", "(a) **Incidente.** (b) **Requisição de serviço.** (c) **Problema.** (d) **Mudança** (normal, por ter risco relevante)."], ["Um incidente tem alto impacto e baixa urgência. Como determinar a prioridade?", "Prioridade = **impacto x urgência**, normalmente por uma matriz. Impacto alto com urgência baixa costuma resultar em prioridade média-alta, conforme a política da organização."], ["Cite três exemplos de mudanças padrão, normal e emergencial para um tribunal.", "**Padrão:** instalar um aplicativo homologado em uma estação. **Normal:** migrar o banco de dados do processo eletrônico para nova versão. **Emergencial:** aplicar um patch de segurança crítico fora da janela."], ["Qual a diferença entre implantação (deployment) e liberação (release)?", "Implantação **move o componente** (software/hardware) para o ambiente. A liberação torna o serviço ou a funcionalidade **disponível para uso** pelos usuários. Dá para implantar sem liberar (feature desligada)."], ["Explique a diferença entre SLA, OLA e UC com um exemplo de cada.", "**SLA:** disponibilidade de 99,5% prometida aos usuários. **OLA:** a equipe de redes se compromete a restaurar um link em 2 horas para a central de serviço. **UC:** contrato com o fornecedor de links, com atendimento em 4 horas."], ["Como o princípio 'comece onde você está' pode ser aplicado antes de comprar uma nova ferramenta?", "Avaliando o que já existe (processos, ferramentas, conhecimento) e reaproveitando o que funciona, em vez de recomeçar do zero, evitando desperdício e retrabalho."], ["Desenhe como um incidente percorre a cadeia de valor.", "**Engajar** (o usuário registra o chamado) → **Entregar e suportar** (diagnóstico e restauração) → eventualmente **Obter/construir** (peça ou correção) → **Melhorar** (lições aprendidas e prevenção)."], ["Por que o ITIL 4 recomenda 'otimizar antes de automatizar'?", "Porque automatizar um processo ruim apenas faz o erro acontecer mais rápido. Primeiro se simplifica e se corrige o fluxo, depois se automatiza."]],b:`## Antes de começar
+Quando o sistema do tribunal cai, muita gente liga ao suporte. Quem atende? Como se prioriza? Como saber se o mesmo erro está se repetindo? Quem autoriza uma atualização que pode derrubar tudo? Esses problemas aparecem em qualquer área de TI, e o **ITIL** (Information Technology Infrastructure Library) reúne as **boas práticas de gerenciamento de serviços de TI** (ITSM) para respondê-los.
+
+**Analogia: o restaurante.** A TI é a cozinha e o salão. O ITIL não ensina a cozinhar (tecnologia), ensina a **organizar o restaurante**: como receber pedidos, atender reclamações, melhorar o cardápio, garantir que o cliente saia satisfeito.
+
+O edital cita o **ITIL v4** (2019). Ele mudou muito em relação ao v3: deixou de ser um **ciclo de vida** com processos rígidos e passou a ser um **sistema de valor** flexível, com **práticas**.
+
+Ao final você será capaz de:
+- explicar os conceitos de serviço, valor, utilidade, garantia e produto;
+- descrever o Sistema de Valor de Serviço (SVS) e seus componentes;
+- citar as 4 dimensões e os 7 princípios orientadores;
+- descrever as 6 atividades da cadeia de valor de serviço;
+- diferenciar as práticas centrais (incidente, problema, mudança, requisição, central de serviço, nível de serviço);
+- explicar o modelo de melhoria contínua e as diferenças entre ITIL v3 e v4.
+
+## 1. Conceitos fundamentais
+- **Serviço:** meio de **possibilitar a cocriação de valor**, facilitando os **resultados** que os clientes querem alcançar, **sem que eles gerenciem custos e riscos específicos**.
+  - Exemplo: o cliente quer conferir processos; o serviço de consulta processual entrega isso sem o cidadão ter de manter servidores.
+- **Valor:** benefícios, utilidade e importância percebidos. É **cocriado** entre provedor e consumidor.
+- **Resultado:** o que o cliente quer alcançar. **Produto:** configuração de recursos oferecida (pode incluir vários serviços).
+- **Utilidade (utility):** **o que** o serviço faz (**adequação ao propósito**): funcionalidades.
+- **Garantia (warranty):** **como** o serviço performa (**adequação ao uso**): disponibilidade, capacidade, continuidade, segurança.
+- **Valor = utilidade + garantia**: um serviço útil, mas fora do ar (sem garantia), não entrega valor.
+- **Custo e risco:** o consumidor evita assumir custos e riscos; o provedor os assume.
+- **Papéis:** **cliente** (define requisitos e **assume a responsabilidade** pelos resultados), **usuário** (usa o serviço), **patrocinador** (autoriza o orçamento). **Provedor de serviço** x **consumidor**.
+- **Relacionamento de serviço:** cocriação contínua de valor entre provedor e consumidor (oferta de serviço, provisão e consumo).
+- **Organização:** pessoa ou grupo com funções, responsabilidades e metas.
+
+## 2. O Sistema de Valor de Serviço (SVS)
+É o **coração do ITIL 4**: mostra como todos os componentes e atividades da organização **trabalham juntos para criar valor**.
+
+**Entrada:** **oportunidade** e **demanda**. **Saída:** **valor**.
+
+**Componentes do SVS:**
+1. **Princípios orientadores** (7).
+2. **Governança.**
+3. **Cadeia de valor de serviço** (6 atividades).
+4. **Práticas** (34).
+5. **Melhoria contínua.**
+
+    Oportunidade / Demanda  ->  [ Princípios | Governança | Cadeia de valor | Práticas | Melhoria contínua ]  ->  Valor
+
+## 3. As quatro dimensões do gerenciamento de serviços
+Todo serviço deve considerar **quatro dimensões** (sob influência de fatores externos: **PESTLE**, de fatores políticos, econômicos, sociais, tecnológicos, legais e ambientais):
+
+1. **Organizações e pessoas:** estrutura, cultura, funções, competências.
+2. **Informação e tecnologia:** informação, conhecimento e as tecnologias que a sustentam.
+3. **Parceiros e fornecedores:** relações com terceiros, contratos, integração.
+4. **Fluxos de valor e processos:** atividades e fluxos que levam à entrega de valor.
+
+## 4. Os sete princípios orientadores
+Recomendações **universais** que orientam decisões (herdados do ITIL Practitioner):
+
+1. **Foque no valor** (para o cliente e as partes interessadas).
+2. **Comece onde você está** (aproveite o que já existe antes de construir do zero).
+3. **Progrida iterativamente, com feedback** (em pequenos passos).
+4. **Colabore e promova a visibilidade.**
+5. **Pense e trabalhe de forma holística** (visão integrada).
+6. **Mantenha simples e prático.**
+7. **Otimize e automatize** (otimizar antes de automatizar).
+
+## 5. A cadeia de valor de serviço
+Modelo operacional com **6 atividades** que se combinam em **fluxos de valor** diversos (não é sequência fixa):
+
+| atividade | o que faz |
+|---|---|
+| **Planejar (Plan)** | direção compartilhada: visão, estratégia, portfólio, arquitetura |
+| **Melhorar (Improve)** | melhoria contínua em todos os produtos, serviços e práticas |
+| **Engajar (Engage)** | entender as necessidades das partes interessadas e manter bom relacionamento |
+| **Desenhar e fazer a transição (Design & Transition)** | garantir que produtos e serviços atendam às expectativas de qualidade, custo e prazo |
+| **Obter/construir (Obtain/Build)** | garantir que componentes estejam disponíveis quando necessários, nas especificações |
+| **Entregar e suportar (Deliver & Support)** | garantir que os serviços sejam entregues e suportados conforme as especificações |
+
+**Exemplo:** um **incidente** entra por **Engajar**, é tratado em **Entregar e suportar**, pode gerar demanda de **Obter/construir** (substituir peça) e alimenta **Melhorar**.
+
+## 6. As 34 práticas
+Práticas são **conjuntos de recursos organizacionais** para realizar trabalho ou alcançar objetivo. Substituem os "processos" do ITIL v3. Em **3 grupos**:
+- **Práticas gerais de gerenciamento (14):** estratégia, portfólio, arquitetura, **gestão financeira de serviços**, relacionamento, fornecedores, **gestão de riscos**, **segurança da informação**, **melhoria contínua**, gestão de conhecimento, medição e relatórios, mudança organizacional, gestão de força de trabalho e talentos, gestão de projetos.
+- **Práticas gerais de gerenciamento de serviços (17):** análise de negócio, **catálogo de serviços**, **design de serviço**, **central de serviço**, **gerenciamento de disponibilidade**, **capacidade e desempenho**, **continuidade de serviço**, **nível de serviço**, **monitoramento e gerenciamento de eventos**, **gerenciamento de incidentes**, **requisição de serviço**, **problemas**, **liberação**, **habilitação de mudanças**, **validação e teste de serviços**, **configuração de serviços** e **gerenciamento de ativos de TI**.
+- **Práticas técnicas de gerenciamento (3):** **gerenciamento de implantação**, **gerenciamento de infraestrutura e plataforma**, **desenvolvimento e gerenciamento de software**.
+
+(Saber os grupos e as práticas mais importantes é suficiente; o total é **34**: 14 + 17 + 3.)
+
+## 7. Práticas essenciais
+### Gerenciamento de incidentes
+**Incidente:** **interrupção não planejada** ou **redução da qualidade** de um serviço. Objetivo: **restaurar a operação normal o mais rápido possível**, minimizando o impacto.
+- Priorização: **impacto x urgência = prioridade**.
+- **Incidente grave (major):** impacto significativo, com equipe e comunicação dedicadas.
+- **Escalonamento:** funcional (para mais especialistas, "níveis 1, 2, 3") e hierárquico (para mais autoridade).
+- O foco é **restaurar**, e não achar a causa raiz (isso é do problema).
+
+### Gerenciamento de problemas
+**Problema:** **causa, real ou potencial, de um ou mais incidentes**. Objetivo: **reduzir a probabilidade e o impacto de incidentes**, identificando causas e **erros conhecidos**.
+- **Erro conhecido:** problema analisado, com causa documentada, mas **ainda sem correção definitiva**; pode ter uma **solução de contorno (workaround)**.
+- Fases: **identificação**, **controle** (análise de causa raiz, erro conhecido) e **controle de erros**.
+- Técnicas: **5 porquês**, **Ishikawa (espinha de peixe)**, análise de Pareto.
+- Pode ser **reativo** (após incidentes) ou **proativo** (antecipa).
+
+**Incidente x problema:** o incidente é "a água vazando"; o problema é "o cano que está furado". O incidente se resolve com um balde (contorno); o problema, trocando o cano.
+
+### Gerenciamento de requisição de serviço
+**Requisição de serviço:** pedido do usuário para **algo previamente definido e acordado** (resetar senha, instalar software, acesso a um sistema). **Não é um incidente** (nada quebrou). Costuma ser **pré-aprovada**, de **baixo risco**, com **fluxos padronizados** e **catálogo**.
+
+### Central de serviço (service desk)
+**Ponto único de contato** entre o provedor e os usuários. Registra, classifica, resolve ou escala. Tipos: **local**, **centralizada**, **virtual**, **follow-the-sun** (24 horas por turnos entre regiões). Também chamada de **SPOC**.
+
+### Habilitação de mudanças (change enablement)
+**Mudança:** **adição, modificação ou remoção** de qualquer coisa que possa **afetar os serviços**. Objetivo: **maximizar o número de mudanças bem-sucedidas** com **riscos avaliados e controlados**.
+
+Três tipos:
+| tipo | característica | exemplo |
+|---|---|---|
+| **Padrão (standard)** | **baixo risco, pré-autorizada**, procedimento documentado | instalar um software aprovado |
+| **Normal** | precisa ser **avaliada e autorizada** conforme o risco | atualizar a versão do banco de dados |
+| **Emergencial** | precisa ser implementada **o mais rápido possível** (resolver incidente grave) | correção urgente de segurança |
+
+- **Autoridade de mudança:** quem **autoriza**. No ITIL 4, a autoridade deve ser **descentralizada**: o **comitê de mudanças (CAB)** é reservado a mudanças de alto risco; as demais, por quem está mais perto do trabalho (peer review, automação). Para emergenciais, o **ECAB** (comitê emergencial).
+- **Solicitação de mudança (RFC)** registra o pedido.
+
+### Gerenciamento de nível de serviço
+Define, documenta e **gerencia metas de nível de serviço**.
+- **SLA (Service Level Agreement):** acordo entre provedor e **cliente** sobre metas e responsabilidades (ex.: 99,5% de disponibilidade).
+- **OLA (Operational Level Agreement):** acordo **entre áreas internas** do provedor.
+- **UC (Underpinning Contract):** contrato com **fornecedor externo** que apoia o serviço.
+- No ITIL 4, o foco é a **experiência do cliente**, não só números técnicos, e metas de resultado (**SLR**: requisitos).
+
+### Catálogo de serviços
+Fonte de informações **consistentes** sobre os serviços e ofertas **aos clientes**.
+
+### Configuração de serviços (SACM)
+Mantém informações sobre os **itens de configuração (CIs)** e seus relacionamentos, na **CMDB** (banco de dados de gerenciamento de configuração), dando visão do impacto de mudanças e incidentes.
+
+### Liberação e implantação
+- **Gerenciamento de liberação (release):** torna **serviços e funcionalidades disponíveis para uso**.
+- **Gerenciamento de implantação (deployment):** move **componentes** (hardware, software) para ambientes de produção ou outros.
+- Distinção: a **implantação** coloca o componente no ambiente; a **liberação** o **disponibiliza** aos usuários.
+
+### Outras práticas importantes
+- **Monitoramento e gerenciamento de eventos:** **evento** é qualquer mudança de estado com significado para o serviço (informativo, alerta ou exceção).
+- **Continuidade, disponibilidade, capacidade e desempenho.**
+- **Gerenciamento de ativos de TI** e **gerenciamento do conhecimento**.
+- **Segurança da informação** e **gerenciamento de riscos.**
+
+## 8. Melhoria contínua
+O **modelo de melhoria contínua** do ITIL 4 tem **7 etapas** (um ciclo):
+
+1. **Qual é a visão?**
+2. **Onde estamos agora?**
+3. **Para onde queremos ir?**
+4. **Como chegamos lá?**
+5. **Tomar medidas.**
+6. **Alcançamos?**
+7. **Como manter o ímpeto?**
+
+Apoia-se em **dados, medição e feedback**. Registro das melhorias: **registro de melhoria contínua (CIR)**.
+
+## 9. Diferenças entre ITIL v3 e ITIL 4
+| | ITIL v3 (2011) | ITIL 4 (2019) |
+|---|---|---|
+| estrutura | **ciclo de vida** (estratégia, desenho, transição, operação, melhoria contínua de serviço) | **sistema de valor de serviço (SVS)** |
+| unidade | **26 processos** e 4 funções | **34 práticas** |
+| foco | processos e ciclo | **valor, cocriação, agilidade, DevOps, Lean** |
+| conceitos | utilidade e garantia | **mantém**, e acrescenta as **4 dimensões** e **7 princípios** |
+| integração | | **Agile, DevOps e Lean** |
+
+Funções do v3 (ex.: central de serviço, gerenciamento técnico, de aplicações, de operações de TI) viraram **práticas** no v4. O **ITIL v3** é lembrado pelo **ciclo de vida**: Estratégia de serviço, Desenho de serviço, Transição de serviço, Operação de serviço e Melhoria contínua de serviço.
+
+## 10. O ciclo de vida do ITIL v3 (o vocabulário que o edital usa)
+O edital descreve "processos e funções de estratégia, desenho, transição, operação e melhoria", que é a estrutura do **ITIL v3 (2011)**. Convém conhecê-la, pois muitas questões ainda a cobram.
+
+| estágio | pergunta | principais processos |
+|---|---|---|
+| **Estratégia de serviço** | por que e o que oferecer? | gerenciamento da estratégia, do **portfólio de serviços**, **financeiro**, da **demanda**, de **relacionamento com o negócio** |
+| **Desenho de serviço** | como projetar? | **catálogo de serviços**, **níveis de serviço (SLM)**, **disponibilidade**, **capacidade**, **continuidade (ITSCM)**, **segurança da informação**, **fornecedores**, **coordenação do desenho** |
+| **Transição de serviço** | como colocar em produção com segurança? | planejamento e suporte da transição, **mudanças**, **ativos de serviço e configuração (SACM)**, **liberação e implantação**, **validação e testes**, **avaliação de mudanças**, **gerenciamento do conhecimento** |
+| **Operação de serviço** | como operar no dia a dia? | **eventos**, **incidentes**, **requisições**, **problemas**, **acesso**; funções: **central de serviço**, gerenciamento **técnico**, de **operações de TI**, de **aplicações** |
+| **Melhoria contínua de serviço (CSI)** | como melhorar sempre? | modelo de melhoria em 7 passos, **ciclo PDCA**, medição e relatórios |
+
+- **Processo:** conjunto de atividades **estruturadas** para um objetivo, com entradas e saídas. **Função:** unidade organizacional com papéis (central de serviço, por exemplo).
+- **Modelo RACI** define quem é Responsável, Aprovador, Consultado e Informado.
+- **Utilidade e garantia, SLA/OLA/UC, CMDB** vêm do v3 e continuam valendo no v4.
+- **Gerenciamento de mudanças (v3):** tipos **padrão**, **normal** e **emergencial**, com **CAB** e **ECAB**.
+- **Gerenciamento de problemas (v3):** controle de problemas e de **erros conhecidos**, com **KEDB** (base de erros conhecidos).
+
+**Macete do ciclo de vida:** "**E**ra **D**ifícil **T**rocar **O**perações **M**elhores" (Estratégia, Desenho, Transição, Operação, Melhoria). A **estratégia fica no centro**, e as outras quatro giram em torno dela, com a melhoria contínua em todas.
+
+## 11. ITIL e outros padrões
+- **COBIT:** governança e gestão de TI corporativa (**o quê**). **ITIL:** gestão de serviços (**como**).
+- **ISO/IEC 20000:** norma **certificável** de gestão de serviços de TI, alinhada ao ITIL.
+- **ISO 27001:** segurança. **DevOps, Agile, Lean:** integram-se ao ITIL 4.
+
+## 12. Erros comuns
+1. **Confundir incidente (restaurar) e problema (causa raiz).**
+2. **Tratar requisição de serviço como incidente.**
+3. **Achar que mudança emergencial dispensa registro.**
+4. **Confundir SLA (com o cliente), OLA (interno) e UC (fornecedor externo).**
+5. **Dizer que o ITIL 4 é um ciclo de vida** (isso é o v3).
+6. **Esquecer que valor = utilidade (o que faz) + garantia (como performa).**
+7. **Esquecer o número de práticas (34) e de princípios (7).**
+8. **Confundir implantação (deployment) e liberação (release).**
+9. **Achar que todo o ITIL é só tecnologia** (inclui pessoas, parceiros e processos, nas 4 dimensões).
+
+## 13. Resumo
+- **Serviço:** cocria valor sem o cliente gerir custos e riscos. **Valor = utilidade + garantia.**
+- **SVS:** entrada (oportunidade e demanda) e saída (**valor**); componentes: **7 princípios, governança, cadeia de valor (6 atividades), 34 práticas, melhoria contínua**.
+- **4 dimensões:** organizações e pessoas; informação e tecnologia; parceiros e fornecedores; fluxos de valor e processos.
+- **Cadeia de valor:** planejar, melhorar, engajar, desenhar e fazer a transição, obter/construir, entregar e suportar.
+- **Incidente:** restaurar rápido. **Problema:** causa raiz; **erro conhecido** e contorno. **Requisição:** pedido padrão. **Mudança:** padrão, normal, emergencial.
+- **SLA** (cliente), **OLA** (interno), **UC** (fornecedor).
+- v3 = ciclo de vida (estratégia, desenho, transição, operação, melhoria contínua) e processos; **v4 = sistema de valor e práticas**.`},
+"trf21_0":{q:[["Qual modelo de processo é dirigido por riscos?", ["Cascata", "Espiral", "Modelo em V"], 1, "O espiral inclui a análise de riscos em cada volta."], ["Qual tipo de manutenção corrige defeitos?", ["Corretiva", "Adaptativa", "Perfectiva"], 0, "Adaptativa acompanha mudanças no ambiente; perfectiva melhora ou acrescenta funcionalidades."], ["A atualização de um sistema por causa de uma nova resolução do CNJ é uma manutenção:", ["Corretiva", "Adaptativa", "Preventiva"], 1, "Mudou o ambiente (norma), então o sistema se adapta."], ["Verificação responde à pergunta:", ["Estamos construindo o produto certo?", "Estamos construindo o produto corretamente, conforme a especificação?", "O cliente gostou?"], 1, "Validação é a que pergunta se é o produto certo."], ["Qual o objetivo da refatoração?", ["Adicionar funcionalidades", "Melhorar a estrutura interna do código sem alterar o comportamento externo", "Corrigir defeitos de segurança"], 1, "Deve ser apoiada por testes automatizados."], ["Qual característica de projeto é desejável?", ["Alta coesão e baixo acoplamento", "Baixa coesão e alto acoplamento", "Alto acoplamento e alta coesão"], 0, "Módulos fortes por dentro e independentes entre si."], ["No modelo em V, o projeto detalhado corresponde a qual nível de teste?", ["Teste de unidade", "Teste de integração", "Teste de aceitação"], 1, "Requisitos: aceitação; projeto de alto nível: sistema; projeto detalhado: integração; codificação: unidade."], ["Qual técnica de revisão é a mais formal e eficaz na detecção de defeitos?", ["Walkthrough", "Inspeção", "Revisão informal"], 1, "A inspeção tem papéis, checklist e registro."], ["Pontos de função medem:", ["Linhas de código", "Tamanho funcional do ponto de vista do usuário", "Horas trabalhadas"], 1, "São independentes de linguagem e tecnologia."], ["Qual fase do RUP vem logo após a Elaboração?", ["Concepção", "Construção", "Transição"], 1, "Concepção, Elaboração, Construção e Transição."]],e:[["Classifique o tipo de manutenção: (a) corrigir erro de cálculo de custas; (b) migrar o sistema para nova versão do banco de dados; (c) criar um novo relatório; (d) reorganizar o código para facilitar mudanças futuras.", "(a) **Corretiva.** (b) **Adaptativa.** (c) **Perfectiva (evolutiva).** (d) **Preventiva.**"], ["Escolha o modelo mais adequado: (a) sistema crítico com requisitos fechados em contrato; (b) projeto grande, inovador e arriscado; (c) usuários não sabem bem o que querem.", "(a) **Cascata ou modelo em V.** (b) **Espiral.** (c) **Prototipação ou métodos ágeis.**"], ["Explique a diferença entre incremental e iterativo.", "**Incremental:** o sistema cresce com a entrega de partes novas (incrementos). **Iterativo:** o mesmo conjunto é refinado e retrabalhado a cada ciclo. Os dois costumam ser combinados."], ["Diferencie garantia da qualidade e controle da qualidade.", "**Garantia (QA):** atua no **processo**, prevenindo defeitos (padrões, auditorias). **Controle (QC):** atua no **produto**, detectando defeitos (testes, inspeções)."], ["Associe cada característica da ISO 25010 ao exemplo: (a) o sistema volta a operar após queda; (b) o usuário aprende a usá-lo em minutos; (c) funciona no Windows e no Linux.", "(a) **Confiabilidade (recuperabilidade).** (b) **Usabilidade (apreensibilidade).** (c) **Portabilidade.**"], ["Defina baseline em gerência de configuração e diga o que muda após sua criação.", "É uma **versão aprovada** de um item de configuração. Depois dela, qualquer alteração só ocorre por **controle formal de mudanças** (solicitação, análise e aprovação)."], ["Uma equipe atrasada quer adicionar 5 pessoas. Qual lei se aplica e qual o risco?", "**Lei de Brooks**: adicionar pessoas a um projeto atrasado tende a atrasá-lo mais, pelo tempo de treinamento e pela comunicação extra."], ["O que é dívida técnica e como reduzi-la?", "Escolhas rápidas de baixa qualidade que geram custo futuro (como juros). Reduz-se com **refatoração**, **testes automatizados**, revisões de código e planejamento de tempo para melhorar a estrutura."]],b:`## Antes de começar
+Construir um programa pequeno sozinho é diferente de construir o sistema de processo eletrônico de um tribunal: muitas pessoas, anos de uso, mudanças constantes na lei, milhões de usuários. Para isso não basta saber programar; é preciso **engenharia**: organizar o trabalho, controlar a qualidade e manter o sistema vivo depois de pronto.
+
+**Engenharia de software** é a aplicação de uma abordagem **sistemática, disciplinada e quantificável** ao desenvolvimento, à operação e à manutenção de software.
+
+**Analogia: construir uma casa.** Casinha de cachorro, qualquer um faz. Um prédio exige projeto, equipes, normas, fiscalização e manutenção. Software de grande porte é o prédio.
+
+Ao final você será capaz de:
+- descrever as atividades fundamentais do processo de software;
+- comparar os modelos de processo (cascata, V, incremental, espiral, prototipação, RUP, ágil);
+- explicar qualidade de software (ISO 25010) e gestão de configuração;
+- distinguir os tipos de manutenção e as leis de evolução;
+- conhecer métricas e estimativas (pontos de função, COCOMO);
+- entender reengenharia, engenharia reversa e refatoração.
+
+## 1. Conceitos básicos
+- **Software:** programas, dados, documentação. Não se desgasta fisicamente, mas **se deteriora** com as mudanças.
+- **Crise do software (anos 1960):** projetos estouravam prazo e custo e entregavam software ruim; deu origem à engenharia de software (conferência da OTAN, 1968).
+- **Processo de software:** conjunto de **atividades** que levam à produção de um software.
+- **Método:** como fazer (orientado a objetos, estruturado). **Ferramenta (CASE):** apoio automatizado.
+- **Produto de trabalho (artefato):** qualquer coisa produzida (documento, código, modelo).
+- **Stakeholders:** todos os afetados.
+
+## 2. Atividades fundamentais do processo
+Quatro atividades presentes em quase todo processo:
+
+1. **Especificação:** descobrir **o que** o sistema deve fazer (requisitos), incluindo estudo de viabilidade.
+2. **Projeto e implementação:** **projetar** a solução (arquitetura, banco, interfaces) e **codificar**.
+3. **Validação (verificação e validação, V&V):** testes e revisões.
+   - **Verificação:** "estamos construindo o produto **corretamente**?" (conforme a especificação).
+   - **Validação:** "estamos construindo o **produto certo**?" (atende às necessidades reais).
+4. **Evolução:** modificar o software ao longo do tempo.
+
+## 3. Modelos de processo
+### Cascata (waterfall)
+Fases em **sequência**, cada uma só começa quando a anterior termina: requisitos, projeto, implementação, testes, implantação e manutenção.
+- **Prós:** simples, documentação forte, fácil de gerenciar.
+- **Contras:** rígido; **o cliente só vê o produto no fim**; mudanças são caras; os erros de requisitos aparecem tarde.
+- **Quando usar:** requisitos **estáveis e bem conhecidos** (sistemas críticos, contratos fechados).
+
+### Modelo em V
+Evolução do cascata: cada fase de desenvolvimento tem uma **fase de teste correspondente**.
+- Requisitos ↔ **teste de aceitação**; projeto de alto nível ↔ **teste de sistema**; projeto detalhado ↔ **teste de integração**; codificação ↔ **teste de unidade**.
+- Planeja-se o teste desde o início.
+
+### Prototipação
+Cria-se um **protótipo** (versão simplificada) para **entender os requisitos** com o usuário. Pode ser **descartável** (jogado fora) ou **evolutivo** (vira o produto).
+
+### Desenvolvimento incremental
+O sistema é construído em **partes (incrementos)**, cada uma entregue e usada. **Prós:** valor cedo, feedback, mudanças mais baratas. **Contra:** a arquitetura pode se degradar sem cuidado.
+
+### Evolutivo/iterativo
+As versões são **refinadas** em ciclos, cada um revisando o anterior.
+- **Incremental x iterativo:** incremental **adiciona** funcionalidades; iterativo **refina/retrabalha** o que existe. Na prática combinam-se (iterativo e incremental).
+
+### Espiral (Boehm)
+Ciclos em espiral, cada volta com quatro quadrantes: **definir objetivos**, **analisar riscos**, **desenvolver e validar** e **planejar a próxima volta**. **Dirigido por riscos**; indicado para projetos **grandes e arriscados**; exige boa **análise de riscos**.
+
+### RUP (Rational Unified Process)
+Processo **iterativo e incremental**, orientado a casos de uso, centrado na arquitetura, com 4 **fases**: **Concepção (Inception), Elaboração, Construção e Transição**. E 9 **disciplinas** (modelagem de negócio, requisitos, análise e projeto, implementação, teste, implantação, gerência de configuração e mudanças, gerência de projeto, ambiente). Melhores práticas: desenvolver iterativamente, gerenciar requisitos, usar arquitetura baseada em componentes, **modelar visualmente (UML)**, verificar a qualidade continuamente, controlar mudanças. (Veja a aula de metodologias.)
+
+### Métodos ágeis
+Valorizam **indivíduos e interações, software funcionando, colaboração com o cliente e resposta a mudanças** (Manifesto Ágil, 2001). Exemplos: Scrum, XP, Kanban.
+
+### Reuso e componentes
+**Engenharia de software baseada em componentes (CBSE):** montar sistemas a partir de componentes existentes. Reduz custo e tempo; cuidado com compatibilidade e perda de controle.
+
+### Como escolher
+| situação | modelo |
+|---|---|
+| requisitos estáveis e bem definidos | cascata / V |
+| requisitos incertos, usuário precisa ver | prototipação, ágil |
+| projeto grande de alto risco | espiral |
+| entrega de valor frequente | incremental, ágil |
+
+## 4. Qualidade de software
+**Qualidade:** grau em que o produto atende aos **requisitos** e às **necessidades** dos usuários.
+
+### ISO/IEC 25010 (modelo de qualidade do produto, sucessora da ISO 9126)
+Oito características:
+1. **Adequação funcional** (completude, correção, pertinência).
+2. **Eficiência de desempenho** (tempo, recursos, capacidade).
+3. **Compatibilidade** (coexistência e interoperabilidade).
+4. **Usabilidade** (aprendizado, operação, acessibilidade, proteção contra erros).
+5. **Confiabilidade** (maturidade, disponibilidade, tolerância a falhas, recuperabilidade).
+6. **Segurança** (confidencialidade, integridade, não repúdio, responsabilização, autenticidade).
+7. **Manutenibilidade** (modularidade, reusabilidade, analisabilidade, modificabilidade, testabilidade).
+8. **Portabilidade** (adaptabilidade, instalabilidade, substituibilidade).
+
+(Na antiga ISO 9126 eram seis: funcionalidade, confiabilidade, usabilidade, eficiência, manutenibilidade, portabilidade.)
+
+### Requisitos funcionais x não funcionais
+- **Funcionais:** o que o sistema **faz** (emitir certidão).
+- **Não funcionais:** **como** ele se comporta (desempenho, segurança, usabilidade, disponibilidade).
+
+### Garantia x controle da qualidade
+- **Garantia da qualidade (QA):** foca no **processo**, prevenindo defeitos (auditorias, padrões).
+- **Controle da qualidade (QC):** foca no **produto**, detectando defeitos (testes, inspeções).
+
+### Revisões e inspeções
+Técnicas **estáticas** (sem executar o código): **revisão por pares**, **walkthrough** (informal), **inspeção** (formal, com papéis e checklist; a mais eficaz na detecção de defeitos).
+
+## 5. Gerência de configuração (GCS)
+Controla **as mudanças** nos artefatos para que o produto continue **consistente**.
+- **Item de configuração (IC):** artefato sob controle (código, documento).
+- **Linha de base (baseline):** versão **aprovada**, que só muda por controle formal de mudanças.
+- **Controle de versão** (Git): histórico, ramos (branches), mesclagem (merge).
+- **Controle de mudanças:** solicitação, análise de impacto, aprovação (comitê), implementação.
+- **Construção (build)** e **gerência de liberações** (releases); auditoria de configuração.
+- **Atividades:** identificação, controle de versões, controle de mudanças, auditoria e relatórios de status.
+
+## 6. Manutenção e evolução
+Depois da entrega, o software precisa **mudar**: é a fase **mais longa e cara** do ciclo de vida (muitas vezes 60% a 80% do custo total).
+
+### Tipos de manutenção
+| tipo | motivo | exemplo |
+|---|---|---|
+| **Corretiva** | **corrigir defeitos** | erro no cálculo de prazo |
+| **Adaptativa** | adaptar a **mudanças no ambiente** (lei, SO, banco, hardware) | nova versão do navegador, nova resolução do CNJ |
+| **Perfectiva (evolutiva)** | **melhorar ou acrescentar funcionalidades** e desempenho | nova tela de consulta |
+| **Preventiva** | **evitar problemas futuros**, melhorar a estrutura | refatoração, documentação |
+
+**Macete:** Corretiva = conserta; Adaptativa = acompanha o ambiente; Perfectiva = melhora; Preventiva = previne.
+
+### Leis de Lehman (evolução de software)
+1. **Mudança contínua:** o sistema precisa mudar ou se torna progressivamente inútil.
+2. **Complexidade crescente:** sem trabalho para reduzi-la, a complexidade aumenta.
+3. **Crescimento contínuo** de funcionalidades.
+4. **Qualidade declinante:** a qualidade diminui se não for mantida e adaptada.
+
+### Dívida técnica
+Atalhos de projeto/código que **aceleram agora e custam depois** (como juros). Controla-se com refatoração e testes.
+
+### Reengenharia, engenharia reversa, refatoração
+- **Engenharia reversa:** analisar o sistema existente para **recuperar o projeto/especificação** (de código a modelo).
+- **Reengenharia:** **reestruturar** e reconstruir o sistema legado (inclui engenharia reversa e engenharia progressiva).
+- **Refatoração:** **melhorar a estrutura interna** do código **sem mudar o comportamento externo**, apoiada por testes.
+- **Reestruturação/migração**, **sistema legado:** antigo, crítico e difícil de mudar.
+
+## 7. Métricas e estimativas
+### Pontos de função (APF)
+Mede o **tamanho funcional** do software do ponto de vista do **usuário**, independente de tecnologia.
+- Componentes: **Entradas Externas (EE), Saídas Externas (SE), Consultas Externas (CE), Arquivos Lógicos Internos (ALI), Arquivos de Interface Externa (AIE)**.
+- Cada um recebe complexidade (baixa, média, alta) e peso, gerando os **pontos de função não ajustados**.
+- Usada em **contratações públicas** (pagar por ponto de função). Norma: **IFPUG** e ISO 20926.
+
+### COCOMO
+Modelo de **estimativa de esforço, prazo e custo** a partir do tamanho (KLOC), em modelos **básico, intermediário e detalhado**; classes **orgânico, semidestacado (semi-embutido) e embutido**.
+
+### Outras
+- **Linhas de código (LOC/KLOC)** (limitada). **Pontos de caso de uso.** **Story points** (ágil, tamanho relativo). **Velocidade** (pontos por iteração).
+- **Métricas de qualidade:** densidade de defeitos, cobertura de testes, **complexidade ciclomática** (McCabe), acoplamento e coesão.
+- **Lei de Brooks:** "adicionar pessoas a um projeto atrasado o atrasa mais" (custo de comunicação).
+
+### Acoplamento e coesão
+- **Coesão** (dentro do módulo): quanto mais **alta**, melhor (faz uma coisa bem).
+- **Acoplamento** (entre módulos): quanto mais **baixo**, melhor (módulos independentes).
+- Meta de bom projeto: **alta coesão e baixo acoplamento**.
+
+## 8. Operação de software
+Após a implantação, o software entra em **operação**: monitoramento, backups, suporte a usuários, gestão de incidentes (veja ITIL), gerenciamento de capacidade, segurança e atualizações. **Operações e desenvolvimento** trabalham juntos na cultura **DevOps** (aula seguinte).
+
+## 9. Erros comuns
+1. **Confundir verificação** (fez certo?) **e validação** (fez o certo?).
+2. **Dizer que o cascata permite voltar livremente.**
+3. **Confundir incremental e iterativo.**
+4. **Trocar adaptativa por perfectiva** (adaptativa responde ao ambiente; perfectiva melhora).
+5. **Achar que refatoração muda o comportamento.**
+6. **Querer alta coesão e alto acoplamento** (o correto é alta coesão e baixo acoplamento).
+7. **Confundir garantia (processo) com controle da qualidade (produto).**
+8. **Esquecer que a manutenção é a fase mais cara.**
+9. **Achar que pontos de função medem linhas de código** (medem funcionalidade).
+
+## 10. Resumo
+- **Atividades:** especificação, projeto e implementação, validação (V&V), evolução.
+- **Modelos:** cascata (sequencial), V (testes espelhados), prototipação, incremental, espiral (riscos), RUP (4 fases), ágeis.
+- **Qualidade:** ISO 25010 (8 características); QA (processo) x QC (produto); inspeção como técnica estática mais eficaz.
+- **Gerência de configuração:** itens, linhas de base, controle de versão e de mudanças.
+- **Manutenção:** corretiva, adaptativa, perfectiva, preventiva; Lehman; dívida técnica; reengenharia, engenharia reversa, refatoração.
+- **Métricas:** pontos de função, COCOMO, complexidade ciclomática; alta coesão e baixo acoplamento.`},
+"trf21_1":{q:[["Quantos padrões de projeto o GoF catalogou?", ["17", "23", "31"], 1, "Cinco criacionais, sete estruturais e onze comportamentais."], ["Qual padrão garante uma única instância de uma classe?", ["Factory Method", "Singleton", "Prototype"], 1, "Singleton oferece também um ponto global de acesso."], ["Qual padrão converte a interface de uma classe em outra esperada pelo cliente?", ["Adapter", "Facade", "Proxy"], 0, "Funciona como uma tomada adaptadora."], ["Qual padrão notifica automaticamente os dependentes quando o estado de um objeto muda?", ["Strategy", "Observer", "Decorator"], 1, "É a base de publicar e assinar."], ["O que afirma o princípio Aberto/Fechado (OCP)?", ["Classes devem ser abertas para extensão e fechadas para modificação", "Todas as classes devem ser públicas", "Uma classe deve ter um só método"], 0, "Novos comportamentos entram por extensão, sem alterar código existente."], ["Qual característica define uma API REST?", ["É um protocolo binário", "É um estilo arquitetural sem estado (stateless) baseado em recursos e HTTP", "Exige sempre XML"], 1, "Cada requisição leva as informações necessárias."], ["Qual documento descreve o contrato de um serviço SOAP?", ["WSDL", "JSON Schema", "DNS"], 0, "A WSDL descreve operações, tipos e endereço."], ["Qual componente de microsserviços serve como porta de entrada única?", ["Service Registry", "API Gateway", "Circuit Breaker"], 1, "Faz roteamento, autenticação e agregação."], ["O padrão Circuit Breaker serve para:", ["Criptografar dados", "Evitar falhas em cascata interrompendo chamadas a serviços que estão falhando", "Compartilhar banco entre serviços"], 1, "Estados: fechado, aberto e meio-aberto."], ["Qual padrão acrescenta responsabilidades a um objeto dinamicamente, envolvendo-o?", ["Decorator", "Adapter", "Facade"], 0, "Os streams do Java usam Decorator."]],e:[["Classifique cada padrão como criacional, estrutural ou comportamental: Builder, Facade, Strategy, Singleton, Proxy, Observer.", "**Criacionais:** Builder, Singleton. **Estruturais:** Facade, Proxy. **Comportamentais:** Strategy, Observer."], ["Qual padrão usar: (a) várias formas de calcular frete, escolhidas em execução; (b) simplificar o uso de um conjunto de classes complexas; (c) criar objetos complexos passo a passo.", "(a) **Strategy.** (b) **Facade.** (c) **Builder.**"], ["Identifique o princípio SOLID violado: uma classe Relatorio que consulta o banco, formata e envia por e-mail.", "Viola o **SRP** (responsabilidade única): tem vários motivos para mudar. Divida em classes para consulta, formatação e envio."], ["Reescreva o projeto com OCP: um método calcula descontos com if/else para cada tipo de cliente.", "Crie a interface **Desconto** com o método calcular e uma classe por tipo (DescontoVip, DescontoComum). Um novo tipo é uma nova classe, sem alterar as existentes (usando polimorfismo ou Strategy)."], ["Cite 4 vantagens e 3 desvantagens dos microsserviços em relação ao monolito.", "**Vantagens:** escala independente, implantação independente, isolamento de falhas, liberdade tecnológica, equipes autônomas. **Desvantagens:** complexidade operacional, latência e falhas de rede, consistência de dados distribuída, testes e depuração mais difíceis."], ["Explique como o padrão Saga mantém a consistência entre serviços sem transação distribuída.", "Divide a operação em **transações locais** em cada serviço. Se uma etapa falha, são executadas **transações de compensação** que desfazem as anteriores. Pode ser por **coreografia** (eventos) ou **orquestração** (coordenador)."], ["Compare SOAP e REST em três aspectos.", "**Formato:** SOAP usa XML; REST normalmente JSON. **Contrato:** SOAP tem WSDL formal; REST é mais flexível. **Peso/uso:** SOAP é mais pesado e com padrões WS-*; REST é leve e predominante nas APIs web."], ["Qual a diferença entre cliente-servidor em 2 camadas e em 3 camadas?", "**2 camadas:** o cliente (com a lógica) acessa o banco diretamente. **3 camadas:** apresentação, **aplicação (lógica)** e dados em servidores separados, com cliente magro, melhor escalabilidade e manutenção."]],b:`## Antes de começar
+Quando um engenheiro civil precisa de uma porta, ele não inventa um modelo de porta a cada prédio: usa **soluções já testadas**. Na programação também há problemas que se repetem: criar um único objeto de configuração, notificar várias telas quando um dado muda, adaptar uma biblioteca antiga. Os **padrões de projeto (design patterns)** são **soluções reutilizáveis** para problemas recorrentes de projeto.
+
+Já a **arquitetura** é o desenho em **grande escala**: como o sistema se divide em camadas, serviços e módulos e como eles conversam.
+
+Ao final você será capaz de:
+- aplicar os princípios SOLID e reconhecer os padrões GoF principais;
+- descrever MVC, arquitetura em camadas, cliente-servidor (2 e 3 camadas);
+- explicar SOA (SOAP, WSDL, ESB) e REST;
+- descrever microsserviços (API Gateway, descoberta, circuit breaker, saga) e compará-los ao monolito;
+- reconhecer arquitetura orientada a eventos, CQRS e outros estilos.
+
+## 1. Princípios SOLID
+Cinco princípios de projeto orientado a objetos:
+
+| letra | princípio | ideia |
+|---|---|---|
+| **S** | **Responsabilidade Única** (SRP) | uma classe deve ter **um só motivo para mudar** |
+| **O** | **Aberto/Fechado** (OCP) | aberta para **extensão**, fechada para **modificação** |
+| **L** | **Substituição de Liskov** (LSP) | uma subclasse deve poder **substituir** a superclasse sem quebrar o programa |
+| **I** | **Segregação de Interfaces** (ISP) | várias interfaces **pequenas e específicas** são melhores que uma grande |
+| **D** | **Inversão de Dependência** (DIP) | dependa de **abstrações**, e não de implementações concretas |
+
+**Exemplos:**
+- **SRP:** uma classe Processo que também envia e-mail e gera PDF viola; separe em serviços.
+- **OCP:** em vez de um if gigante por tipo de desconto, crie uma interface Desconto e uma classe por tipo; novo tipo = nova classe, sem mexer nas anteriores.
+- **LSP:** se Quadrado herda de Retangulo mas quebra o comportamento de mudar largura e altura separadamente, viola.
+- **DIP:** a classe de negócio depende de uma interface Repositorio, e não do MySQL diretamente (isso permite trocar o banco; a **injeção de dependência** concretiza o DIP).
+
+Outros: **DRY** (não se repita), **KISS** (mantenha simples), **YAGNI** (você não vai precisar disso), **Lei de Demeter** (fale só com seus amigos próximos), **composição em vez de herança**.
+
+## 2. Padrões de projeto (GoF)
+O livro "Design Patterns" (1994), da **Gang of Four (Gamma, Helm, Johnson, Vlissides)**, catalogou **23 padrões** em **3 categorias**:
+
+| categoria | foco | quantidade | padrões |
+|---|---|---|---|
+| **Criacionais** | **criação de objetos** | 5 | Abstract Factory, Builder, Factory Method, Prototype, Singleton |
+| **Estruturais** | **composição** de classes e objetos | 7 | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy |
+| **Comportamentais** | **interação e responsabilidades** | 11 | Chain of Responsibility, Command, Interpreter, Iterator, Mediator, Memento, Observer, State, Strategy, Template Method, Visitor |
+
+Soma: 5 + 7 + 11 = **23**.
+
+### Criacionais
+- **Singleton:** garante **uma única instância** da classe e um ponto global de acesso (configuração, log). Cuidado: dificulta testes e pode causar problemas de concorrência.
+
+        public class Config {
+            private static Config instancia;
+            private Config() {}
+            public static synchronized Config getInstancia() {
+                if (instancia == null) instancia = new Config();
+                return instancia;
+            }
+        }
+
+- **Factory Method:** define uma interface para criar um objeto, e **as subclasses decidem qual classe instanciar**.
+- **Abstract Factory:** cria **famílias de objetos relacionados** sem especificar as classes concretas (ex.: componentes de interface para Windows ou Linux).
+- **Builder:** constrói **objetos complexos passo a passo** (separa a construção da representação).
+- **Prototype:** cria objetos **clonando** um protótipo existente.
+
+### Estruturais
+- **Adapter:** converte a interface de uma classe em outra que o cliente espera (**"tomada adaptadora"**).
+- **Decorator:** **acrescenta responsabilidades dinamicamente** a um objeto, envolvendo-o (em vez de herança). Ex.: streams do Java (BufferedReader envolve FileReader).
+- **Facade:** oferece uma **interface simples** para um subsistema complexo.
+- **Proxy:** **substituto** que controla o acesso a outro objeto (acesso remoto, carregamento sob demanda, controle de acesso).
+- **Composite:** trata **objetos individuais e composições** de forma uniforme (estruturas em árvore, como pastas e arquivos).
+- **Bridge:** separa a **abstração** da **implementação**, para variarem independentemente.
+- **Flyweight:** **compartilha** objetos para economizar memória.
+
+### Comportamentais
+- **Observer:** quando um objeto muda, **notifica automaticamente** os dependentes (publicar/assinar). Base de eventos e do MVC.
+- **Strategy:** encapsula **algoritmos intercambiáveis**; escolhe-se em tempo de execução (cálculo de frete, ordenação).
+- **Template Method:** define o **esqueleto** de um algoritmo na superclasse, e as subclasses preenchem passos.
+- **State:** o comportamento do objeto **muda conforme o estado** (processo: em andamento, suspenso, arquivado).
+- **Command:** transforma uma **requisição em objeto** (permite filas, desfazer/refazer).
+- **Iterator:** percorre uma coleção **sem expor sua estrutura**.
+- **Chain of Responsibility:** passa a requisição por uma **cadeia de manipuladores** até que um a trate (filtros de segurança).
+- **Mediator:** centraliza a comunicação entre objetos. **Memento:** salva e restaura o estado (desfazer). **Visitor:** novas operações sem alterar as classes. **Interpreter:** gramática de uma linguagem.
+
+### Dica de prova
+Descreva a **intenção**: "garantir uma única instância" = Singleton; "adaptar interface" = Adapter; "notificar dependentes" = Observer; "algoritmos intercambiáveis" = Strategy; "interface simples para subsistema" = Facade; "acrescentar comportamento dinamicamente" = Decorator.
+
+### Padrões de arquitetura/corporativos (outros)
+**MVC, DAO** (acesso a dados), **Repository**, **DTO** (objeto de transferência), **Service Layer**, **Injeção de dependência**, **Front Controller**. **Anti-padrões:** God Class, código espaguete, Big Ball of Mud.
+
+## 3. Arquitetura de software
+**Arquitetura** é a **estrutura fundamental** de um sistema: seus componentes, as relações entre eles e os princípios que orientam o projeto e a evolução. Decisões arquiteturais são **caras de mudar**.
+
+**Atributos de qualidade (requisitos não funcionais)** dirigem a arquitetura: desempenho, escalabilidade, disponibilidade, segurança, manutenibilidade, testabilidade.
+
+### Arquitetura em camadas
+Divide o sistema em **camadas**, cada uma usando só a imediatamente inferior:
+1. **Apresentação** (interface).
+2. **Negócio (lógica/domínio).**
+3. **Acesso a dados (persistência).**
+4. **Banco de dados.**
+
+**Vantagens:** separação de responsabilidades, manutenção, reuso, substituição de camadas. **Desvantagens:** pode gerar sobrecarga, e mudanças podem atravessar todas as camadas.
+
+### MVC (Model-View-Controller)
+- **Model:** dados e regras de negócio.
+- **View:** apresentação.
+- **Controller:** recebe as ações do usuário e coordena Model e View.
+Separa interface de lógica. Variantes: **MVP**, **MVVM**. Na web: Spring MVC, Angular (influência MVVM).
+
+### Cliente-servidor
+- **2 camadas:** cliente (interface e lógica) conversa direto com o servidor de banco de dados. Simples, mas pouco escalável e com lógica espalhada nos clientes (**cliente gordo**).
+- **3 camadas:** **apresentação, aplicação (lógica), dados**. A lógica fica em um servidor de aplicação; o cliente é **magro** (navegador). Mais escalável e fácil de manter.
+- **N camadas (multicamadas):** subdivide (balanceador, cache, serviços).
+
+## 4. SOA (Arquitetura Orientada a Serviços)
+**Serviços** são **funcionalidades de negócio** expostas por interfaces padronizadas, **fracamente acopladas**, que podem ser combinadas para formar processos.
+
+**Analogia: a rede de lojas especializadas.** Em vez de uma loja que faz tudo, há padaria, açougue e farmácia, cada uma com sua função, e você combina os serviços.
+
+### Características
+- **Baixo acoplamento**, **reuso**, **interoperabilidade** (independente de plataforma/linguagem), **contratos** claros, **descoberta**, **composição** de serviços.
+
+### Web Services clássicos (SOAP)
+- **SOAP:** protocolo de mensagens em **XML**, sobre HTTP (ou outros), com envelope, cabeçalho e corpo.
+- **WSDL:** documento XML que **descreve** o serviço (operações, tipos, endereço): o contrato.
+- **UDDI:** registro/diretório para publicar e descobrir serviços (pouco usado hoje).
+- **WS-*** (WS-Security etc.) para segurança, transações e confiabilidade.
+- **ESB (Enterprise Service Bus):** **barramento** central que faz **roteamento, transformação e mediação** entre serviços (pode virar gargalo e ponto único de falha).
+
+### REST
+**REST (Representational State Transfer)** é um **estilo arquitetural** (não um protocolo) para APIs sobre HTTP. Restrições:
+1. **Cliente-servidor.**
+2. **Sem estado (stateless):** cada requisição leva tudo de que o servidor precisa.
+3. **Cache.**
+4. **Interface uniforme:** recursos identificados por **URI**, manipulados por representações (JSON/XML), mensagens autodescritivas, **HATEOAS** (links na resposta).
+5. **Sistema em camadas.**
+6. (Opcional) **Código sob demanda.**
+
+Uso dos métodos: **GET** /processos/123 (lê), **POST** /processos (cria), **PUT/PATCH** /processos/123 (atualiza), **DELETE** /processos/123 (remove). **Modelo de maturidade de Richardson:** nível 0 (um endpoint), 1 (recursos), 2 (métodos HTTP e códigos), 3 (HATEOAS).
+
+**SOAP x REST:** SOAP é mais pesado, formal, XML, com padrões de segurança; REST é leve, usa JSON, mais simples e hoje predominante.
+
+## 5. Microsserviços
+Arquitetura que estrutura a aplicação como um **conjunto de serviços pequenos, autônomos e independentes**, cada um com **uma responsabilidade de negócio**, **implantável separadamente**, comunicando-se por APIs leves (HTTP/REST, mensageria).
+
+### Monolito x microsserviços
+| | monolito | microsserviços |
+|---|---|---|
+| implantação | uma unidade | serviços independentes |
+| escala | tudo junto | **cada serviço isoladamente** |
+| tecnologia | única | pode variar por serviço |
+| banco de dados | compartilhado | **um por serviço** (database per service) |
+| complexidade | simples no início | **operacional alta** (rede, observabilidade) |
+| falhas | uma falha pode derrubar tudo | falhas **isoladas** (se bem projetado) |
+| equipes | grandes, acopladas | **pequenas e autônomas** |
+
+**Desvantagens:** complexidade distribuída, latência de rede, **consistência de dados**, testes e depuração mais difíceis, necessidade de **DevOps maduro**.
+
+### Componentes e padrões típicos
+- **API Gateway:** **porta de entrada única**; roteamento, autenticação, limitação de taxa, agregação. (No Spring: **Spring Cloud Gateway**.)
+- **Service Discovery (registro e descoberta):** os serviços se registram e são encontrados dinamicamente (**Eureka**, Consul).
+- **Balanceamento de carga** do lado do cliente ou servidor.
+- **Configuração centralizada** (Spring Cloud Config).
+- **Circuit Breaker (disjuntor):** interrompe chamadas a um serviço que está falhando, evitando **falhas em cascata** (Resilience4j, Hystrix). Estados: **fechado, aberto, meio-aberto**.
+- **Retry, timeout, bulkhead (isolamento).**
+- **Padrão Saga:** mantém a **consistência entre serviços** sem transação distribuída, com uma sequência de transações locais e **compensações** (coreografia ou orquestração).
+- **Database per service**; **CQRS** (separar comandos de consultas) e **Event Sourcing** (guardar eventos em vez do estado).
+- **Observabilidade:** logs centralizados, **métricas** (Prometheus), **rastreamento distribuído** (tracing: Zipkin, Jaeger, OpenTelemetry).
+- **Contêineres e orquestração:** Docker e Kubernetes.
+- **Comunicação:** **síncrona** (REST, gRPC) ou **assíncrona** (mensageria: RabbitMQ, Kafka).
+- **Domain-Driven Design (DDD):** modelagem por domínio; **contexto delimitado (bounded context)** orienta a divisão dos serviços.
+
+### Quando usar
+Sistemas grandes, com equipes múltiplas e necessidade de escala e entrega independente. Para sistemas pequenos, um **monolito modular** é muitas vezes melhor.
+
+## 6. Outros estilos
+- **Orientada a eventos (EDA):** componentes **publicam e consomem eventos** (baixo acoplamento, assíncrona). Broker: Kafka, RabbitMQ.
+- **Pipes e filtros**, **cliente-servidor**, **peer-to-peer**, **hexagonal (ports and adapters)**, **Clean Architecture** (dependências apontam para dentro, em direção ao domínio), **serverless/FaaS** (funções na nuvem), **camadas**.
+- **Arquitetura corporativa:** **TOGAF**.
+- **Documentação:** modelo **C4** (contexto, contêineres, componentes, código), visões 4+1.
+
+## 7. Erros comuns
+1. **Confundir o número de padrões** (23: 5, 7 e 11).
+2. **Confundir Adapter (adapta interface) com Facade (simplifica um subsistema).**
+3. **Confundir Decorator (acrescenta comportamento) com Proxy (controla acesso).**
+4. **Achar que REST é protocolo** (é estilo arquitetural).
+5. **Esquecer que REST é stateless.**
+6. **Achar que microsserviços resolvem tudo** (trazem complexidade).
+7. **Compartilhar um único banco entre microsserviços.**
+8. **Confundir Observer (notificação) com Strategy (algoritmos intercambiáveis).**
+9. **Aplicar herança onde composição serve melhor.**
+
+## 8. Resumo
+- **SOLID:** SRP, OCP, LSP, ISP, DIP (injeção de dependência concretiza o DIP).
+- **GoF (23):** criacionais (5: Singleton, Factory Method, Abstract Factory, Builder, Prototype), estruturais (7: Adapter, Decorator, Facade, Proxy, Composite, Bridge, Flyweight), comportamentais (11: Observer, Strategy, Template Method, State, Command, Iterator, Chain of Responsibility...).
+- **Camadas** (apresentação, negócio, dados), **MVC**, **cliente-servidor** em 2 e 3 camadas.
+- **SOA:** serviços de baixo acoplamento; **SOAP/WSDL/UDDI/ESB**; **REST** (stateless, URIs, métodos HTTP, JSON).
+- **Microsserviços:** pequenos, autônomos, banco por serviço; **API Gateway, descoberta (Eureka), circuit breaker, saga**; custo de complexidade distribuída.`},
+"trf21_2":{q:[["Qual é o nível 3 de maturidade do CMMI?", ["Gerenciado", "Definido", "Em otimização"], 1, "Os processos são padronizados e documentados na organização."], ["Qual o nível mais alto do CMMI por estágios?", ["3", "4", "5"], 2, "Nível 5: Em otimização."], ["No MPS.BR, qual é o nível mais baixo?", ["A", "G", "D"], 1, "A ordem de subida é G, F, E, D, C, B, A."], ["Quantos níveis de maturidade tem o MR-MPS-SW?", ["5", "7", "9"], 1, "São sete: G, F, E, D, C, B e A."], ["Qual instituição mantém o programa MPS.BR?", ["SOFTEX", "ISO", "CNJ"], 0, "A SOFTEX é a associação para a promoção da excelência do software brasileiro."], ["Qual a diferença entre entrega contínua e implantação contínua?", ["Na entrega contínua a liberação para produção exige decisão humana; na implantação contínua ela é automática", "São idênticas", "A implantação contínua exige aprovação manual"], 0, "O código pronto é implantado sozinho quando passa nos testes."], ["O que é infraestrutura como código (IaC)?", ["Descrever a infraestrutura em arquivos versionados e reprodutíveis", "Programar em linguagem de máquina", "Comprar servidores em nuvem"], 0, "Ferramentas: Terraform e Ansible."], ["Qual estratégia de implantação libera a nova versão para uma pequena parcela dos usuários antes de ampliar?", ["Blue-green", "Canary", "Big bang"], 1, "Permite detectar problemas com baixo impacto."], ["O que significa 'shift left' no DevSecOps?", ["Antecipar a segurança para as etapas iniciais do ciclo", "Transferir a segurança para o fim", "Eliminar os testes"], 0, "Falhas achadas cedo são mais baratas de corrigir."], ["Qual ferramenta/técnica analisa o código-fonte sem executá-lo?", ["SAST", "DAST", "Teste de carga"], 0, "O DAST testa a aplicação em execução."]],e:[["Associe cada nível de maturidade do CMMI à sua característica: (a) processos ad hoc; (b) medição estatística; (c) padrão organizacional; (d) melhoria contínua; (e) gerência por projeto.", "(a) **Nível 1 (Inicial).** (b) **Nível 4.** (c) **Nível 3 (Definido).** (d) **Nível 5.** (e) **Nível 2 (Gerenciado).**"], ["Liste as sete áreas de processo do nível 2 do CMMI-DEV.", "**REQM** (requisitos), **PP** (planejamento de projeto), **PMC** (monitoramento e controle), **SAM** (acordos com fornecedores), **MA** (medição e análise), **PPQA** (garantia da qualidade), **CM** (gestão de configuração)."], ["Ordene do menor para o maior os níveis do MPS.BR e indique a quais níveis do CMMI correspondem G/F, C, B e A.", "**G, F, E, D, C, B, A.** Aproximadamente: G/F = nível 2; C = nível 3; B = nível 4; A = nível 5."], ["Monte um pipeline CI/CD simples em etapas.", "Commit no Git → build → testes unitários → análise estática (qualidade e segurança) → empacotar (imagem Docker) → implantar em homologação → testes de integração → aprovação → produção → monitoramento."], ["Compare blue-green e canary.", "**Blue-green:** dois ambientes completos; troca todo o tráfego de uma vez, com rollback rápido. **Canary:** libera a nova versão a uma pequena parcela de usuários e aumenta gradualmente, limitando o impacto de falhas."], ["Cite quatro ferramentas de segurança em um pipeline DevSecOps e o que cada uma faz.", "**SAST** (analisa o código-fonte), **SCA** (vulnerabilidades em dependências), **DAST** (testa a aplicação em execução), **varredura de imagens de contêiner** ou **detecção de segredos** no repositório."], ["Cite as quatro métricas DORA.", "Frequência de implantação, tempo de espera para mudanças (lead time), taxa de falha de mudanças e tempo médio de recuperação (MTTR)."], ["Por que o DevOps é considerado antes de tudo uma cultura?", "Porque depende de **colaboração e responsabilidade compartilhada** entre desenvolvimento e operações, com feedback rápido e melhoria contínua. As ferramentas apenas viabilizam essa cultura."]],b:`## Antes de começar
+Duas empresas dizem que fazem software "com qualidade". Como saber qual é mesmo confiável? Um contratante público, como um tribunal, precisa de **evidências**: por isso existem **modelos de maturidade**, que avaliam a **capacidade dos processos** de uma organização de produzir software de forma previsível. Os mais citados são o **CMMI-DEV** (americano) e o **MPS.BR** (brasileiro).
+
+E há uma segunda pergunta: como entregar software **rápido e com segurança**, várias vezes por dia? A resposta moderna é a cultura **DevOps** e, com a segurança incluída desde o início, o **DevSecOps**.
+
+Ao final você será capaz de:
+- descrever o CMMI-DEV: níveis de maturidade, de capacidade e áreas de processo;
+- descrever o MPS.BR (MR-MPS-SW): os sete níveis (G a A);
+- explicar DevOps: cultura, CI/CD, infraestrutura como código, monitoramento;
+- explicar DevSecOps e o conceito de shift left;
+- distinguir entrega contínua de implantação contínua.
+
+## 1. Maturidade de processos
+**Ideia central:** "a qualidade do produto é largamente determinada pela qualidade do processo". Quanto mais **maduro** o processo (definido, medido, melhorado), mais **previsíveis** os resultados.
+
+**Analogia: a cozinha.** Uma cozinha imatura depende do talento do cozinheiro do dia: às vezes sai ótimo, às vezes não. Uma cozinha madura tem receitas padronizadas, medições, treinamento e melhoria: o prato sai sempre igual.
+
+## 2. CMMI (Capability Maturity Model Integration)
+Modelo do **SEI** (Software Engineering Institute, da Universidade Carnegie Mellon; hoje mantido pelo **CMMI Institute/ISACA**). O **CMMI-DEV** é voltado a **desenvolvimento** de produtos e serviços (existem também CMMI-SVC, para serviços, e CMMI-ACQ, para aquisição). O edital cita o **CMMI-DEV**; a versão tradicional é a **1.3**, e há a **V2.0**.
+
+### Duas representações (CMMI 1.3)
+- **Por estágios (staged):** a organização recebe **um nível de maturidade (1 a 5)**.
+- **Contínua:** cada **área de processo** recebe um **nível de capacidade (0 a 3)** (a v1.3 chega ao 3).
+
+### Níveis de maturidade
+| nível | nome | característica |
+|---|---|---|
+| **1** | **Inicial** | processos **ad hoc**, caóticos; sucesso depende de **heróis** |
+| **2** | **Gerenciado** | processos **planejados e controlados por projeto**; disciplina básica |
+| **3** | **Definido** | processos **padronizados** na organização, **documentados e ajustados** (processo padrão) |
+| **4** | **Gerenciado quantitativamente** | processos **medidos e controlados estatisticamente** |
+| **5** | **Em otimização** | **melhoria contínua** orientada por dados, e inovação |
+
+**Macete:** 1 caos, 2 gerencia (projetos), 3 define (organização), 4 quantifica (mede), 5 otimiza.
+
+### Níveis de capacidade (representação contínua)
+**0 Incompleto**, **1 Executado**, **2 Gerenciado**, **3 Definido**.
+
+### Áreas de processo (22 no CMMI-DEV 1.3)
+Agrupadas por categoria:
+- **Gestão de projetos:** Planejamento de Projeto (PP), Monitoramento e Controle de Projeto (PMC), Gestão de Requisitos (REQM, nível 2), **Gestão de Acordos com Fornecedores (SAM)**, Gestão Integrada de Projeto (IPM), Gestão de Riscos (RSKM), **Gestão Quantitativa de Projeto (QPM)**.
+- **Engenharia:** Desenvolvimento de Requisitos (RD), Solução Técnica (TS), Integração de Produto (PI), Verificação (VER), Validação (VAL).
+- **Suporte:** **Gestão de Configuração (CM)**, **Garantia da Qualidade de Processo e de Produto (PPQA)**, **Medição e Análise (MA)**, Análise e Resolução de Decisões (DAR), Análise Causal e Resolução (CAR).
+- **Gestão de processos:** Foco no Processo Organizacional (OPF), Definição do Processo Organizacional (OPD), Treinamento Organizacional (OT), **Desempenho do Processo Organizacional (OPP)**, **Gestão do Desempenho Organizacional (OPM)**.
+
+**Por nível de maturidade:**
+- **Nível 2 (7 áreas):** REQM, PP, PMC, SAM, MA, PPQA, CM.
+- **Nível 3:** RD, TS, PI, VER, VAL, OPF, OPD, OT, IPM, RSKM, DAR.
+- **Nível 4:** OPP, QPM.
+- **Nível 5:** OPM, CAR.
+
+### Metas e práticas
+Cada área tem **metas específicas (SG)** e **práticas específicas (SP)**; e **metas genéricas (GG)** e **práticas genéricas (GP)** que valem para todas, indicando a institucionalização.
+
+### Avaliação
+O método **SCAMPI** (classes A, B e C) avalia a aderência (A é a oficial, que gera o nível). O **CMMI V2.0** (2018) mudou a estrutura (práticas por áreas de capacidade, níveis de maturidade 0 a 5 e foco em desempenho).
+
+## 3. MPS.BR (MR-MPS-SW)
+**Melhoria de Processo do Software Brasileiro**, programa da **SOFTEX**, criado para tornar a melhoria de processo **acessível a empresas brasileiras**, especialmente pequenas e médias, com custo menor que o do CMMI. É compatível com a **ISO/IEC 12207** (ciclo de vida) e **ISO/IEC 15504/33000** (avaliação) e com o **CMMI-DEV**.
+
+O **Modelo de Referência MR-MPS-SW** tem **sete níveis de maturidade**, de **G (o mais baixo) a A (o mais alto)**:
+
+| nível MPS.BR | nome | correspondência aproximada no CMMI |
+|---|---|---|
+| **G** | Parcialmente Gerenciado | início do nível 2 |
+| **F** | Gerenciado | nível 2 |
+| **E** | Parcialmente Definido | parte do nível 3 |
+| **D** | Largamente Definido | parte do nível 3 |
+| **C** | Definido | nível 3 |
+| **B** | Gerenciado Quantitativamente | nível 4 |
+| **A** | Em Otimização | nível 5 |
+
+**Macete:** a letra **G** é o primeiro degrau e a **A** é o topo (ao contrário do que se espera). A ordem de subida: **G, F, E, D, C, B, A**.
+
+Os níveis do MPS.BR são mais **graduais** nos primeiros degraus (7 níveis contra 5), facilitando o avanço de pequenas empresas.
+
+### Estrutura do programa MPS.BR
+- **MR-MPS-SW** (software), **MR-MPS-SV** (serviços), **MR-MPS-GOV** (governança de TIC).
+- **Avaliação:** por **instituições avaliadoras**, com **validade de 3 anos**.
+- **Processos do MR-MPS-SW:** **Gerência de Projetos (GPR)**, **Gerência de Requisitos (GRE)**, **Aquisição (AQU)**, **Medição (MED)**, **Garantia da Qualidade (GQA)**, **Gerência de Configuração (GCO)**, **Gerência de Portfólio de Projetos (GPP)**, Gerência de Reutilização (GRU), Desenvolvimento de Requisitos (DRE), Projeto e Construção do Produto (PCP), Integração do Produto (ITP), Verificação (VER), Validação (VAL), **Gerência de Riscos (GRI)**, **Gerência de Decisões (GDE)**, **Desempenho do Processo Organizacional (DFP)**, etc.
+
+## 4. DevOps
+**DevOps** (Development + Operations) é uma **cultura e conjunto de práticas** que integra **desenvolvimento e operações** para entregar software **mais rápido, com mais qualidade e confiabilidade**.
+
+**O problema clássico:** desenvolvedores querem **mudar** (entregar novidades); operações querem **estabilidade** (não mudar). Há atritos e entregas lentas e arriscadas ("muro da confusão"). DevOps derruba o muro: **responsabilidade compartilhada**.
+
+**Analogia: a corrida de revezamento.** Em vez de o bastão cair a cada troca entre as equipes, todos treinam juntos a passagem, de forma automatizada e frequente.
+
+### Pilares (CALMS)
+- **C**ulture (cultura de colaboração).
+- **A**utomation (automação).
+- **L**ean (fluxo enxuto, pequenos lotes).
+- **M**easurement (medir tudo).
+- **S**haring (compartilhar conhecimento).
+
+### O ciclo DevOps (infinito)
+**Planejar → Codificar → Construir (build) → Testar → Liberar → Implantar → Operar → Monitorar** e volta ao planejamento.
+
+### Integração Contínua (CI)
+Desenvolvedores **integram o código ao repositório compartilhado várias vezes ao dia**; a cada integração, um **servidor automatizado** executa o **build e os testes**, detectando problemas **cedo**.
+- Ferramentas: **Jenkins, GitLab CI, GitHub Actions, Azure DevOps, CircleCI**.
+- Práticas: repositório único (**Git**), build automatizado, **testes automatizados**, builds rápidos, corrigir builds quebrados imediatamente.
+
+### Entrega Contínua (Continuous Delivery) x Implantação Contínua (Continuous Deployment)
+- **CD – Entrega contínua:** todo código aprovado fica **pronto para ser implantado** em produção, mas a **liberação exige decisão humana** (botão).
+- **CD – Implantação contínua:** todo código que passa em todos os testes é **implantado automaticamente** em produção, **sem intervenção humana**.
+
+### Pipeline CI/CD
+    Commit -> Build -> Testes unitários -> Análise estática -> Empacotar (imagem Docker)
+           -> Implantar em homologação -> Testes de integração/aceitação
+           -> (aprovação) -> Produção -> Monitorar
+
+### Infraestrutura como código (IaC)
+Descrever a infraestrutura (servidores, redes, configurações) em **arquivos de código versionados**, em vez de configurá-la manualmente. **Reprodutível, auditável e rápida.**
+- **Provisionamento:** **Terraform**, CloudFormation. **Configuração:** **Ansible** (sem agente, YAML), Puppet, Chef.
+- **Declarativa** (descreve o estado desejado) x **imperativa**.
+- **Imutabilidade:** em vez de alterar servidores, **substituem-se** por novos (imagens, contêineres).
+
+### Contêineres e orquestração
+**Docker** empacota a aplicação com suas dependências; **Kubernetes** orquestra contêineres (escala, recuperação, atualizações **rolling**).
+
+### Estratégias de implantação
+- **Rolling update:** substitui as instâncias gradualmente.
+- **Blue-green:** dois ambientes idênticos (azul = atual, verde = novo); troca-se o tráfego de uma vez; **rollback rápido**.
+- **Canary:** libera para uma **pequena parcela** dos usuários e amplia aos poucos.
+- **Feature flags:** liga e desliga funcionalidades sem nova implantação.
+- **Rollback** (voltar à versão anterior).
+
+### Monitoramento e observabilidade
+**Logs, métricas e rastreamentos (traces)**: os três pilares. Ferramentas: Prometheus, Grafana, ELK/EFK, Zabbix, Jaeger. **SRE** (Site Reliability Engineering) usa **SLI, SLO e SLA** e **orçamento de erros**.
+
+### Métricas DORA (desempenho de entrega)
+1. **Frequência de implantação.**
+2. **Tempo de espera para mudanças (lead time).**
+3. **Taxa de falha de mudanças.**
+4. **Tempo médio de recuperação (MTTR).**
+
+## 5. DevSecOps
+**DevSecOps** incorpora a **segurança em todas as etapas** do ciclo, de forma **automatizada**, em vez de deixá-la só para o fim. Lema: **"shift left"** (deslocar a segurança para a esquerda, ou seja, para o início do ciclo). Quanto mais cedo se acha uma falha, mais barato corrigi-la.
+
+### Práticas e ferramentas no pipeline
+- **Modelagem de ameaças** no desenho.
+- **SAST** (análise estática do código-fonte; ex.: SonarQube) na fase de código.
+- **SCA** (análise de composição de software): vulnerabilidades em **bibliotecas de terceiros** (dependências); gera **SBOM** (lista de componentes).
+- **Detecção de segredos** (senhas e chaves no código).
+- **DAST** (teste dinâmico da aplicação em execução; ex.: OWASP ZAP).
+- **IAST** (instrumentação durante os testes).
+- **Varredura de imagens** de contêineres e **IaC scanning**.
+- **Gestão de segredos** (cofres: Vault).
+- **Monitoramento contínuo e resposta a incidentes**; **política como código**.
+- **Responsabilidade compartilhada**: segurança é de todos.
+
+## 6. Erros comuns
+1. **Confundir os níveis do CMMI** (1 a 5) e do MPS.BR (G a A, sete níveis).
+2. **Achar que o nível 1 do CMMI é "ruim por definição"** (é o ponto de partida ad hoc).
+3. **Dizer que o MPS.BR tem a letra A como o nível mais baixo.**
+4. **Confundir entrega contínua (decisão humana) com implantação contínua (automática).**
+5. **Achar que DevOps é só ferramenta** (é, antes de tudo, cultura).
+6. **Achar que DevSecOps deixa a segurança para o fim.**
+7. **Confundir SAST (código-fonte) e DAST (aplicação em execução).**
+8. **Confundir maturidade (organização) com capacidade (área de processo).**
+
+## 7. Resumo
+- **CMMI-DEV:** maturidade **1 Inicial, 2 Gerenciado, 3 Definido, 4 Gerenciado quantitativamente, 5 Em otimização**; capacidade 0 a 3; áreas de processo (nível 2: REQM, PP, PMC, SAM, MA, PPQA, CM); avaliação SCAMPI.
+- **MPS.BR (MR-MPS-SW):** 7 níveis, **G (Parcialmente gerenciado), F, E, D, C, B, A (Em otimização)**; da SOFTEX; compatível com ISO 12207 e CMMI.
+- **DevOps:** cultura (CALMS), **CI** (integração contínua), **entrega contínua** x **implantação contínua**, **IaC** (Terraform, Ansible), contêineres, monitoramento; estratégias blue-green, canary, rolling.
+- **DevSecOps:** segurança no pipeline (shift left): SAST, DAST, SCA, varredura de imagens e segredos.`},
+"trf21_4":{q:[["Qual a duração máxima da Reunião Diária (Daily Scrum)?", ["15 minutos", "30 minutos", "1 hora"], 0, "É timeboxed em 15 minutos, independentemente do tamanho da Sprint."], ["Quem é responsável pelo Backlog do Produto no Scrum?", ["Scrum Master", "Product Owner", "Desenvolvedores"], 1, "O PO maximiza o valor e gerencia o Backlog do Produto."], ["Qual evento do Scrum inspeciona a forma de trabalhar do time para melhorar?", ["Revisão da Sprint", "Retrospectiva da Sprint", "Planejamento da Sprint"], 1, "A Revisão inspeciona o produto, e a Retrospectiva, o processo."], ["Qual a duração máxima de uma Sprint?", ["2 semanas", "1 mês", "3 meses"], 1, "A Sprint tem duração fixa de no máximo um mês."], ["Qual é o compromisso associado ao Incremento no Scrum?", ["Meta da Sprint", "Definição de Pronto", "Meta do Produto"], 1, "A Definição de Pronto descreve a qualidade exigida do incremento."], ["Qual prática do XP envolve dois programadores em um computador?", ["Refatoração", "Programação em pares", "Propriedade coletiva"], 1, "Um dirige (piloto) e o outro revisa (navegador)."], ["Quais são as quatro fases do RUP?", ["Concepção, Elaboração, Construção e Transição", "Análise, Projeto, Código e Teste", "Planejar, Fazer, Verificar e Agir"], 0, "Cada fase tem iterações e termina em um marco."], ["No Kanban, qual prática limita a quantidade de itens simultâneos em cada etapa?", ["Planning Poker", "Limite de WIP", "Retrospectiva"], 1, "O WIP limitado revela gargalos e melhora o fluxo."], ["Pela Lei de Little, qual o lead time com WIP de 12 itens e vazão de 4 itens por semana?", ["3 semanas", "8 semanas", "48 semanas"], 0, "Lead time = WIP / vazão = 12 / 4."], ["Qual NÃO é um desperdício do Lean em software?", ["Troca de tarefas", "Defeitos", "Trabalho em equipe"], 2, "Trabalho em equipe não é desperdício. Os sete incluem trabalho parcial, extras, reaprendizado, trocas, esperas, movimentação e defeitos."]],e:[["Escreva uma história de usuário para consultar o andamento de um processo e dois critérios de aceitação.", "**Como** advogado, **quero** consultar o andamento do processo pelo número, **para** acompanhar prazos. Critérios: (1) aceita número no formato CNJ e valida o dígito; (2) mostra as movimentações em ordem cronológica decrescente."], ["Classifique: (a) 'o time mostra o incremento às partes interessadas'; (b) 'o time decide como melhorar seu trabalho'; (c) 'o time define o que e como entregar na Sprint'.", "(a) **Revisão da Sprint.** (b) **Retrospectiva da Sprint.** (c) **Planejamento da Sprint.**"], ["Um time quer saber se a equipe consegue entregar 40 pontos na próxima Sprint. Que dado histórico usar e como?", "A **velocidade**: média de story points concluídos nas Sprints anteriores. Se a média é 32 a 38, entregar 40 é arriscado e o planejamento deve considerar isso."], ["Calcule o lead time de um Kanban com WIP médio 20 e vazão de 5 itens por semana. O que fazer para reduzi-lo pela metade?", "Lead time = 20 / 5 = **4 semanas**. Reduzir o WIP para 10 (mantida a vazão) leva a **2 semanas**."], ["Relacione cada fase do RUP a um marco: Concepção, Elaboração, Construção, Transição.", "**Concepção:** objetivos do ciclo de vida. **Elaboração:** arquitetura estável. **Construção:** capacidade operacional inicial. **Transição:** lançamento do produto."], ["Aponte dois erros: 'O Scrum Master define as tarefas e cobra os desenvolvedores; o PO é um comitê de três diretores'.", "(1) O SM é um **líder-servidor** que apoia o time e remove impedimentos, **não gerencia** os desenvolvedores, que são **autogerenciáveis**. (2) O PO é **uma única pessoa**, não um comitê."], ["Cite cinco práticas do XP.", "Por exemplo: programação em pares, **TDD**, integração contínua, refatoração, pequenas versões, projeto simples, propriedade coletiva do código, cliente presente, semana de 40 horas."], ["Diferencie lead time e cycle time em um Kanban.", "**Lead time:** do **pedido** do cliente até a entrega (inclui a espera na fila). **Cycle time:** do **início do trabalho** até a entrega (só o tempo de execução)."], ["Compare Scrum e Kanban quanto a cadência, papéis e mudanças.", "**Scrum:** Sprints fixas, papéis definidos (PO, SM, Desenvolvedores), mudanças evitadas durante a Sprint. **Kanban:** fluxo contínuo, sem papéis obrigatórios, mudanças a qualquer momento, com limites de WIP."]],b:`## Antes de começar
+Imagine pedir a uma equipe que construa uma casa, sem mostrar nada ao cliente até dois anos depois. Quando ele finalmente vê, descobre que queria uma casa diferente. É o risco dos projetos longos e sequenciais. Os **métodos ágeis** nasceram para reduzir isso: entregar **pouco, com frequência, ouvindo o cliente**.
+
+Esta aula cobre **Scrum, XP, RUP, Lean e Kanban**: três ágeis (Scrum, XP, Kanban), um "enxuto" (Lean) e um processo tradicional iterativo (RUP).
+
+Ao final você será capaz de:
+- citar os valores e princípios do Manifesto Ágil;
+- descrever papéis, eventos e artefatos do Scrum;
+- listar as práticas do XP e seus valores;
+- explicar o RUP (fases, disciplinas, melhores práticas);
+- explicar os princípios do Lean e os 7 desperdícios;
+- usar o Kanban (quadro, WIP, métricas) e comparar com o Scrum.
+
+## 1. O Manifesto Ágil (2001)
+Publicado por 17 desenvolvedores nos Estados Unidos. Os **4 valores**: valorizamos mais...
+
+- **Indivíduos e interações** do que processos e ferramentas.
+- **Software em funcionamento** do que documentação abrangente.
+- **Colaboração com o cliente** do que negociação de contratos.
+- **Responder a mudanças** do que seguir um plano.
+
+("Mais" não quer dizer que o item da direita seja ignorado.)
+
+### Os 12 princípios (resumo)
+Satisfazer o cliente com **entregas contínuas e adiantadas**; **acolher mudanças**, mesmo tardias; entregar **com frequência** (de semanas a meses, preferindo o menor prazo); **negócio e desenvolvedores juntos** diariamente; **pessoas motivadas**; **conversa face a face** é a mais eficiente; **software funcionando é a principal medida de progresso**; **ritmo sustentável**; **atenção contínua à excelência técnica**; **simplicidade** ("a arte de maximizar o trabalho não realizado"); **equipes autogerenciadas**; **reflexão e ajuste regulares**.
+
+## 2. Scrum
+**Scrum** é um **framework** (não é metodologia nem processo prescritivo) **leve** para gerar valor por meio de **soluções adaptativas** para problemas complexos. Baseado no **empirismo** e no **pensamento Lean**.
+
+### Os três pilares do empirismo
+1. **Transparência:** o processo e o trabalho são visíveis.
+2. **Inspeção:** verificam-se frequentemente o progresso e os artefatos.
+3. **Adaptação:** ajusta-se quando algo se desvia.
+
+### Valores
+**Comprometimento, foco, abertura, respeito e coragem.**
+
+### O time Scrum (Guia 2020)
+Um único time, sem hierarquia interna, com **três responsabilidades (accountabilities)**:
+- **Product Owner (PO):** **maximiza o valor** do produto; **gerencia o Backlog do Produto**; é **uma pessoa**, não um comitê.
+- **Scrum Master (SM):** **responsável por estabelecer o Scrum** e pela **eficácia do time**; é um **líder-servidor** (remove impedimentos, facilita, orienta); **não é gerente** do time.
+- **Desenvolvedores (Developers):** quem **cria qualquer aspecto** do incremento utilizável a cada Sprint (programadores, testadores, analistas...). **Autogerenciáveis**, multifuncionais. Tamanho típico: **10 ou menos pessoas** no time todo.
+
+(Antes de 2020, falava-se de "Time de Desenvolvimento" e dos "3 papéis".)
+
+### Eventos (todos com duração máxima: **timeboxed**)
+| evento | finalidade | duração máxima |
+|---|---|---|
+| **Sprint** | contêiner dos demais eventos; ciclo de trabalho | **até 1 mês** (duração fixa) |
+| **Planejamento da Sprint (Sprint Planning)** | define **o que** (valor) e **como** será feito na Sprint; produz a **Meta da Sprint** | **8 h** para Sprint de 1 mês |
+| **Reunião diária (Daily Scrum)** | **inspeciona o progresso** rumo à Meta da Sprint e adapta o plano | **15 minutos**, todos os dias, mesmo horário e local |
+| **Revisão da Sprint (Sprint Review)** | **inspeciona o resultado** com as partes interessadas e adapta o Backlog | **4 h** para Sprint de 1 mês |
+| **Retrospectiva da Sprint** | **inspeciona a própria forma de trabalhar** (pessoas, processos, ferramentas) e planeja melhorias | **3 h** para Sprint de 1 mês |
+
+- Durante a Sprint: **não se fazem mudanças que coloquem a Meta da Sprint em risco**; a qualidade não diminui; o Backlog é refinado; o escopo pode ser **renegociado** com o PO.
+- A Sprint só pode ser **cancelada pelo Product Owner**.
+- **Refinamento do Backlog** (não é um evento formal): atividade contínua de detalhar e ordenar os itens.
+
+### Artefatos e seus compromissos
+| artefato | compromisso | descrição |
+|---|---|---|
+| **Backlog do Produto** | **Meta do Produto (Product Goal)** | lista **ordenada** de tudo que se sabe necessário; fonte única do trabalho; **dinâmico**; gerenciado pelo PO |
+| **Backlog da Sprint** | **Meta da Sprint (Sprint Goal)** | **itens selecionados** + plano para entregá-los; **pertence aos Desenvolvedores** |
+| **Incremento** | **Definição de Pronto (Definition of Done, DoD)** | passo concreto rumo à Meta do Produto; **utilizável** e que atende à DoD |
+
+- **Definição de Pronto:** descrição **formal** do estado do incremento quando atende às medidas de qualidade exigidas. Um item que não atende à DoD **não é liberado nem apresentado** na Revisão; volta ao Backlog.
+- **Critérios de aceitação:** condições de cada item.
+
+### Histórias de usuário
+**Descrições curtas** de funcionalidade, sob a perspectiva do usuário: "**Como** [papel], **quero** [funcionalidade], **para** [benefício]". Boa história segue o **INVEST**: **I**ndependente, **N**egociável, **V**aliosa, **E**stimável, **S**mall (pequena), **T**estável.
+- **Épico:** história grande, a ser quebrada. **Tarefas:** passos técnicos.
+
+### Estimativa
+- **Story points:** tamanho **relativo** (esforço, complexidade, incerteza), muitas vezes na **sequência de Fibonacci** (1, 2, 3, 5, 8, 13).
+- **Planning Poker:** a equipe estima em cartas e discute as diferenças.
+- **Velocidade (velocity):** story points concluídos por Sprint, usada para prever.
+- **Burndown chart:** trabalho restante x tempo.
+
+## 3. XP (Extreme Programming)
+Método ágil criado por **Kent Beck**, focado em **práticas de engenharia** para desenvolver com qualidade sob requisitos que mudam.
+
+### Valores
+**Comunicação, simplicidade, feedback, coragem e respeito.**
+
+### Práticas (as clássicas)
+- **Jogo do planejamento (planning game):** o cliente prioriza histórias; a equipe estima.
+- **Pequenas versões (small releases):** entregas frequentes.
+- **Metáfora:** visão compartilhada simples do sistema.
+- **Projeto simples (simple design):** o mais simples que funciona.
+- **Testes** (inclui **TDD** e **testes de aceitação do cliente**).
+- **Refatoração:** melhorar o código sem mudar o comportamento.
+- **Programação em pares:** dois programadores em uma máquina (piloto e navegador).
+- **Propriedade coletiva do código:** qualquer um altera qualquer parte.
+- **Integração contínua.**
+- **Semana de 40 horas (ritmo sustentável).**
+- **Cliente presente (on-site customer).**
+- **Padrões de codificação.**
+
+### Ciclos
+Ciclo de **releases** (semanas a meses) e **iterações** (1 a 3 semanas).
+
+### Papéis
+Cliente, programador, testador, **coach** (treinador), **tracker** (acompanhador), gerente.
+
+## 4. RUP (Rational Unified Process)
+Processo **iterativo e incremental**, da Rational/IBM, baseado na **UML**. **Não é ágil**, mas é **adaptável** (pode ser configurado, por exemplo, no **OpenUP** e no **AUP** ágeis).
+
+### Três características centrais
+1. **Dirigido por casos de uso.**
+2. **Centrado na arquitetura.**
+3. **Iterativo e incremental.**
+
+### Quatro fases (dimensão do tempo)
+| fase | objetivo | marco ao final |
+|---|---|---|
+| **Concepção (Inception)** | **escopo, viabilidade, business case**, riscos iniciais | **objetivos do ciclo de vida** |
+| **Elaboração (Elaboration)** | **arquitetura estável**, requisitos principais, riscos maiores tratados | **arquitetura do ciclo de vida** |
+| **Construção (Construction)** | desenvolver o produto, **a maior parte do código** | **capacidade operacional inicial** |
+| **Transição (Transition)** | **entregar aos usuários**, beta, treinamento | **lançamento do produto** |
+
+Cada fase tem **iterações**.
+
+### Disciplinas (dimensão do conteúdo)
+**Seis de engenharia:** modelagem de negócios, **requisitos**, **análise e projeto**, **implementação**, **teste**, **implantação**. **Três de suporte:** **gerência de configuração e mudanças**, **gerência de projeto**, **ambiente**.
+
+### Melhores práticas do RUP (6)
+1. Desenvolver **iterativamente**.
+2. **Gerenciar requisitos.**
+3. Usar **arquitetura baseada em componentes**.
+4. **Modelar visualmente** (UML).
+5. **Verificar continuamente a qualidade.**
+6. **Controlar mudanças.**
+
+### Papéis e artefatos
+Papéis (analista de sistemas, arquiteto, desenvolvedor, testador, gerente de projetos); **artefatos** (documento de visão, modelo de casos de uso, modelo de projeto, plano de testes).
+
+## 5. Lean Software Development
+Adaptação do **Lean Manufacturing** (**Toyota**) ao software, descrita por **Mary e Tom Poppendieck**. Foco em **eliminar o que não gera valor ao cliente**.
+
+### Sete princípios
+1. **Eliminar desperdícios.**
+2. **Amplificar o aprendizado.**
+3. **Decidir o mais tarde possível** (com responsabilidade).
+4. **Entregar o mais rápido possível.**
+5. **Dar poder à equipe (empoderar).**
+6. **Construir com integridade** (conceitual e percebida).
+7. **Ver o todo** (otimizar o sistema inteiro).
+
+### Os sete desperdícios (muda) em software
+1. **Trabalho parcialmente pronto.**
+2. **Funcionalidades extras** (não solicitadas).
+3. **Reaprendizado** (retrabalho de conhecimento).
+4. **Troca de tarefas** (multitarefa).
+5. **Esperas** (atrasos).
+6. **Movimentação** (transferência de conhecimento/artefatos entre pessoas).
+7. **Defeitos.**
+
+**Conceitos do Toyota:** **Just-in-Time**, **Kaizen** (melhoria contínua), **Kanban**, **fluxo contínuo**, **mapeamento do fluxo de valor**.
+
+## 6. Kanban
+Vem do japonês "cartão visual". Na Toyota, sinalizava a reposição de peças ("puxar o trabalho"). Em software, o **Kanban** (David J. Anderson) é um método para **gerenciar o fluxo de trabalho**, **visualizando-o** e **limitando o trabalho em andamento**.
+
+### Quadro Kanban
+Colunas representam o **fluxo** (A fazer, Em andamento, Em revisão, Concluído) e **cartões** representam os itens.
+
+    | Backlog | Fazendo (WIP 3) | Revisão (WIP 2) | Pronto |
+    |  [A]    |  [C] [D] [E]    |   [F]           |  [G]   |
+
+### Práticas centrais
+1. **Visualizar o fluxo de trabalho.**
+2. **Limitar o WIP (work in progress):** número máximo de itens por etapa. **Puxa-se** novo trabalho só quando há capacidade.
+3. **Gerenciar o fluxo.**
+4. **Tornar as políticas explícitas.**
+5. **Implementar ciclos de feedback.**
+6. **Melhorar colaborativamente e evoluir experimentalmente.**
+
+### Princípios
+**Comece com o que você faz agora**, **concorde em buscar mudanças evolutivas**, **respeite o processo atual e papéis**, **incentive a liderança em todos os níveis**.
+
+### Métricas
+- **Lead time:** tempo **total** do pedido até a entrega.
+- **Cycle time:** tempo de **trabalho efetivo** (do início da execução à entrega).
+- **Throughput (vazão):** itens concluídos por unidade de tempo.
+- **WIP.** **Diagrama de fluxo cumulativo (CFD).**
+- **Lei de Little:** **Lead time = WIP / Throughput.**
+
+**Exemplo:** WIP médio 12 itens e vazão de 4 itens por semana: lead time = 12 / 4 = **3 semanas**. Para reduzir o prazo, diminua o WIP.
+
+### Gargalos
+O WIP limitado **expõe gargalos**: se a coluna "Revisão" está cheia, ninguém puxa novo trabalho até esvaziá-la; a equipe se organiza para destravar.
+
+## 7. Comparando
+| | **Scrum** | **XP** | **Kanban** | **RUP** |
+|---|---|---|---|---|
+| natureza | framework ágil | método ágil de engenharia | método de fluxo | processo iterativo (não ágil) |
+| cadência | **Sprints** fixas (até 1 mês) | iterações de 1 a 3 semanas | **fluxo contínuo** | iterações em 4 fases |
+| papéis | PO, SM, Desenvolvedores | cliente, programador, coach... | **nenhum obrigatório** | muitos papéis definidos |
+| mudança no meio | evitada durante a Sprint | bem-vinda entre iterações | **a qualquer momento** | controlada |
+| limite | tempo (timebox) | tempo | **WIP** | |
+| foco | gestão e entrega de valor | **práticas técnicas** | otimizar o fluxo | arquitetura e casos de uso |
+| medida | velocidade | | lead time, throughput | |
+
+**Scrumban:** combina Scrum (papéis e eventos) com Kanban (fluxo e WIP).
+
+## 8. Escala e outros
+- **Escalando o ágil:** **SAFe**, **LeSS**, **Nexus**, **Scrum@Scale**, **Spotify**.
+- **Outros ágeis:** **FDD** (orientado a funcionalidades), **DSDM**, **Crystal**, **Design Thinking** e **Lean Startup** (MVP: produto mínimo viável; construir-medir-aprender).
+- **Ágil no setor público:** contratação ágil com **pontos de função/UST**, atenção a **instruções normativas** (como a IN SGD) e à necessidade de **documentação mínima** exigida por controle.
+
+## 9. Erros comuns
+1. **Dizer que o Scrum é uma metodologia prescritiva** (é um framework).
+2. **Achar que o Scrum Master é o gerente do time.**
+3. **Esquecer que a reunião diária tem 15 minutos** e é dos **Desenvolvedores**.
+4. **Confundir Revisão (o produto) e Retrospectiva (o processo).**
+5. **Achar que o Product Owner é um comitê.**
+6. **Confundir Backlog do Produto (PO) e Backlog da Sprint (Desenvolvedores).**
+7. **Achar que o Kanban tem iterações fixas e papéis obrigatórios.**
+8. **Confundir lead time e cycle time.**
+9. **Dizer que o XP não usa testes** (testes são centrais: TDD).
+10. **Confundir as fases do RUP** (Concepção, Elaboração, Construção, Transição).
+
+## 10. Resumo
+- **Manifesto Ágil:** 4 valores e 12 princípios.
+- **Scrum:** empirismo (transparência, inspeção, adaptação); **PO, SM, Desenvolvedores**; eventos **Sprint (≤1 mês), Planejamento, Diária (15 min), Revisão, Retrospectiva**; artefatos **Backlog do Produto, Backlog da Sprint, Incremento** (com Meta do Produto, Meta da Sprint e Definição de Pronto).
+- **XP:** valores (comunicação, simplicidade, feedback, coragem, respeito); práticas: TDD, par, integração contínua, refatoração, releases pequenas, 40 horas.
+- **RUP:** iterativo e incremental; **Concepção, Elaboração, Construção, Transição**; dirigido por casos de uso e centrado na arquitetura.
+- **Lean:** 7 princípios e 7 desperdícios; **Kanban:** visualizar, limitar o WIP, gerenciar o fluxo; **Lei de Little:** lead time = WIP / vazão.`},
+"trf21_3":{q:[["Quantos diagramas tem a UML 2.5?", ["9", "13", "14"], 2, "São 7 estruturais e 7 comportamentais."], ["Qual diagrama mostra a topologia física, com nós e artefatos?", ["Componentes", "Implantação (deployment)", "Pacotes"], 1, "Ele distribui os artefatos nos nós (servidores e dispositivos)."], ["Qual símbolo representa visibilidade protegida (protected)?", ["+", "-", "#"], 2, "+ é público, - é privado, # é protegido e ~ é de pacote."], ["Qual relacionamento é representado por um losango PREENCHIDO?", ["Agregação", "Composição", "Dependência"], 1, "Na composição, a parte não existe sem o todo."], ["Em casos de uso, o relacionamento que indica comportamento OBRIGATÓRIO reutilizado é:", ["extend", "include", "generalização"], 1, "O include é sempre executado pelo caso base."], ["O diagrama que enfatiza a ordem temporal das mensagens entre objetos é o de:", ["Comunicação", "Sequência", "Classes"], 1, "O tempo corre de cima para baixo nas linhas de vida."], ["Qual diagrama descreve os estados de um objeto e as transições por eventos?", ["Atividades", "Máquina de estados", "Objetos"], 1, "Mostra o ciclo de vida de um objeto."], ["O que representa uma raia (swimlane) em um diagrama de atividades?", ["O responsável por cada ação", "Um banco de dados", "Um erro"], 0, "Organiza as atividades por ator ou setor."], ["A UML é:", ["Um processo de desenvolvimento", "Uma linguagem de programação", "Uma notação gráfica padronizada para modelagem"], 2, "Não define processo nem é linguagem de programação."], ["Qual relação tracejada com triângulo vazado liga uma classe à interface que implementa?", ["Realização", "Generalização", "Associação"], 0, "A generalização é de linha cheia com triângulo vazado."]],e:[["Modele em texto: uma Vara possui vários Servidores (que existem sem a vara); um Processo possui Movimentações que não existem sem ele.", "Vara **o——** Servidor (**agregação**, 1 para 0..*). Processo **◆——** Movimentacao (**composição**, 1 para 0..*)."], ["Desenhe (em texto) a classe 'Parte' com atributos privados nome e cpf e operação pública getNome().", "    +------------------+\n    |      Parte       |\n    +------------------+\n    | - nome: String   |\n    | - cpf: String    |\n    +------------------+\n    | + getNome(): String |\n    +------------------+"], ["No caso de uso 'Protocolar petição' há 'Autenticar usuário' (sempre) e 'Pagar custas' (só se houver cobrança). Indique include e extend.", "'Autenticar usuário': **«include»** (do base para o incluído). 'Pagar custas': **«extend»** (do caso estendido 'Pagar custas' para 'Protocolar petição', com condição)."], ["Quais os diagramas de interação da UML 2.5?", "**Sequência, comunicação, visão geral da interação e temporização.**"], ["Escolha o diagrama: (a) fluxo de aprovação de uma petição com raias por setor; (b) ciclo de vida de um processo; (c) quais servidores e softwares compõem a infraestrutura; (d) o que o usuário pode fazer no sistema.", "(a) **Atividades.** (b) **Máquina de estados.** (c) **Implantação.** (d) **Casos de uso.**"], ["Escreva em texto o diagrama de sequência de um login com alternativa de sucesso e falha.", "Cliente → Sistema: login(u, s). Sistema → Banco: buscar(u). Banco → Sistema: dados. **alt** [senha correta]: Sistema → Cliente: acesso concedido. **else:** Sistema → Cliente: acesso negado."], ["Diferencie diagrama de classes e diagrama de objetos.", "O de **classes** mostra o modelo geral (tipos e relacionamentos). O de **objetos** mostra **instâncias** concretas e seus valores em um instante (p1 : Processo)."], ["Qual a diferença de multiplicidade entre '0..1' e '1..*'?", "`0..1`: zero ou um (opcional). `1..*`: um ou mais (pelo menos um é obrigatório)."]],b:`## Antes de começar
+Antes de construir uma casa, o arquiteto desenha **plantas**: uma da estrutura, outra da parte elétrica, outra da hidráulica. Cada desenho mostra **um aspecto** do mesmo prédio. A **UML** (Unified Modeling Language, "linguagem de modelagem unificada") faz isso com software: oferece **diagramas padronizados** para descrever o sistema sob vários ângulos, de modo que analistas, programadores e clientes se entendam.
+
+Ao final você será capaz de:
+- explicar o que é a UML e a classificação dos 14 diagramas da versão 2.5;
+- ler e desenhar diagramas de classes (visibilidade, multiplicidade, relacionamentos);
+- construir diagramas de casos de uso (include, extend, generalização);
+- ler diagramas de sequência, atividades e estados;
+- reconhecer diagramas de componentes, implantação, pacotes e objetos.
+
+## 1. O que é a UML
+- Linguagem **gráfica** padronizada (pelo **OMG**, também é norma **ISO/IEC 19501**) para **especificar, visualizar, construir e documentar** sistemas de software.
+- **Não é um método ou processo** (não diz como desenvolver), e **não é uma linguagem de programação**. É uma **notação**.
+- Criada nos anos 1990 pela unificação dos métodos de **Booch, Rumbaugh (OMT) e Jacobson (OOSE)**, os "três amigos". Versão atual: **2.5.1**.
+- **Independente de processo e de linguagem**, mas muito associada à orientação a objetos e ao **RUP**.
+
+### Para que modelar
+Entender o problema, comunicar a solução, planejar a mudança, documentar, **gerar código** (MDA) e **raciocinar** antes de construir. Níveis: **conceitual** (domínio), **de especificação** e **de implementação**.
+
+## 2. Os 14 diagramas da UML 2.5
+Divididos em **dois grandes grupos**:
+
+### Diagramas estruturais (7): mostram a **estrutura estática**
+1. **Classes.**
+2. **Objetos.**
+3. **Componentes.**
+4. **Estrutura composta.**
+5. **Implantação (deployment).**
+6. **Pacotes.**
+7. **Perfis (profile).**
+
+### Diagramas comportamentais (7): mostram o **comportamento dinâmico**
+1. **Casos de uso.**
+2. **Atividades.**
+3. **Máquina de estados.**
+4. **Interação** (um grupo de 4 diagramas):
+   - **Sequência.**
+   - **Comunicação** (era "colaboração" na 1.x).
+   - **Visão geral da interação.**
+   - **Temporização (timing).**
+
+**Contagem:** 7 estruturais + 3 comportamentais "diretos" (casos de uso, atividades, máquina de estados) + 4 de interação = **14**. (Os 4 de interação são comportamentais.)
+
+**Para lembrar os estruturais:** Classe, Objeto, Componente, estrutura Composta, Implantação, Pacote e Perfil (a "foto" do sistema). Os comportamentais mostram o "filme".
+
+## 3. Diagrama de classes (o mais importante)
+Mostra **classes**, seus **atributos e operações**, e os **relacionamentos** entre elas. É o diagrama **estrutural** central.
+
+### A classe
+Retângulo em **três compartimentos**:
+
+    +---------------------+
+    |      Processo       |   <- nome
+    +---------------------+
+    | - numero: String    |   <- atributos
+    | - valor: double     |
+    | # situacao: String  |
+    +---------------------+
+    | + getNumero(): String|  <- operações (métodos)
+    | + arquivar(): void  |
+    +---------------------+
+
+### Visibilidade
+| símbolo | significa |
+|---|---|
+| **+** | **public** |
+| **-** | **private** |
+| **#** | **protected** |
+| **~** | pacote (package) |
+
+### Elementos
+- **Classe abstrata:** nome em *itálico* (ou «abstract»). **Interface:** «interface». **Atributo/método estático:** sublinhado. **Atributo derivado:** precedido de **/**.
+- **Estereótipos:** entre « » (ex.: «interface», «entity»).
+
+### Multiplicidade (cardinalidade)
+| notação | significado |
+|---|---|
+| **1** | exatamente um |
+| **0..1** | zero ou um (opcional) |
+| \`*\` ou \`0..*\` | zero ou mais |
+| \`1..*\` | um ou mais |
+| **2..5** | de dois a cinco |
+
+### Relacionamentos
+1. **Associação:** ligação entre classes (linha simples). Pode ter **nome**, **papéis**, **multiplicidade** e **navegabilidade** (seta). Ex.: Juiz — julga — Processo.
+2. **Agregação:** associação **"todo-parte"** em que a **parte pode existir sem o todo**. Losango **vazado** no lado do todo. Ex.: Vara agrega Servidores (se a vara fecha, os servidores existem).
+3. **Composição:** "todo-parte" **forte**: a **parte não existe sem o todo** (ciclo de vida atrelado). Losango **preenchido (cheio)**. Ex.: Processo compõe Movimentações (apagado o processo, somem as movimentações).
+4. **Generalização (herança):** seta com **triângulo vazado** apontando para a **superclasse**. "é um".
+5. **Realização:** **linha tracejada** com **triângulo vazado**, da classe para a **interface** que implementa.
+6. **Dependência:** **seta tracejada**: uma classe **usa** outra temporariamente (parâmetro, variável local). A mais fraca.
+7. **Classe de associação:** atributos da própria associação (associação N:N com dados, como a data de matrícula).
+
+**Do mais fraco ao mais forte:** dependência < associação < agregação < composição.
+
+**Macete:** composição = losango **cheio** = "preenche a vida do outro" (depende totalmente); agregação = losango **vazio**.
+
+### Exemplo em texto
+    Pessoa <|--- Servidor <|--- Analista        (generalização)
+    Vara  o---- Servidor                         (agregação: 1 vara tem 0..* servidores)
+    Processo *---- Movimentacao                  (composição: 1 processo tem 0..* movimentações)
+    Processo ---- Parte  (N:N, com classe de associação Papel)
+    Documento ..|> Assinavel                     (realização)
+
+## 4. Diagrama de objetos
+**Instantâneo** de objetos e seus valores em um momento. Os nomes aparecem **sublinhados** no formato **objeto : Classe** (ex.: p1 : Processo). Mostra **instâncias**; o de classes mostra o **modelo geral**.
+
+## 5. Diagrama de casos de uso
+Descreve **o que o sistema faz do ponto de vista do usuário** (requisitos funcionais), sem detalhar como.
+
+### Elementos
+- **Ator:** quem **interage** com o sistema (pessoa, outro sistema, tempo). Boneco ou «actor». Fica **fora** da fronteira.
+- **Caso de uso:** **função** que entrega valor ao ator (elipse). Nome: **verbo + substantivo** ("Protocolar petição").
+- **Fronteira do sistema:** retângulo que delimita o sistema.
+- **Associação:** linha entre ator e caso de uso.
+
+### Relacionamentos entre casos de uso
+- **«include» (inclusão):** o caso base **sempre** executa o incluído (**obrigatório**, reuso). Seta tracejada **do base para o incluído**. Ex.: "Protocolar petição" «include» "Autenticar usuário".
+- **«extend» (extensão):** o comportamento **opcional/condicional** estende o caso base. Seta tracejada **do estendido para o base**. Ex.: "Emitir certidão" ← «extend» "Pagar taxa" (somente se houver cobrança).
+- **Generalização:** entre atores (Servidor é Usuário) ou entre casos de uso (Pagar com Cartão especializa Pagar).
+
+**Macete:** include = **inclui sempre** (como o login); extend = **estende às vezes** (se condição).
+
+### Especificação do caso de uso (texto)
+Nome, atores, **pré-condições**, **fluxo principal**, **fluxos alternativos e de exceção**, **pós-condições**, regras de negócio.
+
+## 6. Diagrama de sequência
+Mostra a **troca de mensagens entre objetos ao longo do tempo**. É o mais usado dos diagramas de interação.
+
+- **Linhas de vida (lifelines):** retângulos no topo com uma **linha tracejada** vertical (o tempo corre **para baixo**).
+- **Barras de ativação:** retângulos finos sobre a linha de vida (objeto executando).
+- **Mensagens:** setas horizontais:
+  - **Síncrona:** seta **cheia** (o remetente espera).
+  - **Assíncrona:** seta **aberta** (não espera).
+  - **Retorno:** seta **tracejada**.
+  - **Criação:** aponta para o novo objeto; **destruição:** um **X**.
+- **Fragmentos combinados:** **alt** (alternativas, como if/else), **opt** (opcional), **loop** (repetição), **par** (paralelo), **ref** (referência a outra interação).
+
+### Exemplo (em texto)
+    Cliente -> Sistema: login(usuario, senha)
+    Sistema -> Banco: buscarUsuario(usuario)
+    Banco --> Sistema: dadosUsuario
+    alt senha correta
+        Sistema --> Cliente: acesso concedido
+    else
+        Sistema --> Cliente: acesso negado
+
+## 7. Diagrama de comunicação
+Mesma informação do de sequência, mas **organizada pela estrutura de ligação entre objetos**, com mensagens **numeradas** (1, 1.1, 2...). Enfatiza **quem se relaciona com quem**; o de sequência enfatiza o **tempo**.
+
+## 8. Diagrama de atividades
+Mostra o **fluxo de trabalho/algoritmo**, parecido com um **fluxograma** (processos de negócio, lógica de caso de uso).
+
+- **Nó inicial** (círculo preenchido), **nó final** (círculo com borda: alvo).
+- **Ação/atividade** (retângulo arredondado).
+- **Decisão** e **junção (merge)** (losango).
+- **Bifurcação (fork)** e **união (join)** (barra grossa): **paralelismo**.
+- **Raias (swimlanes):** mostram **quem é responsável** por cada ação.
+- **Fluxo de objetos**, **fim de fluxo** (X, termina só aquele fluxo).
+
+## 9. Diagrama de máquina de estados
+Descreve os **estados** de **um objeto** ao longo da vida e as **transições** causadas por **eventos**.
+
+- **Estado** (retângulo arredondado), **estado inicial** (círculo cheio), **final** (círculo com borda).
+- **Transição:** seta rotulada **evento [condição guarda] / ação**.
+- Em um estado: **entry**, **do**, **exit**.
+- **Estados compostos** (subestados) e **regiões concorrentes**; **histórico**.
+
+**Exemplo (processo):** Distribuído → (receber petição) → Em andamento → (decisão) → Julgado → (arquivar) → Arquivado.
+
+## 10. Componentes, implantação e pacotes
+- **Diagrama de componentes:** mostra os **módulos físicos/lógicos** reutilizáveis do sistema (componentes) e suas **interfaces fornecidas (pirulito) e requeridas (soquete)**. Ex.: componentes Autenticação, Processos e Banco.
+- **Diagrama de implantação (deployment):** mostra a **topologia física**: **nós** (servidores, dispositivos) e como os **artefatos** (executáveis, JARs) são distribuídos neles; conexões de rede. Ex.: servidor web, servidor de aplicação, banco de dados.
+- **Diagrama de pacotes:** **agrupa elementos** em pacotes e mostra as **dependências** entre eles (organização da arquitetura, camadas).
+- **Estrutura composta:** estrutura interna de uma classe (partes, portas, conectores).
+- **Diagrama de perfis:** **extensões da UML** com estereótipos.
+- **Visão geral da interação:** combina diagramas de atividades e de interação. **Temporização:** mudanças de estado ao longo do tempo (sistemas em tempo real).
+
+## 11. Outras noções
+- **OCL (Object Constraint Language):** linguagem para **restrições** em modelos.
+- **Estereótipos, restrições e notas** como mecanismos de extensão.
+- **MDA/MDD:** desenvolvimento dirigido por modelos.
+- **Ferramentas:** Astah, Visual Paradigm, Enterprise Architect, PlantUML, draw.io.
+- **Bom uso:** modelos **suficientes** (não precisa modelar tudo), alinhados ao código.
+
+## 12. Erros comuns
+1. **Confundir agregação (losango vazio) e composição (losango cheio).**
+2. **Inverter a seta do extend** (parte do caso que estende para o base).
+3. **Trocar include (obrigatório) e extend (opcional).**
+4. **Achar que a UML é um processo ou método.**
+5. **Confundir diagrama de sequência (tempo) com comunicação (estrutura).**
+6. **Esquecer o número de diagramas** (14: 7 estruturais e 7 comportamentais).
+7. **Colocar atores dentro da fronteira do sistema.**
+8. **Confundir realização (tracejada com triângulo) e generalização (linha cheia com triângulo).**
+9. **Confundir visibilidade** (+ público, - privado, # protegido).
+
+## 13. Resumo
+- **UML 2.5:** **14 diagramas**: 7 **estruturais** (classes, objetos, componentes, estrutura composta, implantação, pacotes, perfis) e 7 **comportamentais** (casos de uso, atividades, máquina de estados e 4 de interação: sequência, comunicação, visão geral, temporização).
+- **Classes:** visibilidade (+ - # ~), multiplicidade, associação, **agregação** (losango vazio), **composição** (cheio), **generalização**, **realização**, dependência.
+- **Casos de uso:** atores, casos, **include** (obrigatório) e **extend** (opcional).
+- **Sequência:** linhas de vida e mensagens no tempo; fragmentos alt, opt, loop, par.
+- **Atividades:** fluxo com fork/join e raias. **Estados:** ciclo de vida de um objeto.
+- **Componentes e implantação:** módulos e topologia física.`},
+"trf21_5":{q:[["Qual é um requisito não funcional?", ["Permitir cadastrar um usuário", "Responder à consulta em até 2 segundos", "Emitir relatório de processos"], 1, "Desempenho é uma qualidade do sistema, não uma função."], ["Qual atividade descobre os requisitos junto aos stakeholders?", ["Validação", "Elicitação", "Rastreabilidade"], 1, "Elicitação é o levantamento de requisitos."], ["A pergunta 'estamos construindo o produto certo?' define:", ["Verificação", "Validação", "Manutenção"], 1, "Validação confere se atende à necessidade real; verificação confere a conformidade com a especificação."], ["Qual técnica prioriza requisitos em Must, Should, Could e Won't?", ["MoSCoW", "JAD", "Kano"], 0, "MoSCoW classifica o que é essencial e o que fica de fora."], ["Qual NÃO é característica de um bom requisito?", ["Verificável", "Ambíguo", "Rastreável"], 1, "A ambiguidade impede o entendimento e o teste."], ["A observação do trabalho real do usuário é uma técnica chamada:", ["Etnografia", "Brainstorming", "Walkthrough"], 0, "Revela o que o usuário não consegue explicar."], ["Um protótipo descartável serve para:", ["Virar o produto final", "Entender e validar requisitos, sendo jogado fora depois", "Medir o desempenho"], 1, "Já o evolutivo é refinado até virar o sistema."], ["A matriz de rastreabilidade relaciona:", ["Requisitos com sua origem, projeto, código e testes", "Usuários com senhas", "Erros com culpados"], 0, "Permite saber o impacto de cada mudança."], ["Um requisito de domínio vem:", ["Do domínio de aplicação (regras e leis do setor)", "Da escolha do banco de dados", "Da cor do sistema"], 0, "Ex.: regras processuais."], ["JAD (Joint Application Design) é:", ["Uma linguagem de programação", "Um workshop colaborativo com cliente e equipe", "Um tipo de teste"], 1, "Reúne os envolvidos para decidir os requisitos."]],e:[["Classifique em RF ou RNF: (a) gerar certidão em PDF; (b) disponibilidade de 99,9%; (c) cadastrar advogado; (d) cifrar dados em trânsito.", "(a) **RF.** (b) **RNF** (disponibilidade). (c) **RF.** (d) **RNF** (segurança)."], ["Reescreva o requisito ruim 'O sistema deve ser amigável' de forma verificável.", "Por exemplo: 'Um usuário novo deve concluir o protocolo de uma petição em até **5 minutos** sem treinamento, em 90% dos testes de usabilidade'."], ["Aplique MoSCoW: (1) login; (2) tema escuro; (3) protocolar petição; (4) exportar relatório em planilha.", "**Must:** login e protocolar petição. **Could:** tema escuro. **Should:** exportar relatório (desejável, não crítico). A classificação depende do negócio e é negociada."], ["Qual técnica de elicitação usar quando o usuário não sabe explicar bem o que faz? Justifique.", "**Observação (etnografia)** e **prototipação**, porque revelam o conhecimento tácito e permitem reagir a algo concreto."], ["Diferencie verificação e validação com um exemplo.", "**Verificação:** conferir se a tela de cadastro tem os campos listados na especificação. **Validação:** perguntar ao usuário se aquela tela resolve o trabalho dele."], ["Aponte dois problemas em: 'O sistema deve ser rápido, seguro, etc.'.", "'Rápido' e 'seguro' não são mensuráveis (não testáveis) e 'etc.' deixa o requisito **incompleto/ambíguo**."], ["Explique rastreabilidade para frente e para trás.", "**Para frente:** da origem do requisito até projeto, código e teste. **Para trás:** do código ou teste de volta ao requisito que o justifica."], ["Cite as atividades da engenharia de requisitos na ordem.", "Estudo de viabilidade, elicitação, análise e negociação, especificação, validação e gerenciamento (contínuo)."]],b:`## Antes de começar
+Um cliente pede ao pedreiro: "quero uma casa confortável". O que é "confortável"? Dois quartos ou quatro? Com garagem? Se ninguém perguntar, o resultado será uma casa que ninguém queria. **Engenharia de requisitos** é a disciplina que descobre, escreve, confere e gerencia **o que o sistema deve fazer** e **com que qualidade**, antes e durante a construção.
+
+Estudos clássicos mostram que a maioria dos defeitos caros nasce em requisitos errados ou faltantes, e quanto mais tarde se descobre, mais caro é corrigir.
+
+Ao final você será capaz de:
+- distinguir requisitos funcionais, não funcionais, de negócio e de domínio;
+- descrever as atividades da engenharia de requisitos;
+- aplicar técnicas de elicitação (entrevista, questionário, observação, prototipação, JAD, brainstorming);
+- escrever requisitos bons e identificar requisitos ruins;
+- diferenciar verificação e validação e explicar rastreabilidade e gerenciamento de mudanças.
+
+## 1. Conceitos básicos
+- **Requisito:** condição ou capacidade que o sistema deve atender para satisfazer uma necessidade de usuário, contrato ou norma (IEEE 610).
+- **Stakeholders (partes interessadas):** todos que afetam ou são afetados pelo sistema: usuários, clientes, gestores, desenvolvedores, órgãos de controle.
+- **Engenharia de requisitos (ER):** processo de **levantar, analisar, especificar, validar e gerenciar** requisitos.
+
+## 2. Tipos de requisitos
+### Pela natureza
+| tipo | descrição | exemplo |
+|---|---|---|
+| **Funcional (RF)** | **o que** o sistema faz: funções, serviços, comportamentos | "O sistema deve permitir protocolar petição eletrônica." |
+| **Não funcional (RNF)** | **como** o sistema se comporta: **qualidade e restrições** | "A consulta deve responder em até 2 segundos para 500 usuários simultâneos." |
+
+### Tipos de RNF
+**Desempenho**, **disponibilidade**, **confiabilidade**, **segurança** (autenticação, criptografia), **usabilidade**, **portabilidade**, **manutenibilidade**, **escalabilidade**, **interoperabilidade**, **legais e normativos**, **de plataforma/tecnologia** (restrições de projeto).
+
+### Por nível (Sommerville, Wiegers)
+- **Requisitos de negócio:** objetivos de alto nível da organização ("reduzir em 30% o tempo de tramitação").
+- **Requisitos de usuário:** o que o usuário precisa, em **linguagem natural**, para o cliente ler.
+- **Requisitos de sistema:** versão **detalhada e técnica**, base para o projeto. 
+- **Requisitos de domínio:** vêm do **domínio** da aplicação (regras do Judiciário, leis).
+- **Regras de negócio:** políticas e restrições da organização ("o prazo de recurso é de 15 dias").
+
+**Dica:** RF = verbo ("emitir", "cadastrar"). RNF = adjetivo/qualidade ("rápido", "seguro", "disponível 99,9%").
+
+## 3. Atividades da engenharia de requisitos
+1. **Estudo de viabilidade:** vale a pena? É viável técnica, econômica e operacionalmente?
+2. **Elicitação (levantamento):** descobrir os requisitos com os stakeholders.
+3. **Análise e negociação:** detectar **conflitos, ambiguidades e lacunas**, priorizar, negociar.
+4. **Especificação (documentação):** registrar de forma clara.
+5. **Validação:** confirmar que os requisitos refletem o que o cliente quer.
+6. **Gerenciamento:** controlar mudanças e rastrear ao longo do projeto.
+
+Em processos **ágeis**, essas atividades são **contínuas e incrementais** (histórias, refinamento do backlog), em vez de uma fase única no início.
+
+## 4. Técnicas de elicitação
+| técnica | como funciona | ponto forte | cuidado |
+|---|---|---|---|
+| **Entrevista** | conversa estruturada ou aberta com stakeholders | profundidade | depende do entrevistado; vieses |
+| **Questionário** | perguntas escritas para muita gente | alcance | respostas rasas |
+| **Observação (etnografia)** | acompanhar o trabalho real | revela o que o usuário **não diz** | demorada |
+| **Análise de documentos** | ler normas, manuais, formulários | contexto e regras | pode estar desatualizada |
+| **Workshop / JAD (Joint Application Design)** | sessão colaborativa com cliente e equipe | decisão rápida e consenso | exige facilitador |
+| **Brainstorming** | geração livre de ideias | criatividade | precisa filtrar depois |
+| **Prototipação** | modelo rápido para o usuário reagir | reduz mal-entendidos | pode virar produto sem querer |
+| **Cenários e casos de uso** | histórias de interação | clareza | |
+| **Histórias de usuário** | ágil | simplicidade | |
+| **Reuso de requisitos** | aproveitar projetos semelhantes | rapidez | |
+| **Engenharia reversa** | estudar sistema legado | recupera regras | |
+
+### Protótipos
+- **Descartável (throw-away):** serve só para entender; jogado fora.
+- **Evolutivo:** vira o sistema.
+- **Baixa fidelidade** (papel, wireframe) x **alta fidelidade** (tela interativa).
+
+### Dificuldades comuns na elicitação
+Usuário **não sabe o que quer**; não consegue **explicar o que faz** (conhecimento tácito); **requisitos mudam**; **stakeholders conflitantes**; **linguagem diferente** (jargão); **fatores políticos**.
+
+## 5. Análise de requisitos
+- **Classificar e organizar** (funcionais, não funcionais, por subsistema).
+- **Detectar conflitos:** "alta segurança" x "acesso simples". 
+- **Priorizar:** técnica **MoSCoW** (**M**ust, **S**hould, **C**ould, **W**on't), **votação**, **matriz de valor x custo**, **Kano**, **AHP**.
+- **Modelar:** casos de uso, diagramas de atividades e de classes, **fluxos de dados** e **protótipos**.
+- **Negociar** e **estimar** o impacto.
+
+## 6. Especificação
+### Documento de requisitos (ERS/SRS)
+Segundo a **IEEE 830/ISO 29148**, inclui: introdução, descrição geral, **requisitos específicos** (funcionais, interfaces, desempenho, restrições), apêndices. No ágil, são **backlog** e **histórias com critérios de aceitação**.
+
+### Características de um bom requisito
+Um requisito de qualidade é:
+- **Completo**, **correto**, **consistente** (sem contradições);
+- **Claro e não ambíguo**;
+- **Verificável/testável** (há como provar que foi atendido);
+- **Necessário**, **viável**, **priorizado**;
+- **Rastreável** (tem identificador);
+- **Modificável** (fácil de alterar sem efeito cascata).
+
+### Exemplo
+- **Ruim:** "O sistema deve ser rápido e fácil de usar."
+- **Bom:** "RNF-003: o sistema deve exibir a lista de processos em até **2 segundos** em 95% das consultas com 500 usuários simultâneos."
+- **Palavras de alerta (ambiguidade):** "rápido", "amigável", "adequado", "etc.", "e/ou", "deve ser flexível".
+
+**Verbos:** use **"deve"** para obrigatório e **"deveria"** para desejável (convenção da ISO 29148).
+
+## 7. Validação e verificação
+- **Verificação:** "**estamos construindo o produto corretamente?**" Confere a conformidade com a **especificação**.
+- **Validação:** "**estamos construindo o produto correto?**" Confere se atende à **necessidade real** do cliente.
+
+### Técnicas de validação de requisitos
+- **Revisões e inspeções** (formais, com checklist).
+- **Prototipação** e **demonstração**.
+- **Geração de casos de teste** (se não consigo escrever o teste, o requisito é ruim).
+- **Walkthrough.**
+- **Validação de consistência** (ferramentas).
+
+## 8. Gerenciamento de requisitos
+- **Controle de mudanças:** toda mudança é **solicitada, analisada (impacto), aprovada e registrada**, com baseline (linha de base).
+- **Rastreabilidade:** relacionar requisito com origem, projeto, código e teste.
+  - **Para frente (forward):** da origem até o código e o teste.
+  - **Para trás (backward):** do código até a necessidade.
+  - **Matriz de rastreabilidade** é a ferramenta clássica.
+- **Versionamento** e **volatilidade** (quanto o requisito muda).
+- **Requisitos de alto risco:** os mais voláteis, ambíguos ou complexos.
+
+## 9. Modelos e métricas
+- **Casos de uso** (aula UML), **user stories**, **modelagem de processos (BPMN)**, **protótipos**, **glossário**.
+- **Análise de pontos de função (APF/IFPUG):** mede o **tamanho funcional** de um sistema a partir de requisitos; muito usada em **contratos públicos**. Conta **funções de dados** (ALI, AIE) e **transacionais** (EE, SE, CE).
+- **Pontos de caso de uso**, **story points**.
+- **Qualidade de requisitos:** densidade de defeitos, taxa de mudança.
+
+## 10. Requisitos no setor público
+- Contratações de TI exigem **artefatos** (documento de oficialização da demanda, estudo técnico preliminar, **termo de referência**) com **requisitos funcionais, não funcionais e de segurança** claros.
+- **Requisitos legais e normativos** (LGPD, acessibilidade do **eMAG/WCAG**, resoluções do CNJ).
+- **Processo judicial eletrônico:** requisitos de **interoperabilidade (MNI)**, **assinatura digital**, **disponibilidade**.
+
+## 11. Erros comuns
+1. **Confundir RF e RNF** ("exportar em PDF" é funcional; "exportar em até 5 s" é não funcional).
+2. **Escrever requisitos ambíguos e não testáveis.**
+3. **Achar que levantamento é fase única** (nos ágeis é contínuo).
+4. **Trocar verificação e validação.**
+5. **Esquecer os stakeholders** que não são usuários diretos.
+6. **Deixar de rastrear** e permitir mudanças sem análise de impacto.
+7. **Confundir protótipo descartável com evolutivo.**
+8. **Confundir requisito de usuário (alto nível) com requisito de sistema (detalhado).**
+
+## 12. Resumo
+- **ER:** viabilidade, **elicitação**, análise/negociação, **especificação**, **validação**, gerenciamento.
+- **RF** (o que faz) x **RNF** (qualidade/restrição); níveis: negócio, usuário, sistema; regras de negócio e de domínio.
+- **Técnicas:** entrevista, questionário, observação, JAD, brainstorming, **prototipação**, cenários, análise de documentos.
+- **Priorização:** MoSCoW. **Bom requisito:** completo, correto, consistente, claro, **verificável**, rastreável.
+- **Verificação** (construir corretamente) x **validação** (construir o produto certo).
+- **Rastreabilidade** e **controle de mudanças**; **pontos de função** medem o tamanho funcional.`},
+"trf21_6":{q:[["Qual a ordem correta do ciclo do TDD?", ["Green, Red, Refactor", "Red, Green, Refactor", "Refactor, Red, Green"], 1, "Escreve-se um teste que falha, faz-se passar com o mínimo de código e depois refatora-se."], ["Refatorar significa:", ["Adicionar novas funcionalidades", "Corrigir defeitos", "Melhorar a estrutura interna sem mudar o comportamento externo"], 2, "Os testes automatizados garantem que o comportamento se mantém."], ["Para um campo que aceita idade de 18 a 65, os valores limite a testar são:", ["17, 18, 65 e 66", "10, 40 e 80", "0 e 100"], 0, "Os limites ficam nos dois lados de cada fronteira."], ["Qual teste reexecuta casos para garantir que mudanças não quebraram o que funcionava?", ["Regressão", "Fumaça", "Alfa"], 0, "É o candidato ideal à automação."], ["Qual nível de teste verifica a interação entre módulos?", ["Unidade", "Integração", "Aceitação"], 1, "Ele procura defeitos nas interfaces entre componentes."], ["O que é um stub?", ["Um módulo que substitui o componente chamado, devolvendo respostas fixas", "Um tipo de defeito", "Um relatório de testes"], 0, "O driver é quem substitui o chamador."], ["O teste de estresse verifica o sistema:", ["Dentro do uso esperado", "Além do limite de capacidade", "Apenas na instalação"], 1, "O de carga usa o volume esperado."], ["Em um comportamento incorreto observado na execução, temos:", ["Um erro", "Um defeito", "Uma falha"], 2, "O erro humano gera o defeito, que causa a falha."], ["Na pirâmide de testes, qual tipo deve ser mais numeroso?", ["Testes de interface (E2E)", "Testes unitários", "Testes manuais"], 1, "São rápidos, isolados e baratos."], ["Qual técnica é de caixa-branca?", ["Partição de equivalência", "Cobertura de decisão (ramos)", "Análise do valor limite"], 1, "Ela depende de conhecer a estrutura do código."]],e:[["Aplique partição de equivalência e valor limite a um campo de nota de 0 a 10.", "Partições: **inválida (<0)**, **válida (0 a 10)**, **inválida (>10)**. Valores limite: **-1, 0, 10, 11**. Representantes: -5, 5, 15."], ["Descreva o ciclo do TDD para criar uma função que soma dois números.", "**Red:** escrever teste `assertEquals(5, soma(2,3))` que falha. **Green:** implementar `return a+b`. **Refactor:** limpar nomes e duplicações, mantendo o teste verde."], ["Diferencie stub, mock e fake.", "**Stub:** respostas fixas. **Mock:** verifica expectativas de chamadas. **Fake:** implementação funcional simplificada (ex.: banco em memória)."], ["Quantos casos de teste são necessários, no mínimo, para cobertura de decisão de um `if (a && b)`?", "**2:** um em que a decisão `a && b` é verdadeira e outro em que é falsa. Cobertura de condições exigiria que `a` e `b` assumam verdadeiro e falso."], ["Identifique o mau cheiro: um método de 200 linhas que valida, calcula e grava, com trechos copiados. Qual refatoração aplicar?", "**Método longo** e **código duplicado**. Aplicar **extrair método** (validar, calcular, gravar) e consolidar trechos duplicados."], ["Diferencie teste de fumaça e de regressão.", "**Fumaça:** checagem rápida e superficial se o build está estável. **Regressão:** reexecução ampla para ver se mudanças quebraram funcionalidades existentes."], ["Reescreva em Dado/Quando/Então: 'o servidor consulta processo pelo número'.", "**Dado** que o servidor está autenticado; **quando** ele informa um número de processo válido; **então** o sistema exibe os dados e as movimentações do processo."], ["Explique por que 100% de cobertura não garante um software sem defeitos.", "Cobertura mede **quais linhas foram executadas**, não se os **resultados foram verificados** nem se os **requisitos** estão corretos ou completos. Também não cobre combinações de dados e falhas de integração."]],b:`## Antes de começar
+Uma fábrica de carros não vende o carro sem testar freios, airbags e motor. Software também precisa ser testado, mas há um detalhe: **testes só mostram a presença de defeitos, nunca provam a ausência deles** (princípio clássico de Dijkstra). Esta aula cobre o que testar, como, quando, e as práticas **TDD** e **refatoração**.
+
+Ao final você será capaz de:
+- diferenciar erro, defeito e falha;
+- listar os níveis de teste (unitário, integração, sistema, aceitação) e os tipos (funcional, desempenho, segurança, regressão...);
+- aplicar técnicas caixa-preta e caixa-branca (partição de equivalência, valor limite, cobertura);
+- explicar o ciclo do TDD e a refatoração;
+- citar a pirâmide de testes, mocks e integração contínua.
+
+## 1. Conceitos
+- **Erro (mistake):** ação humana equivocada.
+- **Defeito (bug, fault):** problema no código ou no artefato, resultado do erro.
+- **Falha (failure):** comportamento incorreto **observado** na execução, causado por um defeito.
+- **Caso de teste:** entradas, condições e **resultado esperado**.
+- **Oráculo de teste:** fonte do resultado esperado.
+- **Verificação x validação** (aula de requisitos). **QA (garantia da qualidade)** atua no **processo**; **teste (controle da qualidade)** atua no **produto**.
+
+### Sete princípios do teste (ISTQB)
+1. O teste **mostra a presença** de defeitos, não sua ausência.
+2. **Teste exaustivo é impossível.**
+3. **Teste antecipado** economiza.
+4. **Defeitos se agrupam** (poucos módulos concentram a maioria).
+5. **Paradoxo do pesticida:** repetir os mesmos testes deixa de achar novos defeitos.
+6. O teste **depende do contexto**.
+7. **Ausência de erros é uma falácia** (sistema sem bugs, mas inútil, não serve).
+
+## 2. Níveis de teste
+| nível | o que testa | quem |
+|---|---|---|
+| **Unidade (unitário)** | menor parte (método, classe) **isolada** | desenvolvedor |
+| **Integração** | **interação entre módulos** e interfaces | desenvolvedores/testadores |
+| **Sistema** | o sistema **completo**, conforme requisitos | equipe de testes |
+| **Aceitação** | se atende ao **usuário/cliente** (UAT; alfa e beta) | cliente/usuário |
+
+### Estratégias de integração
+**Big bang** (tudo de uma vez), **top-down** (usa **stubs** para módulos inferiores), **bottom-up** (usa **drivers**), **sanduíche** (misto), **incremental**.
+- **Stub:** substitui módulo **chamado** (devolve respostas fixas).
+- **Driver:** substitui módulo **chamador**.
+
+### Aceitação
+**Alfa:** no ambiente do desenvolvedor, por usuários internos. **Beta:** no ambiente do usuário, com usuários reais.
+
+## 3. Tipos de teste (o que se verifica)
+- **Funcional:** o que o sistema faz.
+- **Não funcional:** **desempenho** (carga, estresse, volume, pico, resistência/soak), **segurança** (invasão, injeção), **usabilidade**, **compatibilidade**, **confiabilidade**, **recuperação**, **instalação**.
+- **Regressão:** reexecutar testes após mudanças para ver se **nada que funcionava quebrou**. Candidato ideal à **automação**.
+- **Confirmação (reteste):** conferir se o defeito corrigido foi resolvido.
+- **Fumaça (smoke):** verificação **rápida e superficial** de que o build é estável.
+- **Sanidade (sanity):** verificação **focada** após uma pequena mudança.
+- **Exploratório:** aprender, projetar e executar ao mesmo tempo, sem roteiro rígido.
+- **Teste de API/contrato.**
+
+### Desempenho em detalhe
+- **Carga:** uso **esperado**. **Estresse:** **além do limite** para ver como falha. **Pico (spike):** aumento súbito. **Resistência (soak/endurance):** uso prolongado (vazamentos de memória). **Volume:** muitos dados. **Escalabilidade.**
+
+## 4. Técnicas de teste
+### Caixa-preta (comportamental): sem olhar o código
+- **Partição de equivalência:** divide as entradas em **classes** que se comportam igual; testa um representante de cada.
+- **Análise do valor limite:** testa as **fronteiras**, onde há mais erros.
+- **Tabela de decisão:** combinações de condições e ações.
+- **Transição de estados.**
+- **Teste de caso de uso/cenário.**
+- **Teste combinatório (pairwise).**
+- **Adivinhação de erros (error guessing).**
+
+#### Exemplo: partição e valor limite
+Um campo aceita idade de **18 a 65** anos.
+- **Partições:** inválida (menos de 18), válida (18 a 65), inválida (mais de 65).
+- **Valores limite:** **17, 18, 65, 66** (os dois lados de cada fronteira).
+- Um representante de cada partição: 10, 40, 80.
+
+### Caixa-branca (estrutural): com o código
+- **Cobertura de instruções (statement)**, de **decisões/ramos (branch)**, de **condições**, de **caminhos**.
+- **Complexidade ciclomática** (aula de métricas): número de caminhos independentes (mínimo de casos para cobertura de ramos).
+- **Teste de fluxo de dados.**
+
+#### Exemplo de cobertura
+    if (idade >= 18 && temDocumento) {
+        permitir();
+    } else {
+        negar();
+    }
+Cobertura de **instruções:** um caso que entra no if e outro no else. Cobertura de **condições:** cada condição (idade>=18; temDocumento) assume verdadeiro e falso. Cobertura de **decisão:** o if inteiro verdadeiro e falso. Cobertura de caminhos: todas as combinações.
+
+### Caixa-cinza
+Mistura: conhece algo da estrutura, mas testa pelo comportamento.
+
+### Teste baseado em mutação
+Insere **defeitos artificiais (mutantes)** no código para ver se os testes os detectam; mede a **qualidade dos testes**.
+
+## 5. Pirâmide de testes
+Proposta por Mike Cohn:
+
+    TOPO:  E2E / UI (poucos, lentos, caros)
+    MEIO:  Integração / serviços
+    BASE:  Unitários (muitos, rápidos, baratos)
+
+- **Base larga:** muitos **testes unitários** (rápidos, isolados).
+- **Meio:** testes de **integração/serviços**.
+- **Topo:** poucos testes de **ponta a ponta (E2E)/interface**, lentos e frágeis.
+- **Anti-padrão:** o **"sorvete de casquinha"** (muito teste manual e de UI, poucos unitários).
+
+## 6. TDD (Test-Driven Development)
+Prática do XP, criada por Kent Beck. **Escreve-se o teste ANTES do código.**
+
+### Ciclo Red-Green-Refactor
+1. **Red (vermelho):** escreva um teste que **falha** (a funcionalidade ainda não existe).
+2. **Green (verde):** escreva o **mínimo de código** para o teste **passar**.
+3. **Refactor (refatorar):** **melhore o código** (remova duplicação), mantendo os testes **verdes**.
+
+Repete-se em ciclos curtos (minutos).
+
+### Exemplo
+Teste (JUnit): 
+    @Test
+    void calculaPrazoRecursoEmDiasUteis() {
+        assertEquals(15, calculadora.prazoRecurso());
+    }
+O teste falha (vermelho), pois o método não existe. Cria-se o método devolvendo 15 (verde). Depois, refatora-se.
+
+### Vantagens
+Código **testável** e com **alta cobertura**, **design mais simples**, **rede de segurança** para mudanças, documentação executável.
+### Limites
+Exige disciplina, não substitui testes de integração e aceitação.
+
+### Variações
+- **ATDD (Acceptance TDD)** e **BDD (Behavior-Driven Development):** testes escritos em **linguagem de negócio** (Dado/Quando/Então, **Given/When/Then**, Gherkin; ferramenta **Cucumber**).
+
+    Dado que o advogado está autenticado
+    Quando ele protocola uma petição válida
+    Então o sistema gera o número do protocolo
+
+## 7. Refatoração
+**Melhorar a estrutura interna do código sem alterar seu comportamento externo** (Martin Fowler). Objetivo: legibilidade, manutenção, design.
+
+- **Pré-requisito:** **testes automatizados** para garantir que o comportamento se mantém.
+- **Não é** corrigir defeitos nem adicionar funcionalidades.
+
+### Maus cheiros (code smells)
+**Código duplicado**, **método longo**, **classe grande (God class)**, **lista longa de parâmetros**, **mudança divergente**, **cirurgia com rifle (shotgun surgery)**, **inveja de recursos (feature envy)**, **obsessão por primitivos**, **comentários excessivos** que mascaram código confuso, **código morto**.
+
+### Refatorações comuns
+**Extrair método**, **renomear**, **mover método/campo**, **extrair classe**, **substituir condicional por polimorfismo**, **introduzir variável explicativa**, **remover código morto**.
+
+**Exemplo (extrair método):**
+Antes: um método de 80 linhas que valida, calcula e grava. Depois: três métodos curtos (validar, calcular, gravar) chamados em sequência.
+
+## 8. Ferramentas e automação
+- **Unitários:** **JUnit** e **TestNG** (Java); **Mockito** (mocks); **pytest** (Python); **Jest** (JS).
+- **Dublês de teste (Meszaros):**
+  - **Dummy:** objeto que só preenche parâmetro.
+  - **Stub:** devolve respostas **fixas**.
+  - **Spy:** registra como foi chamado.
+  - **Mock:** objeto com **expectativas verificadas** (esperava ser chamado 1 vez).
+  - **Fake:** implementação funcional simplificada (banco em memória).
+- **Interface:** **Selenium**, **Cypress**, **Playwright**. **API:** **Postman**, **RestAssured**. **Carga:** **JMeter**, **Gatling**, **k6**. **Cobertura:** **JaCoCo**. **Qualidade estática:** **SonarQube**.
+- **Integração contínua (CI):** a cada commit, **compilar, rodar testes e analisar** (Jenkins, GitLab CI, GitHub Actions). **Entrega contínua** vai além, mantendo o software sempre pronto para implantação.
+- **Testes manuais** x **automatizados:** automatize o **repetitivo e estável** (regressão); mantenha manual o **exploratório e de usabilidade**.
+
+## 9. Gestão do teste
+- **Plano de teste:** escopo, abordagem, recursos, cronograma, critérios de entrada e saída, riscos (IEEE 829/ISO 29119).
+- **Teste baseado em risco:** priorizar o que causa maior impacto.
+- **Gestão de defeitos:** ciclo (novo, atribuído, corrigido, retestado, fechado), **severidade** (gravidade técnica) x **prioridade** (urgência de correção).
+- **Métricas:** **cobertura**, **defeitos por KLOC**, **taxa de detecção de defeitos (DDE)**, tempo de correção.
+- **Critérios de saída:** quando parar de testar (cobertura atingida, defeitos críticos zerados).
+
+## 10. Erros comuns
+1. **Dizer que o teste prova que não há defeitos.**
+2. **Confundir erro, defeito e falha.**
+3. **Confundir stub (módulo chamado) e driver (chamador).**
+4. **Trocar o ciclo do TDD** (Red, Green, Refactor).
+5. **Dizer que refatorar muda o comportamento** (não muda).
+6. **Confundir carga (esperado) e estresse (além do limite).**
+7. **Confundir regressão (nada quebrou) e confirmação (o defeito sumiu).**
+8. **Confundir caixa-branca (código) e caixa-preta (comportamento).**
+9. **Confundir severidade e prioridade.**
+10. **Achar que cobertura de 100% garante ausência de defeitos.**
+
+## 11. Resumo
+- **Erro** gera **defeito**, que causa **falha**. Testes mostram presença de defeitos, não ausência.
+- **Níveis:** unidade, integração, sistema, aceitação. **Tipos:** funcional, desempenho (carga, estresse), segurança, **regressão**, fumaça, exploratório.
+- **Caixa-preta:** partição de equivalência, **valor limite**, tabela de decisão. **Caixa-branca:** cobertura de instrução, decisão, condição, caminho.
+- **Pirâmide:** muitos unitários, alguns de integração, poucos E2E.
+- **TDD:** **Red, Green, Refactor**; **BDD:** Dado/Quando/Então.
+- **Refatoração:** melhorar a estrutura **sem mudar o comportamento**, protegida por testes.
+- **CI** executa os testes a cada mudança.`},
 "nucleo1_1":{q:[["Qual estrutura segue a regra LIFO (último a entrar, primeiro a sair)?",["Fila","Pilha","Lista encadeada"],1,"A pilha remove sempre o elemento inserido mais recentemente."],["A busca binária exige que o vetor esteja:",["Ordenado","Sem repetições","Vazio"],0,"Ela divide o intervalo ao meio, o que só funciona com dados ordenados."],["O percurso em ordem (esquerda, raiz, direita) de uma árvore binária de busca produz:",["Os valores ordenados","Os valores em ordem inversa","Os valores por nível"],0,"Na ABB, esquerda tem menores e direita tem maiores, então em ordem sai crescente."]],b:`## Vetor (array)
 Elementos em posições contíguas da memória. **Acesso por índice em tempo constante**, O(1). Inserir ou remover no meio custa O(n), porque é preciso deslocar elementos.
 
