@@ -3838,6 +3838,1772 @@ a(3) mostra **3, 2, 1** (escreve antes de chamar). b(3) mostra **1, 2, 3** (escr
 - Fatorial: n! = n x (n-1)!, com 0! = 1. Fibonacci: fib(n) = fib(n-1) + fib(n-2), com dois casos base, mas é lento sem memoização.
 - Recursão e laço são equivalentes; recursão é elegante, mas gasta mais memória.
 - Para entender uma recursão no papel: desça até o caso base e depois volte resolvendo.`},
+"nucleo7_0":{q:[["O que o compilador javac gera a partir de um arquivo .java?", ["Código de máquina específico do sistema", "Bytecode em um arquivo .class", "Um arquivo executável .exe"], 1, "O javac produz bytecode (.class), que é executado pela JVM. É isso que torna o Java portável."], ["Qual sigla representa o pacote necessário para DESENVOLVER programas em Java (inclui o compilador)?", ["JVM", "JRE", "JDK"], 2, "O JDK inclui o JRE e as ferramentas de desenvolvimento, como o javac."], ["Qual a assinatura correta do método principal de um programa Java?", ["public static void main(String[] args)", "public void main(String args)", "static int main()"], 0, "A JVM procura exatamente esta assinatura: public, static, void, main, com um vetor de String."], ["Um arquivo contém 'public class Contas'. Qual deve ser o nome do arquivo?", ["contas.java", "Contas.java", "Main.java"], 1, "Uma classe pública deve estar em um arquivo com o mesmo nome, respeitando maiúsculas e minúsculas."], ["O que será mostrado por System.out.println(\"Soma: \" + 2 + 3);?", ["Soma: 5", "Soma: 23", "Erro de compilação"], 1, "Como o texto vem primeiro, o + concatena em sequência: 'Soma: 2' e depois 'Soma: 23'."], ["Qual a diferença entre print e println?", ["println pula para a linha seguinte depois de escrever", "print formata números", "println só mostra números"], 0, "println escreve e quebra a linha; print escreve sem quebrar."], ["Qual característica do Java é responsável por liberar a memória dos objetos que não são mais usados?", ["Compilador JIT", "Coletor de lixo (garbage collector)", "Bytecode"], 1, "O garbage collector libera automaticamente a memória de objetos sem referências."], ["Qual destes é um erro de sintaxe em Java?", ["Esquecer o ponto e vírgula no fim de um comando", "Dividir um número por zero", "Usar o operador errado na conta"], 0, "Faltar o ; impede a compilação (sintaxe). Dividir por zero é erro de execução e operador errado é erro de lógica."], ["O que significa 'static' no método main?", ["O método não retorna valor", "O método pertence à classe e pode ser chamado sem criar um objeto", "O método é privado"], 1, "Sendo static, a JVM pode chamar main sem instanciar a classe."], ["O que faz a sequência \\n dentro de um texto em Java?", ["Insere uma tabulação", "Insere uma quebra de linha", "Insere aspas"], 1, "\\n é a quebra de linha. A tabulação é \\t."]],e:[["Escreva um programa Java que mostre seu nome, sua cidade e seu curso, cada um em uma linha.", "    public class Apresentacao {\n        public static void main(String[] args) {\n            System.out.println(\"Nome: Ana\");\n            System.out.println(\"Cidade: Nova Friburgo\");\n            System.out.println(\"Curso: Ciência da Computação\");\n        }\n    }\n\nSalve em Apresentacao.java, compile com javac Apresentacao.java e execute com java Apresentacao."], ["Este programa não compila. Aponte os três erros.\n    public class teste {\n        public static void main(String[] args) {\n            system.out.println(\"Oi\")\n        }\n    }", "1) **system** deve ser **System** (maiúscula). 2) Falta o **;** no fim do println. 3) A classe se chama **teste**: por convenção deve ser Teste, e o arquivo precisa ter o mesmo nome da classe pública (teste.java). Corrigido: public class Teste ... System.out.println(\"Oi\"); salvo em Teste.java."], ["O que o programa mostra?\n    System.out.print(\"A\");\n    System.out.print(\"B\");\n    System.out.println(\"C\");\n    System.out.println(\"D\");", "Os três primeiros comandos escrevem na mesma linha, e println(\"C\") pula a linha. Depois D vem na linha seguinte.\n\n    ABC\n    D"], ["O que mostra: System.out.println(1 + 2 + \"3\" + 4 + 5);", "Da esquerda para a direita: 1 + 2 = 3 (soma de números); 3 + \"3\" = \"33\" (vira texto); \"33\" + 4 = \"334\"; \"334\" + 5 = \"3345\". Mostra **3345**."], ["Escreva um programa que mostre uma 'moldura' com tabulações e aspas:\n    Produto:  \"Caneta\"\n    Preço:    R$ 2,50", "    public class Moldura {\n        public static void main(String[] args) {\n            System.out.println(\"Produto:\\t\\\"Caneta\\\"\");\n            System.out.println(\"Preço:\\tR$ 2,50\");\n        }\n    }\n\nO \\t insere a tabulação e \\\" insere aspas dentro do texto."], ["Explique com suas palavras por que um programa Java compilado no Windows roda também no Linux.", "Porque o compilador não gera código de máquina de um sistema específico, e sim **bytecode**, que é igual em qualquer sistema. Cada sistema tem a sua **JVM**, que traduz o bytecode para as instruções daquele computador. O mesmo .class roda em qualquer lugar que tenha uma JVM."], ["Use printf para mostrar o valor 3.14159 com duas casas decimais e o texto 'Pi'.", "    System.out.printf(\"%s = %.2f%n\", \"Pi\", 3.14159);\n\nMostra: Pi = 3,14 (ou 3.14, conforme a configuração regional)."]],b:`## Antes de começar
+Você já aprendeu a **pensar como programador**: variáveis, decisões, repetições, vetores, funções e recursão, tudo em pseudocódigo. Agora vamos aprender a **escrever esses mesmos algoritmos em uma linguagem de verdade**: o **Java**. É a linguagem mais cobrada nos concursos de TI do Judiciário, e é a que o TRF-2 exige explicitamente (junto com o ecossistema Spring, JPA e Hibernate).
+
+A boa notícia: **você já sabe a lógica**. O que muda é a escrita, que tem regras rígidas de sintaxe. Pense assim: você já sabe dirigir; agora vai aprender a dirigir um carro específico, com seu painel e suas manias.
+
+Esta primeira aula é a porta de entrada. Ao final você será capaz de:
+- explicar o que é Java e como um programa Java é executado (compilador, bytecode e JVM);
+- distinguir JDK, JRE e JVM;
+- escrever, compilar e executar o primeiro programa;
+- entender cada linha do clássico "Olá, mundo";
+- usar System.out.println, comentários e caracteres especiais.
+
+## 1. O que é Java
+**Java** é uma linguagem de programação criada na década de 1990 por James Gosling e sua equipe na **Sun Microsystems**, lançada em 1995. Hoje pertence à **Oracle**. Suas características principais (que caem em prova):
+
+- **Orientada a objetos:** o programa é organizado em classes e objetos (veremos nas próximas aulas).
+- **Portável:** o mesmo programa roda em Windows, Linux, macOS, sem alterar o código. O lema histórico é "**escreva uma vez, rode em qualquer lugar**" (write once, run anywhere).
+- **Fortemente tipada:** toda variável tem um tipo declarado, e o compilador verifica se você os usa corretamente.
+- **Compilada e interpretada** ao mesmo tempo (já explicamos como).
+- **Gerenciamento automático de memória:** o **coletor de lixo** (garbage collector) libera a memória de objetos que ninguém mais usa. Em C, o programador faz isso à mão, e erra com frequência.
+- **Segura e robusta:** não há acesso direto à memória por ponteiros, o que evita uma classe inteira de erros.
+- **Multithread:** suporta a execução de várias tarefas ao mesmo tempo.
+- **Enorme ecossistema:** bibliotecas e frameworks para quase tudo (web, bancos de dados, Android, sistemas corporativos). O Judiciário brasileiro (PJe, PDPJ-Br) roda, em grande parte, em Java.
+
+## 2. Como um programa Java é executado
+Esta é a pergunta mais clássica de prova sobre Java. Existem três etapas.
+
+**Analogia: a tradução de um livro.** Você escreve um livro em português (o código-fonte). Um tradutor (o **compilador**) o traduz para uma língua universal, o **esperanto** (o **bytecode**). Em cada país há um intérprete (a **JVM**) que entende esperanto e fala a língua local. O mesmo livro em esperanto serve para todos os países.
+
+### Passo a passo
+1. **Você escreve** o código-fonte em um arquivo de texto com extensão **.java**. Exemplo: Ola.java.
+2. O **compilador** (javac) traduz o código para **bytecode**, e grava em um arquivo **.class** (Ola.class). Se houver erro de sintaxe, a compilação **falha** e nada é gerado.
+3. A **JVM** (Java Virtual Machine, máquina virtual Java) lê o bytecode e o executa no computador. Dentro dela, o bytecode é interpretado e, nas partes mais usadas, convertido em código de máquina nativo por um recurso chamado **JIT** (Just-In-Time), o que dá velocidade.
+
+    Ola.java  --javac-->  Ola.class (bytecode)  --JVM-->  executa
+
+**Por que isso torna o Java portável?** O bytecode é o mesmo em qualquer sistema. O que muda é a **JVM**: existe uma para Windows, outra para Linux, outra para macOS, cada uma traduzindo o bytecode para o sistema onde roda.
+
+### JDK, JRE e JVM
+Três siglas que sempre confundem:
+
+| sigla | nome | o que é |
+|---|---|---|
+| **JVM** | Java Virtual Machine | executa o bytecode |
+| **JRE** | Java Runtime Environment | JVM mais as bibliotecas básicas; serve para **rodar** programas |
+| **JDK** | Java Development Kit | JRE mais as ferramentas de desenvolvimento (como o compilador javac); serve para **criar** programas |
+
+Para programar você precisa do **JDK**. Dica de memória: JDK contém JRE, que contém JVM (bonecas russas).
+
+### Versões
+Java tem versões numeradas. As de **suporte de longo prazo (LTS)** mais usadas são Java 8, 11, 17 e 21. Para estudar, use a 17 ou a 21. O código desta aula funciona em todas.
+
+## 3. Preparando o ambiente
+1. Instale um **JDK** (por exemplo, o OpenJDK ou o Temurin, gratuitos).
+2. Opcional, mas recomendado: instale uma **IDE** (ambiente de desenvolvimento), como **IntelliJ IDEA Community**, **Eclipse** ou **VS Code** com a extensão de Java. A IDE destaca erros, completa código e executa com um clique.
+3. Para conferir a instalação, abra um terminal e digite: java -version. Deve aparecer a versão.
+
+Se não quiser instalar nada ainda, existem editores online (como o OnlineGDB ou o JDoodle) onde você cola o código e executa no navegador.
+
+## 4. O primeiro programa: "Olá, mundo"
+Crie um arquivo chamado **Ola.java** com este conteúdo:
+
+    public class Ola {
+        public static void main(String[] args) {
+            System.out.println("Olá, mundo!");
+        }
+    }
+
+Para compilar e executar no terminal:
+
+    javac Ola.java
+    java Ola
+
+A saída será: Olá, mundo!
+
+(Nas versões mais novas, também funciona direto: java Ola.java, que compila e executa de uma vez.)
+
+### Entendendo cada linha
+Vamos destrinchar, porque cada pedaço tem nome e vai aparecer em provas.
+
+**Linha 1: public class Ola {**
+- **class**: declara uma **classe**, a unidade básica de um programa Java. Tudo em Java fica dentro de classes.
+- **Ola**: o **nome** da classe. Por convenção, começa com **letra maiúscula**.
+- **public**: modificador de acesso. Significa que a classe é visível para todos.
+- **{ ... }**: as chaves delimitam o **bloco** da classe.
+- **Regra importante:** uma classe pública **precisa estar em um arquivo com o mesmo nome**: classe Ola, arquivo Ola.java. Maiúsculas e minúsculas contam.
+
+**Linha 2: public static void main(String[] args) {**
+É o **método principal**, o ponto de partida do programa. Quando você manda executar, a JVM procura **exatamente esta assinatura** e começa por ali.
+- **public**: precisa ser visível para a JVM chamá-lo.
+- **static**: pertence à classe, e não a um objeto. Assim, a JVM pode chamá-lo sem criar nenhum objeto antes.
+- **void**: **não devolve valor** (equivale ao "procedimento" do pseudocódigo).
+- **main**: o nome fixo do método.
+- **String[] args**: um **vetor de textos** que recebe argumentos passados na linha de comando.
+
+**Linha 3: System.out.println("Olá, mundo!");**
+- **System.out** é a saída padrão (a tela).
+- **println** (print line) escreve o texto e **pula para a próxima linha**.
+- O texto vai **entre aspas duplas**.
+- A linha termina com **ponto e vírgula (;)**.
+
+### Regras de sintaxe que você precisa gravar
+1. **Todo comando termina com ponto e vírgula (;)**. Esquecê-lo é o erro de sintaxe mais frequente.
+2. **Blocos ficam entre chaves { }**, e toda chave que abre precisa fechar.
+3. Java **diferencia maiúsculas de minúsculas**: Main é diferente de main; System é diferente de system.
+4. **Strings usam aspas duplas** ("texto"). Aspas simples são para um único caractere ('A').
+5. A indentação (recuo) não é obrigatória, mas é **fundamental** para a legibilidade.
+
+## 5. Mostrando informações na tela
+Há três formas principais:
+
+    System.out.println("Linha 1");
+    System.out.print("Sem ");
+    System.out.print("pular linha");
+    System.out.println();
+    System.out.printf("Total: %d itens, média %.2f%n", 5, 7.456);
+
+Saída:
+
+    Linha 1
+    Sem pular linha
+    Total: 5 itens, média 7,46
+
+- **println**: escreve e **pula linha**.
+- **print**: escreve e **não pula linha**.
+- **printf**: escreve com **formatação**. %d é um inteiro, %.2f é um real com 2 casas decimais, %s é um texto, %n é a quebra de linha. (O ponto ou a vírgula decimal depende da configuração regional do computador.)
+
+### Juntando textos e valores
+O operador **+** com texto faz **concatenação**:
+
+    System.out.println("Idade: " + 17);
+    System.out.println("Soma: " + (2 + 3));
+    System.out.println("Soma: " + 2 + 3);
+
+Saídas: Idade: 17; Soma: 5; e a terceira dá **Soma: 23**! Como o texto vem primeiro, o + vira concatenação a cada passo: "Soma: " + 2 vira "Soma: 2", e depois + 3 vira "Soma: 23". Os **parênteses** resolvem.
+
+### Caracteres especiais (escape)
+A barra invertida cria caracteres especiais dentro de textos:
+
+| sequência | significa |
+|---|---|
+| \\n | nova linha |
+| \\t | tabulação (recuo) |
+| \\" | aspas duplas dentro do texto |
+| \\\\ | uma barra invertida |
+
+Exemplo: System.out.println("Ele disse: \\"Oi\\"\\nTchau"); mostra duas linhas: Ele disse: "Oi" e depois Tchau.
+
+## 6. Comentários
+Comentários são **anotações para humanos**; o compilador os ignora.
+
+    // comentário de uma linha
+
+    /* comentário de
+       várias linhas */
+
+    /** Comentário de documentação (Javadoc).
+        Descreve a classe ou o método. */
+
+Use comentários para explicar o **porquê** do código, e não o óbvio.
+
+## 7. Estrutura de um programa Java (visão geral)
+Um programa maior é um conjunto de **pacotes**, que reúnem **classes**, que têm **atributos** (dados) e **métodos** (ações). Um arquivo pode começar com a declaração de pacote e importações:
+
+    package br.jus.exemplo;
+
+    import java.util.Scanner;
+
+    public class Programa { ... }
+
+- **package**: o "endereço" da classe, como uma pasta.
+- **import**: traz classes de outros pacotes para usar. O pacote java.lang (onde mora System e String) é importado automaticamente.
+
+## 8. Exemplo completo e comentado
+Um programa que mostra uma ficha:
+
+    public class Ficha {
+        public static void main(String[] args) {
+            // Dados da pessoa
+            String nome = "Maria";
+            int idade = 20;
+            double altura = 1.62;
+
+            System.out.println("Nome: " + nome);
+            System.out.println("Idade: " + idade + " anos");
+            System.out.printf("Altura: %.2f m%n", altura);
+        }
+    }
+
+Saída:
+
+    Nome: Maria
+    Idade: 20 anos
+    Altura: 1,62 m
+
+Cada variável tem o **tipo declarado** antes do nome: String, int, double. Veremos isso em detalhes na próxima aula.
+
+## 9. Tipos de erro em Java
+- **Erro de compilação (sintaxe):** o javac recusa o código. Exemplos: faltou o ponto e vírgula, nome de classe diferente do arquivo, aspas não fechadas. A mensagem diz a **linha**.
+- **Erro de execução (exceção):** o programa compila, mas quebra ao rodar. Exemplo: dividir por zero, acessar posição inexistente de um vetor.
+- **Erro de lógica:** roda sem reclamar, mas faz a coisa errada.
+
+Leia sempre a mensagem de erro **de cima para baixo**: o primeiro erro costuma ser o verdadeiro, e os seguintes são consequência dele.
+
+### Erros típicos de quem está começando
+1. Esquecer o ; no final do comando.
+2. Escrever System com letra minúscula (system.out...).
+3. Esquecer de fechar uma chave ou as aspas.
+4. Nome da classe diferente do nome do arquivo.
+5. Escrever Main(String[] args) sem o static, ou com o nome errado.
+6. Usar aspas simples em um texto longo ('Olá') em vez de duplas.
+
+## 10. Resumo
+- Java é orientada a objetos, portável, fortemente tipada e tem coleta automática de lixo.
+- O código-fonte (.java) é compilado pelo **javac** em **bytecode** (.class), executado pela **JVM**.
+- **JDK** (desenvolver) contém **JRE** (rodar), que contém **JVM**.
+- Todo programa começa no método **public static void main(String[] args)**.
+- Comandos terminam em **;**; blocos usam **{ }**; Java diferencia maiúsculas de minúsculas.
+- **println** pula linha; **print** não; **printf** formata.
+- O + com texto concatena; use parênteses para somar antes.
+- Comentários: //, /* */ e /** */.`},
+"nucleo7_1":{q:[["Qual é o tipo primitivo adequado para guardar o valor 3000000000 (3 bilhões)?", ["int", "long", "short"], 1, "int vai até cerca de 2,1 bilhões. Para 3 bilhões é preciso long (e o literal exige o sufixo L)."], ["Qual o valor de x depois de 'int x = (int) 7.9;'?", ["8", "7", "7.9"], 1, "O cast para int corta a parte decimal, sem arredondar."], ["Quanto vale 7 / 2 em Java, quando os dois números são int?", ["3.5", "3", "4"], 1, "Divisão entre inteiros é inteira."], ["Quais os valores de a, b e x depois de:\n    int x = 5;\n    int a = x++;\n    int b = ++x;", ["a=5, b=7, x=7", "a=6, b=6, x=6", "a=5, b=6, x=7"], 0, "a recebe 5 e depois x vira 6. Em ++x, x vira 7 e b recebe 7."], ["Como comparar corretamente o CONTEÚDO de duas Strings?", ["a == b", "a.equals(b)", "a = b"], 1, "== compara referências; equals compara o conteúdo."], ["Qual declaração está correta para um float?", ["float f = 3.14;", "float f = 3.14f;", "float f = '3.14';"], 1, "Literais reais são double por padrão; para float é necessário o sufixo f."], ["O que a palavra final faz em 'final int N = 10;'?", ["Torna a variável uma constante, que não pode ser alterada", "Encerra o programa", "Torna a variável privada"], 0, "Com final, a variável não pode receber outro valor depois da inicialização."], ["Qual classe permite ler dados do teclado?", ["Math", "Scanner", "System.out"], 1, "Scanner, do pacote java.util, lê a entrada (System.in)."], ["O que Math.pow(2, 3) devolve?", ["8", "8.0", "6"], 1, "pow devolve double: 8.0."], ["Quanto vale 'A' + 1 (char mais int) em uma conta numérica?", ["66", "B", "A1"], 0, "O char 'A' vale 65 como número; 65 + 1 = 66 (do tipo int)."]],e:[["Escreva um programa que leia o **raio** de um círculo (double) e mostre a **área** (use Math.PI).", "    import java.util.Scanner;\n\n    public class Circulo {\n        public static void main(String[] args) {\n            Scanner t = new Scanner(System.in);\n            System.out.print(\"Raio: \");\n            double raio = t.nextDouble();\n            double area = Math.PI * raio * raio;\n            System.out.printf(\"Área: %.2f%n\", area);\n            t.close();\n        }\n    }\n\nPara raio 2, a área é 12,57."], ["Qual o valor de cada variável no final?\n    int a = 10;\n    int b = a++ + 5;\n    int c = ++a * 2;", "a++ usa 10 e depois a vira 11; b = 10 + 5 = 15. ++a faz a virar 12 e usa 12; c = 12 * 2 = 24. Final: **a = 12, b = 15, c = 24**."], ["O que mostra?\n    System.out.println(10 / 4);\n    System.out.println(10 / 4.0);\n    System.out.println(10 % 4);\n    System.out.println((double) 10 / 4);", "**2** (divisão inteira), **2.5**, **2** (resto) e **2.5** (o cast é aplicado ao 10 antes da divisão)."], ["Escreva um programa que leia dois inteiros e mostre a divisão inteira, o resto e a divisão com casas decimais.", "    Scanner t = new Scanner(System.in);\n    int a = t.nextInt();\n    int b = t.nextInt();\n    System.out.println(a / b);\n    System.out.println(a % b);\n    System.out.println((double) a / b);\n\nPara 17 e 5: 3, 2 e 3.4."], ["Por que o código abaixo mostra 'diferentes', embora o conteúdo seja igual?\n    String a = new String(\"java\");\n    String b = new String(\"java\");\n    if (a == b) System.out.println(\"iguais\");\n    else System.out.println(\"diferentes\");", "Porque == compara **referências** (se os dois nomes apontam para o mesmo objeto), e new String cria dois objetos distintos. Para comparar o conteúdo, use a.equals(b)."], ["Qual será o valor de r?\n    int r = 5;\n    r += 3;\n    r *= 2;\n    r -= 4;\n    r %= 5;", "r = 5; r += 3 vira 8; r *= 2 vira 16; r -= 4 vira 12; r %= 5 vira 2. **r = 2**."], ["Converta o texto \"2024\" em número, some 1 e mostre.", "    String s = \"2024\";\n    int ano = Integer.parseInt(s);\n    System.out.println(ano + 1);\n\nMostra 2025. Se s fosse \"abc\", ocorreria NumberFormatException."], ["Escreva um programa que leia o **nome completo** (com espaços) e mostre-o em maiúsculas e quantas letras tem.", "    Scanner t = new Scanner(System.in);\n    String nome = t.nextLine();\n    System.out.println(nome.toUpperCase());\n    System.out.println(nome.length());\n\nUsamos nextLine() porque next() leria só até o primeiro espaço."]],b:`## Antes de começar
+Na aula de variáveis (pseudocódigo), você viu que variáveis têm **nome, valor e tipo**. Em Java, o **tipo é obrigatório e declarado**: antes de usar uma variável, você diz que tipo de dado ela guarda. Isso dá segurança, porque o compilador **recusa** programas que misturam tipos de forma errada.
+
+Esta aula traduz para Java tudo o que você aprendeu sobre variáveis, operadores e entrada de dados. Ao final você será capaz de:
+- declarar variáveis dos tipos primitivos e de texto;
+- conhecer as faixas de valores dos tipos (cobradas em provas);
+- usar constantes com final;
+- converter tipos (cast);
+- aplicar operadores, incluindo ++, += e o operador ternário;
+- ler dados do teclado com Scanner;
+- usar a classe Math e métodos básicos de String;
+- evitar o erro de comparar textos com ==.
+
+## 1. Declarando variáveis
+A forma geral é: **tipo nome = valor;**
+
+    int idade = 17;
+    double altura = 1.62;
+    boolean maior = false;
+    char letra = 'A';
+    String nome = "Maria";
+
+Também é possível separar a declaração da atribuição:
+
+    int quantidade;      // declara (cria a caixa)
+    quantidade = 10;     // atribui o valor
+
+Ou declarar várias do mesmo tipo juntas: int a = 1, b = 2, c = 3;
+
+### Regras importantes
+- Você **não pode usar** uma variável local sem antes dar valor a ela. O compilador reclama ("variable might not have been initialized").
+- Não é possível declarar duas variáveis com o **mesmo nome** no mesmo bloco.
+- Nomes: começam com letra, _ ou $; sem espaços; sem palavras reservadas (class, int, public...). Java é **case sensitive**.
+- **Convenção camelCase** para variáveis e métodos (notaFinal, valorTotal); **PascalCase** para classes (ContaBancaria); **MAIUSCULAS_COM_SUBLINHADO** para constantes (TAXA_JUROS).
+
+## 2. Os tipos primitivos
+Java tem **8 tipos primitivos**, que guardam valores simples diretamente. Isso é **muito cobrado**.
+
+| tipo | o que guarda | tamanho | faixa / exemplo |
+|---|---|---|---|
+| byte | inteiro pequeno | 8 bits | de -128 a 127 |
+| short | inteiro curto | 16 bits | de -32.768 a 32.767 |
+| int | inteiro | 32 bits | cerca de -2,1 bilhões a 2,1 bilhões |
+| long | inteiro grande | 64 bits | cerca de -9,2 x 10^18 a 9,2 x 10^18 |
+| float | real (precisão simples) | 32 bits | cerca de 7 dígitos de precisão |
+| double | real (precisão dupla) | 64 bits | cerca de 15 dígitos de precisão |
+| char | um caractere | 16 bits | 'A', '7', '#' |
+| boolean | lógico | (1 bit lógico) | true ou false |
+
+**Como lembrar:**
+- Os inteiros crescem de tamanho: byte (1 byte), short (2), int (4), long (8).
+- O **padrão** para inteiros é **int**; para reais, **double**.
+- **boolean** só aceita true ou false (em minúsculas!), e não aceita 0 e 1 como em C.
+
+### Detalhes que caem em prova
+- **long** exige o sufixo **L** em literais grandes: long grande = 3000000000L;. Sem o L, o número é tratado como int e **não cabe**.
+- **float** exige o sufixo **f**: float preco = 9.99f;. Sem ele, 9.99 é um double, e o compilador reclama de "perda de precisão".
+- **char** usa **aspas simples**: 'A'. Por dentro, é um número (código Unicode): 'A' vale 65, 'a' vale 97, '0' vale 48.
+- Em um **boolean**, os valores são **true** e **false** (em inglês, minúsculo).
+
+### O que não é primitivo: String
+**String** (com S maiúsculo) **não é primitivo**: é uma **classe**, mas com tratamento especial. Textos vão entre **aspas duplas**. Strings são **imutáveis**: uma vez criadas, não mudam (operações geram novas strings).
+
+### Valores padrão
+Variáveis **locais** (dentro de métodos) **não têm valor padrão**: é preciso inicializar. Já os **atributos** de uma classe (veremos adiante) têm padrão: 0 para números, false para boolean, '\\u0000' para char e **null** para objetos.
+
+### Tipo var (Java 10 em diante)
+O compilador pode **deduzir** o tipo: var x = 10; (é int). Só vale para variáveis locais com valor inicial.
+
+## 3. Constantes: final
+Para impedir que um valor mude, usa-se **final**:
+
+    final double PI = 3.14159;
+    final int DIAS_NA_SEMANA = 7;
+    PI = 3;   // ERRO de compilação: não pode alterar
+
+Constantes são escritas em MAIÚSCULAS por convenção.
+
+## 4. Conversão de tipos (cast)
+### Conversão automática (ampliação)
+De um tipo **menor** para um **maior**, o Java converte sozinho, sem perda:
+
+    int a = 5;
+    double b = a;     // b vale 5.0
+
+A ordem de "tamanho": byte < short < int < long < float < double.
+
+### Conversão explícita (cast, estreitamento)
+De um tipo **maior** para um **menor**, é preciso pedir, porque pode haver **perda**:
+
+    double x = 9.99;
+    int y = (int) x;   // y vale 9 (a parte decimal é CORTADA)
+
+O (int) é o **cast**. Observe: **corta**, não arredonda. Para arredondar, use Math.round.
+
+### Pegadinhas
+- int / int dá int: 7 / 2 vale **3**. Para obter 3,5: 7 / 2.0 ou (double) 7 / 2.
+- Cuidado com onde o cast é aplicado: (double) (7 / 2) vale 3.0 (a divisão inteira foi feita antes). Já (double) 7 / 2 vale 3.5.
+- **char para int:** int n = 'A'; dá 65. **int para char:** char c = (char) 66; dá 'B'.
+
+### Estouro (overflow)
+Um tipo tem limite. Ao ultrapassar, o valor "dá a volta" **sem avisar**:
+
+    int max = 2147483647;
+    max = max + 1;     // vira -2147483648
+
+É um erro silencioso e já derrubou sistemas reais. Quando o valor pode ser muito grande, use long.
+
+### Imprecisão dos reais
+Os tipos float e double guardam frações em binário, e algumas não são exatas: 0.1 + 0.2 vale 0.30000000000000004. Para **dinheiro**, não use double: use BigDecimal (ou guarde em centavos, com inteiros).
+
+## 5. Operadores em Java
+São os mesmos que você viu, com algumas particularidades.
+
+### Aritméticos
+| operador | operação | exemplo |
+|---|---|---|
+| + | soma (e concatenação de texto) | 5 + 3 = 8 |
+| - | subtração | 5 - 3 = 2 |
+| * | multiplicação | 5 * 3 = 15 |
+| / | divisão (inteira se os dois forem inteiros) | 7 / 2 = 3 |
+| % | resto (mod) | 7 % 2 = 1 |
+
+**Não existe** operador de potência (^ em Java é outra coisa: o XOR). Para potência, use **Math.pow(base, expoente)**. Também **não existe div**: a divisão inteira é a própria / entre inteiros.
+
+### Atribuição e atalhos
+| escrita | equivale a |
+|---|---|
+| x += 5 | x = x + 5 |
+| x -= 2 | x = x - 2 |
+| x *= 3 | x = x * 3 |
+| x /= 2 | x = x / 2 |
+| x %= 4 | x = x % 4 |
+| x++ ou ++x | x = x + 1 |
+| x-- ou --x | x = x - 1 |
+
+### Pré e pós-incremento (muito cobrado)
+A diferença está **no momento** em que o valor é usado:
+- **x++** (pós): usa o valor **atual** e **depois** incrementa.
+- **++x** (pré): **incrementa** primeiro e depois usa o novo valor.
+
+    int x = 5;
+    int a = x++;   // a = 5, depois x = 6
+    int b = ++x;   // x vira 7, depois b = 7
+
+Resultado: a = 5, b = 7, x = 7.
+
+### Relacionais
+==, !=, >, <, >=, <=. Retornam boolean.
+
+### Lógicos
+- **&&** (e), **||** (ou), **!** (não).
+- Fazem **curto-circuito**: em A && B, se A é falso, B nem é avaliado.
+- Existem também & e | (sem curto-circuito, avaliam sempre os dois lados), mas são menos usados com booleanos.
+
+### Operador ternário
+    String situacao = (nota >= 7) ? "Aprovado" : "Reprovado";
+
+Leia: "se nota >= 7, então 'Aprovado', senão 'Reprovado'".
+
+### Precedência (resumo, do mais forte para o mais fraco)
+1. Parênteses, ++ e -- (posfixo)
+2. ++ e -- (prefixo), ! , cast
+3. * / %
+4. + -
+5. < <= > >=
+6. == !=
+7. &&
+8. ||
+9. ternário ?:
+10. atribuições (=, +=, ...)
+
+Exemplo: 2 + 3 * 4 % 5 = 2 + ((3 * 4) % 5) = 2 + (12 % 5) = 2 + 2 = **4**.
+
+## 6. Lendo dados do teclado: Scanner
+A classe **Scanner**, do pacote java.util, lê o que o usuário digita.
+
+    import java.util.Scanner;
+
+    public class Soma {
+        public static void main(String[] args) {
+            Scanner teclado = new Scanner(System.in);
+
+            System.out.print("Primeiro número: ");
+            int a = teclado.nextInt();
+
+            System.out.print("Segundo número: ");
+            int b = teclado.nextInt();
+
+            System.out.println("Soma: " + (a + b));
+            teclado.close();
+        }
+    }
+
+Explicando:
+- import java.util.Scanner; traz a classe para uso.
+- new Scanner(System.in) cria um leitor ligado ao teclado (System.in).
+- **nextInt()** lê um inteiro; **nextDouble()** lê um real; **next()** lê uma palavra; **nextLine()** lê uma linha inteira; **nextBoolean()** lê um boolean.
+- close() libera o recurso.
+
+**Armadilha clássica:** depois de nextInt() ou nextDouble(), o "Enter" digitado fica no buffer. Se você chamar nextLine() em seguida, ele lê uma linha **vazia**. A solução é chamar nextLine() uma vez a mais para "limpar" antes de ler o texto.
+
+## 7. A classe Math
+Funções matemáticas prontas:
+
+| método | faz | exemplo |
+|---|---|---|
+| Math.sqrt(x) | raiz quadrada | Math.sqrt(16) = 4.0 |
+| Math.pow(b, e) | potência | Math.pow(2, 10) = 1024.0 |
+| Math.abs(x) | valor absoluto | Math.abs(-7) = 7 |
+| Math.max(a, b) | maior | Math.max(3, 8) = 8 |
+| Math.min(a, b) | menor | Math.min(3, 8) = 3 |
+| Math.round(x) | arredonda | Math.round(2.5) = 3 |
+| Math.floor(x) | arredonda para baixo | Math.floor(2.9) = 2.0 |
+| Math.ceil(x) | arredonda para cima | Math.ceil(2.1) = 3.0 |
+| Math.random() | sorteia de 0 (inclusive) a 1 (exclusivo) | 0.4372... |
+
+Observe: sqrt, pow, floor e ceil devolvem **double**.
+
+## 8. Strings: o essencial
+    String s = "Concurso";
+
+| método | faz | resultado em "Concurso" |
+|---|---|---|
+| s.length() | quantidade de caracteres | 8 |
+| s.charAt(0) | caractere na posição 0 | 'C' |
+| s.toUpperCase() | tudo maiúsculo | "CONCURSO" |
+| s.toLowerCase() | tudo minúsculo | "concurso" |
+| s.substring(0, 3) | do índice 0 até o 2 | "Con" |
+| s.indexOf("c") | posição da primeira ocorrência | 2 |
+| s.contains("curso") | contém o trecho? | true |
+| s.replace("o", "0") | troca trechos | "C0ncurs0" |
+| " ab ".trim() | tira espaços das pontas | "ab" |
+| s.isEmpty() | está vazio? | false |
+
+Lembre: o índice começa em **0**; o substring(inicio, fim) **inclui o início e exclui o fim**; strings são **imutáveis** (os métodos devolvem nova String e não alteram a original).
+
+### O erro mais famoso: comparar Strings com ==
+Para comparar o **conteúdo** de textos, use **equals**:
+
+    String a = new String("oi");
+    String b = new String("oi");
+    System.out.println(a == b);        // false (compara se são o MESMO objeto)
+    System.out.println(a.equals(b));   // true  (compara o CONTEÚDO)
+
+O == compara **referências** (se os dois nomes apontam para o mesmo objeto na memória). **equals** compara o **conteúdo**. Para ignorar maiúsculas: equalsIgnoreCase. Para ordenar: compareTo.
+
+Dica: coloque a constante na frente para evitar erro com null: "sim".equals(resposta).
+
+## 9. Wrappers (classes envoltório)
+Cada primitivo tem uma classe correspondente: int tem **Integer**, double tem **Double**, boolean tem **Boolean**, char tem **Character**. Servem para usar valores simples onde se exige objeto (como em listas). Também trazem utilidades:
+
+    int n = Integer.parseInt("42");      // texto para int
+    double d = Double.parseDouble("3.5");
+    String t = String.valueOf(10);       // número para texto
+
+Se o texto não for um número válido (Integer.parseInt("abc")), ocorre a exceção **NumberFormatException**.
+
+## 10. Exemplo completo: calculadora de IMC
+    import java.util.Scanner;
+
+    public class Imc {
+        public static void main(String[] args) {
+            Scanner teclado = new Scanner(System.in);
+            System.out.print("Peso (kg): ");
+            double peso = teclado.nextDouble();
+            System.out.print("Altura (m): ");
+            double altura = teclado.nextDouble();
+
+            double imc = peso / (altura * altura);
+            System.out.printf("IMC: %.2f%n", imc);
+            teclado.close();
+        }
+    }
+
+Com peso 70 e altura 1,75, mostra IMC: 22,86.
+
+## 11. Erros comuns
+1. **Esquecer o tipo** na declaração (idade = 17; sem int).
+2. **Usar variável não inicializada.**
+3. **Dividir inteiros** esperando decimais.
+4. **Comparar String com ==.**
+5. **long e float sem os sufixos L e f.**
+6. **Perda de dados ao converter** para um tipo menor sem pensar no efeito do cast.
+7. **Estouro de int** em contas grandes.
+8. **char com aspas duplas** ("A" é String, 'A' é char).
+9. **Usar ^ achando que é potência.**
+10. **Confundir = com ==.**
+
+## 12. Resumo
+- Em Java, o **tipo é declarado**: tipo nome = valor;.
+- 8 primitivos: byte, short, int, long, float, double, char, boolean. String é classe.
+- int é o padrão para inteiros; double, para reais. long precisa do **L**; float, do **f**.
+- **final** cria constantes. **Cast** (int) corta a parte decimal.
+- int / int é divisão inteira; use % para o resto e Math.pow para potência.
+- x++ usa e depois incrementa; ++x incrementa e depois usa.
+- **Scanner** lê do teclado (nextInt, nextDouble, nextLine).
+- Para comparar texto, use **equals**, nunca ==.`},
+"nucleo7_2":{q:[["O que será mostrado?\n    int n = 2;\n    switch (n) {\n        case 1: System.out.print(\"A\");\n        case 2: System.out.print(\"B\");\n        case 3: System.out.print(\"C\"); break;\n        case 4: System.out.print(\"D\");\n    }", ["B", "BC", "BCD"], 1, "Entra no caso 2, imprime B, e sem break cai no caso 3: imprime C, e o break encerra."], ["Qual a forma correta de obter o tamanho de um vetor int[] v?", ["v.length()", "v.length", "v.size()"], 1, "Em vetores, length é uma propriedade (sem parênteses). length() é de String e size() é de listas."], ["Quantas vezes o corpo é executado?\n    for (int i = 0; i < 5; i++) { ... }", ["4", "5", "6"], 1, "i vale 0, 1, 2, 3 e 4: são 5 voltas."], ["Qual laço garante pelo menos uma execução do corpo?", ["while", "for", "do-while"], 2, "O do-while testa a condição depois da primeira execução."], ["O que acontece ao executar int[] v = new int[3]; v[3] = 7;?", ["Erro de compilação", "ArrayIndexOutOfBoundsException em tempo de execução", "O vetor cresce automaticamente"], 1, "Os índices válidos vão de 0 a 2. O código compila, mas lança exceção ao executar."], ["O que mostra?\n    for (int i = 1; i <= 6; i++) {\n        if (i % 2 == 0) continue;\n        if (i == 5) break;\n        System.out.print(i);\n    }", ["13", "135", "24"], 0, "Pula os pares com continue. Imprime 1 e 3. Quando i = 5, o break encerra antes de imprimir."], ["Depois de int[] a = {1,2,3}; int[] b = a; b[0] = 9;, quanto vale a[0]?", ["1", "9", "Erro"], 1, "b = a não cria cópia: as duas variáveis referenciam o mesmo vetor."], ["Qual método imprime o conteúdo de um vetor de forma legível?", ["System.out.println(v)", "Arrays.toString(v)", "v.print()"], 1, "Arrays.toString devolve o conteúdo no formato [1, 2, 3]."], ["Qual tipo NÃO é aceito no switch?", ["String", "char", "double"], 2, "switch aceita byte, short, char, int, String e enum, mas não long, float, double nem boolean."], ["Em uma matriz int[][] m = new int[3][4];, quanto valem m.length e m[0].length?", ["3 e 4", "4 e 3", "12 e 12"], 0, "m.length é o número de linhas (3) e m[0].length o de colunas (4)."]],e:[["Escreva um programa que leia um número e mostre se é **par** ou **ímpar**.", "    Scanner t = new Scanner(System.in);\n    int n = t.nextInt();\n    if (n % 2 == 0) {\n        System.out.println(\"Par\");\n    } else {\n        System.out.println(\"Ímpar\");\n    }"], ["Escreva um programa que mostre a **tabuada do 7** com laço for.", "    for (int i = 1; i <= 10; i++) {\n        System.out.println(\"7 x \" + i + \" = \" + (7 * i));\n    }"], ["Dado int[] v = {4, 9, 2, 7}, escreva o código que calcule a soma, a média e o maior elemento.", "    int soma = 0, maior = v[0];\n    for (int i = 0; i < v.length; i++) {\n        soma += v[i];\n        if (v[i] > maior) maior = v[i];\n    }\n    double media = (double) soma / v.length;\n    System.out.println(soma + \" \" + media + \" \" + maior);\n\nMostra 22 5.5 9. O cast (double) evita a divisão inteira."], ["O que o código mostra?\n    int i = 0;\n    while (i < 10) {\n        i += 3;\n    }\n    System.out.println(i);", "i: 0, 3, 6, 9, 12. Quando i = 9, 9 < 10 é verdadeiro e vira 12; depois 12 < 10 é falso. Mostra **12**."], ["Escreva um programa que use switch para converter um número de 1 a 3 no nome do mês (janeiro, fevereiro, março) e 'inválido' para os demais.", "    switch (mes) {\n        case 1: System.out.println(\"janeiro\"); break;\n        case 2: System.out.println(\"fevereiro\"); break;\n        case 3: System.out.println(\"março\"); break;\n        default: System.out.println(\"inválido\");\n    }"], ["Qual a saída?\n    int[][] m = {{1, 2}, {3, 4}, {5, 6}};\n    int s = 0;\n    for (int i = 0; i < m.length; i++)\n        s += m[i][1];\n    System.out.println(s);", "Soma a coluna 1 de cada linha: 2 + 4 + 6 = **12**."], ["Qual o erro e como corrigir?\n    int[] v = {1, 2, 3};\n    for (int i = 0; i <= v.length; i++) {\n        System.out.println(v[i]);\n    }", "O laço usa <=, então i chega a 3, e v[3] não existe: ArrayIndexOutOfBoundsException. O correto é **i < v.length**."], ["Escreva um método estático **ehPar(int n)** que devolva boolean e use-o dentro do main.", "    static boolean ehPar(int n) {\n        return n % 2 == 0;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(ehPar(10));   // true\n        System.out.println(ehPar(7));    // false\n    }"]],b:`## Antes de começar
+Você já domina, em pseudocódigo, as três estruturas que formam qualquer programa: **sequência, decisão e repetição**, além de vetores. Esta aula é uma "tradução": vamos escrever tudo isso em **Java**, e aproveitar para conhecer os detalhes e as pegadinhas da linguagem que as provas adoram.
+
+Ao final você será capaz de:
+- usar if, else if, else e switch (inclusive a versão moderna);
+- usar while, do-while, for e for-each;
+- usar break e continue;
+- criar e percorrer vetores e matrizes;
+- usar a classe Arrays (toString, sort, copyOf, fill);
+- traduzir qualquer algoritmo das aulas anteriores para Java.
+
+## 1. A decisão: if / else
+A estrutura é igual à do pseudocódigo, mas com **parênteses** na condição e **chaves** no bloco.
+
+    int nota = 8;
+    if (nota >= 7) {
+        System.out.println("Aprovado");
+    } else {
+        System.out.println("Reprovado");
+    }
+
+### Regras
+- A condição precisa ser **boolean**. Diferente do C, em Java **não** é permitido usar um número como condição (if (1) não compila).
+- Se o bloco tem **uma só instrução**, as chaves são opcionais, mas **use sempre**. A falta de chaves causa erros sutis.
+
+    if (x > 0)
+        System.out.println("A");
+        System.out.println("B");   // roda SEMPRE: não faz parte do if!
+
+Só o "A" pertence ao if. O "B" executa sempre, apesar do recuo enganoso.
+
+### Cuidado com = e ==
+    if (x = 5) { ... }    // ERRO de compilação em Java (atribuição, não boolean)
+    if (x == 5) { ... }   // correto
+
+Em Java isso dá erro de compilação (em C, compilaria e causaria um bug difícil). Mas com **boolean** o erro passa: if (ativo = true) compila e sempre entra, porque a atribuição devolve true.
+
+### Encadeamento: else if
+    if (nota >= 9) {
+        System.out.println("A");
+    } else if (nota >= 7) {
+        System.out.println("B");
+    } else if (nota >= 5) {
+        System.out.println("C");
+    } else {
+        System.out.println("D");
+    }
+
+Como no pseudocódigo: testa de cima para baixo e executa **apenas o primeiro** bloco verdadeiro.
+
+### Operadores lógicos em Java
+    if (idade >= 18 && temCarteira) { ... }
+    if (dia.equals("sábado") || dia.equals("domingo")) { ... }
+    if (!logado) { ... }
+
+Lembre do **curto-circuito**: em A && B, se A é falso, B nem é avaliado. Isso permite escrever com segurança: if (texto != null && texto.length() > 0).
+
+### if aninhado e o "else pendente"
+O else sempre pertence ao **if mais próximo** que ainda não tem else:
+
+    if (a > 0)
+        if (b > 0) System.out.println("X");
+        else System.out.println("Y");
+
+O else é do segundo if. Com chaves, a intenção fica clara.
+
+## 2. switch
+Compara **uma variável** com vários valores constantes.
+
+    int dia = 3;
+    switch (dia) {
+        case 1:
+            System.out.println("Domingo");
+            break;
+        case 2:
+            System.out.println("Segunda");
+            break;
+        case 3:
+            System.out.println("Terça");
+            break;
+        default:
+            System.out.println("Outro dia");
+    }
+
+Mostra "Terça".
+
+### O break e o "efeito cascata" (fall-through)
+**Sem o break**, a execução **continua no caso seguinte**, mesmo que ele não bata. Esse efeito é cobrado sempre:
+
+    int n = 1;
+    switch (n) {
+        case 1: System.out.println("um");
+        case 2: System.out.println("dois");
+        case 3: System.out.println("três"); break;
+        default: System.out.println("outro");
+    }
+
+Saída: **um, dois, três**. Entrou no caso 1, e como não há break, "caiu" no 2 e no 3, onde o break finalmente interrompeu.
+
+Às vezes o efeito cascata é usado de propósito, para agrupar casos:
+
+    case 6:
+    case 7:
+        System.out.println("Fim de semana");
+        break;
+
+### Tipos aceitos no switch
+byte, short, char, int (e seus wrappers), **String** (desde o Java 7) e **enum**. **Não** aceita long, float, double nem boolean.
+
+### switch moderno (Java 14 em diante)
+A forma com **seta** não tem efeito cascata e pode devolver valor:
+
+    String nome = switch (dia) {
+        case 1 -> "Domingo";
+        case 2 -> "Segunda";
+        case 3 -> "Terça";
+        default -> "Outro";
+    };
+
+## 3. Laços de repetição
+### while: testa antes
+    int n = 1;
+    while (n <= 3) {
+        System.out.println(n);
+        n++;
+    }
+
+Mostra 1, 2, 3. Pode não executar nenhuma vez.
+
+### do-while: testa depois
+    int senha;
+    do {
+        System.out.print("Senha: ");
+        senha = teclado.nextInt();
+    } while (senha != 1234);
+
+Executa **pelo menos uma vez**. Atenção: a condição do do-while é para **continuar** (no "repita... até" do pseudocódigo, era para parar). Note o **ponto e vírgula** depois do while.
+
+### for: número de voltas conhecido
+    for (int i = 1; i <= 5; i++) {
+        System.out.println(i);
+    }
+
+O for tem **três partes**, separadas por ponto e vírgula:
+1. **Inicialização** (int i = 1): executa **uma vez**, no começo.
+2. **Condição** (i <= 5): testada **antes de cada volta**.
+3. **Atualização** (i++): executada **ao fim de cada volta**.
+
+A ordem real é: inicializa; testa; corpo; atualiza; testa; corpo; atualiza; testa (falso) e termina.
+
+A variável i declarada no for **só existe dentro do laço** (escopo).
+
+Variações:
+
+    for (int i = 10; i >= 1; i--) { ... }        // contagem regressiva
+    for (int i = 0; i < 20; i += 5) { ... }      // 0, 5, 10, 15
+    for (;;) { ... }                             // laço infinito
+
+### for-each: percorrer coleções e vetores
+    int[] notas = {8, 6, 9};
+    for (int n : notas) {
+        System.out.println(n);
+    }
+
+Leia: "para cada n em notas". É mais limpo, mas **não dá acesso ao índice** e **alterar n não altera o vetor** (n é uma cópia do elemento).
+
+### break e continue
+- **break**: encerra o laço (ou o switch).
+- **continue**: pula o resto da volta e vai para a próxima.
+
+    for (int i = 1; i <= 10; i++) {
+        if (i % 3 == 0) continue;   // pula múltiplos de 3
+        if (i == 8) break;          // para no 8
+        System.out.print(i + " ");
+    }
+
+Saída: 1 2 4 5 7.
+
+Em laços aninhados, o break sai **só do laço mais interno**. Para sair de vários, usam-se **rótulos** (labels), recurso raro.
+
+## 4. Vetores (arrays)
+Os conceitos são os mesmos da aula de vetores: elementos do **mesmo tipo**, índices de **0 a tamanho - 1**.
+
+### Criando
+    int[] notas = new int[5];            // 5 posições, todas com 0
+    int[] primos = {2, 3, 5, 7, 11};     // com valores
+    String[] nomes = new String[3];      // posições com null
+    double[] precos = {9.9, 15.5, 3.0};
+
+Lembre: o **tamanho é fixo** depois de criado. Valores padrão: 0 para números, false para boolean, '\\u0000' para char e **null** para objetos.
+
+### Acessando
+    primos[0] = 2;          // posição 0
+    int x = primos[3];      // 7
+    int tam = primos.length; // 5
+
+**length** (sem parênteses!) é uma propriedade do vetor. Para String, é **length()** com parênteses. Pegadinha clássica.
+
+### Percorrendo
+    int soma = 0;
+    for (int i = 0; i < primos.length; i++) {
+        soma += primos[i];
+    }
+    System.out.println(soma);   // 28
+
+Use **i < length**, e não <=.
+
+### Erro de limite
+    primos[5] = 1;   // ArrayIndexOutOfBoundsException
+
+É um erro de **execução** (o código compila). A mensagem diz o índice e o tamanho.
+
+### Vetores são objetos (referência)
+    int[] a = {1, 2, 3};
+    int[] b = a;
+    b[0] = 99;
+    System.out.println(a[0]);   // 99
+
+b = a **não copia**: as duas variáveis apontam para o mesmo vetor. Para copiar: Arrays.copyOf(a, a.length) ou a.clone().
+
+### A classe Arrays (pacote java.util)
+    import java.util.Arrays;
+
+    int[] v = {5, 3, 8, 1};
+    System.out.println(Arrays.toString(v));   // [5, 3, 8, 1]
+    Arrays.sort(v);                           // ordena
+    System.out.println(Arrays.toString(v));   // [1, 3, 5, 8]
+    int pos = Arrays.binarySearch(v, 5);      // 2 (só em vetor ordenado)
+    int[] copia = Arrays.copyOf(v, 6);        // [1, 3, 5, 8, 0, 0]
+    Arrays.fill(v, 0);                        // tudo vira 0
+
+Imprimir um vetor com System.out.println(v) mostra um endereço estranho (como [I@1b6d3586). Use **Arrays.toString**.
+
+Comparar vetores: v1 == v2 compara referências; v1.equals(v2) também; para comparar o **conteúdo**, use **Arrays.equals(v1, v2)**.
+
+### Matrizes (vetores de vetores)
+    int[][] m = {
+        {1, 2, 3},
+        {4, 5, 6}
+    };
+    System.out.println(m[1][2]);        // 6 (linha 1, coluna 2)
+    System.out.println(m.length);       // 2 (linhas)
+    System.out.println(m[0].length);    // 3 (colunas)
+
+Percorrer:
+
+    for (int i = 0; i < m.length; i++) {
+        for (int j = 0; j < m[i].length; j++) {
+            System.out.print(m[i][j] + " ");
+        }
+        System.out.println();
+    }
+
+Saída:
+
+    1 2 3
+    4 5 6
+
+## 5. Traduzindo algoritmos para Java
+### Número primo
+    static boolean ehPrimo(int n) {
+        if (n < 2) return false;
+        for (int d = 2; d < n; d++) {
+            if (n % d == 0) return false;
+        }
+        return true;
+    }
+
+(Uma versão mais eficiente testa d apenas até a raiz de n: d * d <= n.)
+
+### Fibonacci
+    int a = 0, b = 1;
+    for (int i = 0; i < 6; i++) {
+        System.out.print(a + " ");
+        int c = a + b;
+        a = b;
+        b = c;
+    }
+
+Mostra: 0 1 1 2 3 5.
+
+### Maior elemento de um vetor
+    int maior = v[0];
+    for (int i = 1; i < v.length; i++) {
+        if (v[i] > maior) maior = v[i];
+    }
+
+### Média de notas lidas
+    Scanner t = new Scanner(System.in);
+    double soma = 0;
+    for (int i = 0; i < 4; i++) {
+        soma += t.nextDouble();
+    }
+    System.out.println(soma / 4);
+
+### Ordenação por bolha
+    for (int p = 0; p < v.length - 1; p++) {
+        for (int i = 0; i < v.length - 1 - p; i++) {
+            if (v[i] > v[i + 1]) {
+                int aux = v[i];
+                v[i] = v[i + 1];
+                v[i + 1] = aux;
+            }
+        }
+    }
+
+### Tabuada
+    for (int i = 1; i <= 10; i++) {
+        System.out.println(n + " x " + i + " = " + (n * i));
+    }
+
+## 6. Métodos estáticos simples
+Antes de ver classes, é útil saber escrever **métodos** (as "funções") dentro da classe principal, marcados com **static**:
+
+    public class Calc {
+        static int quadrado(int x) {
+            return x * x;
+        }
+
+        public static void main(String[] args) {
+            System.out.println(quadrado(5));   // 25
+        }
+    }
+
+A estrutura é: **static tipoDeRetorno nome(parâmetros) { ... return valor; }**. Se não devolve nada, o tipo é **void**.
+
+Java passa argumentos **por valor**: o método recebe uma cópia. Para tipos primitivos, o original não muda. Para vetores e objetos, a cópia é da **referência**: alterar o conteúdo muda o original, mas reatribuir o parâmetro (v = new int[3]) não.
+
+## 7. Erros comuns
+1. **Usar = em vez de ==** em condições com boolean.
+2. **Esquecer o break** no switch (efeito cascata).
+3. **Esquecer as chaves** e achar que a segunda linha pertence ao if.
+4. **Laço indo até <= length** (ArrayIndexOutOfBoundsException).
+5. **Confundir length (vetor) com length() (String)** e size() (listas).
+6. **Imprimir um vetor direto**, sem Arrays.toString.
+7. **Achar que b = a copia o vetor.**
+8. **Ponto e vírgula depois do if ou do for:** if (x > 0); {...} cria um if vazio, e o bloco executa sempre.
+9. **Alterar o elemento no for-each** esperando mudar o vetor.
+10. **Declarar a variável do for fora e usá-la depois sem querer.**
+
+## 8. Resumo
+- if/else if/else: a condição deve ser **boolean**; use sempre chaves.
+- **switch** aceita int, char, String e enum; sem break, ocorre **efeito cascata**; a forma com seta (->) não tem cascata.
+- **while** testa antes; **do-while** testa depois (roda ao menos uma vez); **for** tem inicialização, condição e atualização; **for-each** percorre coleções.
+- **break** sai do laço; **continue** pula para a próxima volta.
+- Vetores: tamanho fixo, índice de 0 a length - 1, **length** sem parênteses, são referências.
+- **Arrays.toString**, **sort**, **copyOf**, **equals**, **fill**, **binarySearch**.
+- Matriz: int[][] m; m.length é o número de linhas, m[0].length o de colunas.`},
+"nucleo7_3":{q:[["Qual a diferença entre classe e objeto?", ["Classe é o molde; objeto é uma instância criada a partir dele", "Classe é o objeto já criado; objeto é o molde", "São sinônimos"], 0, "A classe descreve como são os objetos; cada objeto é uma instância concreta, criada com new."], ["Qual palavra cria um objeto em Java?", ["create", "new", "make"], 1, "O operador new aloca o objeto no heap e devolve sua referência."], ["O que mostra?\n    Pessoa a = new Pessoa();\n    a.nome = \"Ana\";\n    Pessoa b = a;\n    b.nome = \"Bia\";\n    System.out.println(a.nome);", ["Ana", "Bia", "null"], 1, "b = a aponta para o mesmo objeto, então alterar por b muda o que a enxerga."], ["O que ocorre ao chamar um método em uma referência null?", ["Nada acontece", "NullPointerException", "O objeto é criado automaticamente"], 1, "Usar uma referência null para acessar atributos ou métodos lança NullPointerException."], ["Onde ficam armazenados os objetos criados com new?", ["Na pilha (stack)", "No monte (heap)", "No disco"], 1, "Objetos ficam no heap, e o coletor de lixo cuida da liberação."], ["Para que serve a palavra this?", ["Referenciar a própria classe pai", "Referenciar o objeto atual", "Criar um novo objeto"], 1, "this é a referência ao objeto que está executando o método."], ["Qual o problema?\n    void setNome(String nome) {\n        nome = nome;\n    }", ["O atributo nunca é alterado; falta this.nome = nome", "Não há problema", "O método deveria ser static"], 0, "Sem this, o parâmetro recebe ele mesmo, e o atributo continua inalterado."], ["O que o método toString faz?", ["Converte o objeto em número", "Devolve uma representação textual do objeto", "Apaga o objeto"], 1, "É chamado automaticamente em println e concatenações com texto."], ["Em Pessoa[] v = new Pessoa[3]; o que há em v[0]?", ["Um objeto Pessoa vazio", "null", "Zero"], 1, "O vetor é criado com posições null. Cada objeto precisa de seu próprio new."], ["Um atributo declarado como static:", ["É diferente para cada objeto", "É compartilhado por todos os objetos da classe", "Não pode ser alterado"], 1, "Atributos static pertencem à classe e são compartilhados por todas as instâncias."]],e:[["Crie a classe **Retangulo** com atributos base e altura (double) e um método area() que devolva a área. Use-a no main com base 5 e altura 3.", "    public class Retangulo {\n        double base;\n        double altura;\n\n        double area() {\n            return base * altura;\n        }\n    }\n\n    // no main:\n    Retangulo r = new Retangulo();\n    r.base = 5;\n    r.altura = 3;\n    System.out.println(r.area());   // 15.0"], ["Qual a saída?\n    Conta a = new Conta();\n    a.saldo = 100;\n    Conta b = new Conta();\n    b.saldo = 100;\n    Conta c = a;\n    c.saldo = 500;\n    System.out.println(a.saldo + \" \" + b.saldo + \" \" + (a == b) + \" \" + (a == c));", "c = a faz c apontar para o mesmo objeto de a. Alterar c.saldo altera o objeto de a. b é um objeto separado. Saída: **500.0 100.0 false true**."], ["Crie a classe **Produto** com nome e preco, um método aplicarDesconto(double percentual) que reduza o preço, e toString.", "    public class Produto {\n        String nome;\n        double preco;\n\n        void aplicarDesconto(double percentual) {\n            preco = preco - preco * percentual / 100;\n        }\n\n        @Override\n        public String toString() {\n            return nome + \" - R$ \" + preco;\n        }\n    }\n\nCom preço 200 e desconto de 10, passa a custar 180.0."], ["Por que este código lança exceção? Como corrigir?\n    Pessoa p;\n    p.nome = \"Ana\";", "A variável p foi declarada mas **nenhum objeto foi criado** (não há new). Em uma variável local, o compilador já recusa por não estar inicializada; em um atributo seria null, e causaria NullPointerException. A correção: **Pessoa p = new Pessoa();** antes de usar."], ["Qual a saída?\n    class Contador {\n        static int total = 0;\n        int meu = 0;\n        void incrementa() { total++; meu++; }\n    }\n    // main:\n    Contador x = new Contador();\n    Contador y = new Contador();\n    x.incrementa(); x.incrementa(); y.incrementa();\n    System.out.println(Contador.total + \" \" + x.meu + \" \" + y.meu);", "total é static (compartilhado): 3 chamadas, total = 3. meu é de cada objeto: x chamou 2 vezes (2), y chamou 1 vez (1). Saída: **3 2 1**."], ["Modele em classes: 'Uma biblioteca tem livros. Cada livro tem título, autor e pode estar emprestado ou disponível. É possível emprestar e devolver um livro.' Escreva a classe Livro.", "    public class Livro {\n        String titulo;\n        String autor;\n        boolean emprestado = false;\n\n        boolean emprestar() {\n            if (emprestado) return false;\n            emprestado = true;\n            return true;\n        }\n\n        void devolver() {\n            emprestado = false;\n        }\n    }\n\nSubstantivos viraram classe e atributos; verbos viraram métodos."], ["Escreva o método **depositar** da classe Conta de modo que valores negativos ou zero sejam ignorados, e devolva true se o depósito ocorreu.", "    boolean depositar(double valor) {\n        if (valor <= 0) {\n            return false;\n        }\n        saldo += valor;\n        return true;\n    }"], ["Explique a diferença entre as variáveis int x = 5; e Pessoa p = new Pessoa(); quanto ao que guardam.", "A variável **int x** guarda **diretamente o valor** 5. A variável **Pessoa p** guarda uma **referência** (um endereço) para um objeto que fica no heap. Copiar x copia o valor; copiar p (q = p) copia só a referência, e os dois nomes passam a apontar para o mesmo objeto."]],b:`## Antes de começar
+Até agora, nossos programas eram uma lista de comandos e funções soltas. Isso funciona para programas pequenos, mas fica **impossível de manter** quando o sistema cresce: imagine o sistema do PJe, com milhões de linhas. Para organizar programas grandes, surgiu a **Programação Orientada a Objetos (POO)**, e o Java é uma das linguagens que mais a usam.
+
+A POO é **o tema mais cobrado** nas provas de Java. Vamos aprendê-la com calma, em várias aulas. Esta é a primeira: **classes e objetos**.
+
+Ao final você será capaz de:
+- explicar o que é classe, objeto, atributo e método;
+- criar classes e instanciar objetos com new;
+- usar this, null e referências;
+- entender a diferença entre pilha (stack) e monte (heap);
+- reconhecer NullPointerException e saber evitá-la;
+- escrever o método toString;
+- modelar situações reais como classes.
+
+## 1. A ideia: pensar em objetos
+Olhe ao seu redor. Você vê objetos: um celular, um carro, uma caneta. Cada objeto tem:
+- **características** (cor, marca, tamanho, estado): os **atributos**;
+- **comportamentos** (ligar, acelerar, escrever): os **métodos**.
+
+Na POO, o programa é uma **sociedade de objetos** que trocam mensagens. Em vez de pensar "primeiro faço isso, depois aquilo", você pensa: "quais são as coisas do meu problema, o que elas sabem e o que elas fazem?".
+
+**Exemplo: sistema de uma biblioteca.** As "coisas" são Livro, Leitor, Empréstimo. Um Livro **sabe** seu título e autor (atributos). Um Livro **faz** coisas como "emprestar" e "devolver" (métodos).
+
+## 2. Classe x objeto
+Essa é a distinção central, e cai sempre em prova.
+
+**Classe** é o **molde**, a **planta**, a **receita**: descreve como serão os objetos de um tipo. **Objeto** é uma **coisa concreta** criada a partir desse molde. Também se diz **instância** da classe.
+
+**Analogias:**
+- **Forma de bolo e bolos:** uma forma (classe) produz vários bolos (objetos). Cada bolo é diferente (sabor, cobertura), mas todos têm o formato da forma.
+- **Planta de uma casa e casas:** a planta (classe) define quartos, banheiros. Com ela se constroem várias casas (objetos), cada uma com sua cor e seus moradores.
+- **Ficha de cadastro em branco e fichas preenchidas.**
+
+Uma classe é escrita **uma vez**; dela podem sair **quantos objetos você quiser**, cada um com seus próprios valores de atributos.
+
+## 3. Criando uma classe
+Vamos criar a classe **Pessoa**, com nome e idade, e um comportamento.
+
+    public class Pessoa {
+        // atributos (o que a pessoa SABE)
+        String nome;
+        int idade;
+
+        // método (o que a pessoa FAZ)
+        void apresentar() {
+            System.out.println("Olá, sou " + nome + " e tenho " + idade + " anos.");
+        }
+    }
+
+- **Atributos** (também chamados de campos ou variáveis de instância): variáveis declaradas **dentro da classe**, fora dos métodos.
+- **Métodos**: funções que pertencem à classe e descrevem o comportamento.
+
+O arquivo é Pessoa.java.
+
+## 4. Criando objetos: new
+Em outra classe (por exemplo, a que tem o main), criamos objetos:
+
+    public class Programa {
+        public static void main(String[] args) {
+            Pessoa p1 = new Pessoa();
+            p1.nome = "Ana";
+            p1.idade = 20;
+
+            Pessoa p2 = new Pessoa();
+            p2.nome = "Bruno";
+            p2.idade = 35;
+
+            p1.apresentar();
+            p2.apresentar();
+        }
+    }
+
+Saída:
+
+    Olá, sou Ana e tenho 20 anos.
+    Olá, sou Bruno e tenho 35 anos.
+
+Vamos entender:
+- **Pessoa p1** declara uma variável do tipo Pessoa (uma "caixa" para guardar uma pessoa).
+- **new Pessoa()** **cria** o objeto na memória.
+- O **=** liga a variável ao objeto criado.
+- **p1.nome** acessa o atributo nome do objeto p1 (o ponto significa "de").
+- **p1.apresentar()** chama o método no objeto p1.
+
+**Cada objeto tem seus próprios atributos.** Alterar p1.nome não muda p2.nome.
+
+## 5. Variável de objeto guarda uma referência
+Este é o conceito mais importante e mais mal entendido. Variáveis de **tipos primitivos** guardam o **valor**. Variáveis de **objetos** guardam uma **referência** (um "endereço") para o objeto, que fica em outro lugar da memória.
+
+**Analogia: o controle remoto.** A variável é o controle remoto; o objeto é a televisão. O controle não **é** a TV, apenas **aponta** para ela. Dois controles podem comandar a mesma TV.
+
+    Pessoa a = new Pessoa();
+    a.nome = "Ana";
+    Pessoa b = a;          // b recebe a MESMA referência
+    b.nome = "Bia";
+    System.out.println(a.nome);   // Bia!
+
+Escrever b = a **não cria um novo objeto**: cria um **segundo controle** para a mesma TV. Mexer por b muda o que a enxerga. (É o mesmo comportamento dos vetores.)
+
+Para ter dois objetos independentes, é preciso dois new.
+
+### Comparando objetos: == x equals
+    Pessoa x = new Pessoa();
+    Pessoa y = new Pessoa();
+    System.out.println(x == y);   // false: são objetos diferentes
+
+O == compara **referências** (se é o mesmo objeto). Para comparar o **conteúdo**, é preciso o método equals, que a classe precisa sobrescrever (veremos mais adiante).
+
+## 6. Memória: pilha (stack) e monte (heap)
+Duas áreas da memória importam:
+- **Pilha (stack):** guarda as **variáveis locais** e as chamadas de métodos. É rápida, e se esvazia sozinha quando o método termina.
+- **Monte (heap):** guarda os **objetos** criados com new. Ele é gerenciado pelo **coletor de lixo**, que libera objetos que ninguém mais referencia.
+
+No exemplo, as variáveis p1 e p2 (as "referências") ficam na **pilha**, e os objetos Pessoa ficam no **monte**.
+
+    pilha                    monte
+    p1 ----------------->   [Pessoa: nome="Ana", idade=20]
+    p2 ----------------->   [Pessoa: nome="Bruno", idade=35]
+
+Quando um objeto **perde todas as referências**, vira "lixo" e o coletor pode removê-lo:
+
+    Pessoa p = new Pessoa();
+    p = null;     // o objeto perdeu a referência: elegível para coleta
+
+## 7. null e o NullPointerException
+**null** significa "**não aponta para nenhum objeto**": é um controle remoto sem TV.
+
+    Pessoa p = null;
+    p.apresentar();    // NullPointerException!
+
+Chamar um método ou acessar um atributo por uma referência **null** causa **NullPointerException**, o erro de execução mais famoso do Java.
+
+Atributos de objetos que não foram inicializados valem **null** automaticamente (por exemplo, String nome em um objeto novo). Os numéricos valem 0 e os boolean, false.
+
+**Como evitar:** teste antes de usar: if (p != null) { p.apresentar(); }. E inicialize os atributos.
+
+## 8. Métodos com parâmetros e retorno
+Os métodos de um objeto podem receber dados e devolver resultados.
+
+    public class Conta {
+        String titular;
+        double saldo;
+
+        void depositar(double valor) {
+            saldo = saldo + valor;
+        }
+
+        boolean sacar(double valor) {
+            if (valor <= saldo) {
+                saldo = saldo - valor;
+                return true;
+            }
+            return false;
+        }
+
+        double consultarSaldo() {
+            return saldo;
+        }
+    }
+
+Uso:
+
+    Conta c = new Conta();
+    c.titular = "Ana";
+    c.depositar(500);
+    boolean ok = c.sacar(200);              // true
+    System.out.println(c.consultarSaldo()); // 300.0
+    System.out.println(c.sacar(1000));      // false
+
+Observe que os métodos **usam diretamente os atributos** do objeto (saldo) sem precisar passar o saldo como parâmetro: eles "enxergam" o próprio objeto.
+
+## 9. A palavra this
+**this** é uma referência ao **próprio objeto** que está executando o método. Ela é essencial quando o nome de um parâmetro é igual ao de um atributo:
+
+    void definirNome(String nome) {
+        this.nome = nome;   // atributo = parâmetro
+    }
+
+Sem o this, nome = nome atribuiria o parâmetro a ele mesmo, e o atributo ficaria sem mudar (um erro silencioso muito comum).
+
+Leia **this.nome** como "o nome **deste** objeto".
+
+## 10. O método toString
+Se você imprimir um objeto diretamente, o Java mostra algo como Pessoa@1b6d3586 (nome da classe e um código). Para mostrar algo legível, **sobrescrevemos** o método **toString**:
+
+    public class Pessoa {
+        String nome;
+        int idade;
+
+        @Override
+        public String toString() {
+            return nome + " (" + idade + " anos)";
+        }
+    }
+
+    System.out.println(p1);   // Ana (20 anos)
+
+O println chama automaticamente toString. A anotação **@Override** diz que estamos sobrescrevendo um método herdado (de Object, a classe mãe de todas), e faz o compilador conferir se escrevemos certo.
+
+## 11. Vários objetos: vetor de objetos
+    Pessoa[] turma = new Pessoa[3];
+    turma[0] = new Pessoa();
+    turma[0].nome = "Ana";
+
+Cuidado: new Pessoa[3] cria **três posições vazias (null)**, e não três pessoas. Cada objeto ainda precisa do seu new. Esquecer isso causa NullPointerException.
+
+## 12. Atributos de classe: static
+Um atributo **static** pertence à **classe**, e não a cada objeto: **todos os objetos compartilham o mesmo valor**.
+
+    public class Aluno {
+        String nome;
+        static int totalAlunos = 0;   // compartilhado
+
+        void matricular() {
+            totalAlunos++;
+        }
+    }
+
+    Aluno a = new Aluno(); a.matricular();
+    Aluno b = new Aluno(); b.matricular();
+    System.out.println(Aluno.totalAlunos);   // 2
+
+Acessa-se por **NomeDaClasse.atributo**. Métodos static também pertencem à classe (como Math.sqrt) e **não podem usar atributos de instância** diretamente, porque não há objeto ("this") nesse contexto. É por isso que o main, que é static, precisa criar objetos para usar os atributos da classe.
+
+## 13. Modelando: do problema às classes
+Um roteiro simples:
+1. **Leia o enunciado** e sublinhe os **substantivos**: são candidatos a classes.
+2. Para cada um, liste o que ele **sabe** (atributos) e o que ele **faz** (métodos, normalmente verbos).
+3. Defina como as classes se **relacionam** (uma conta pertence a um cliente).
+
+**Exemplo:** "Um cliente possui uma conta bancária, onde pode depositar e sacar."
+- Classe Cliente: atributos nome, cpf.
+- Classe Conta: atributos saldo, titular; métodos depositar, sacar, consultarSaldo.
+- Relação: a Conta tem um Cliente como titular.
+
+### Diagrama de classes (UML, resumo)
+O diagrama de classes representa cada classe em uma caixa com três partes:
+
+    +------------------+
+    |      Conta       |
+    +------------------+
+    | - saldo: double  |
+    | - titular: String|
+    +------------------+
+    | + depositar(v)   |
+    | + sacar(v): bool |
+    +------------------+
+
+O sinal **+** indica público e **-** indica privado (veremos na próxima aula). Esse tipo de diagrama também cai em provas.
+
+## 14. Exemplo completo: uma conta bancária
+    public class Conta {
+        String titular;
+        double saldo;
+
+        void depositar(double valor) {
+            if (valor > 0) {
+                saldo += valor;
+            }
+        }
+
+        boolean sacar(double valor) {
+            if (valor > 0 && valor <= saldo) {
+                saldo -= valor;
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public String toString() {
+            return titular + ": R$ " + saldo;
+        }
+    }
+
+    public class Banco {
+        public static void main(String[] args) {
+            Conta c1 = new Conta();
+            c1.titular = "Ana";
+            c1.depositar(1000);
+            c1.sacar(300);
+
+            Conta c2 = new Conta();
+            c2.titular = "Bruno";
+            c2.depositar(50);
+            c2.sacar(80);   // recusado: saldo insuficiente
+
+            System.out.println(c1);
+            System.out.println(c2);
+        }
+    }
+
+Saída:
+
+    Ana: R$ 700.0
+    Bruno: R$ 50.0
+
+## 15. Erros comuns
+1. **Esquecer o new** (declarar a variável e usá-la sem criar o objeto: NullPointerException).
+2. **Achar que b = a copia o objeto.**
+3. **Comparar objetos com ==** esperando comparar o conteúdo.
+4. **Esquecer o this** quando o parâmetro tem o mesmo nome do atributo.
+5. **Criar um vetor de objetos e não criar cada objeto.**
+6. **Usar atributo de instância dentro de método static.**
+7. **Confundir classe e objeto**: Pessoa é a classe; p1 é o objeto.
+8. **Esquecer que cada objeto tem seus próprios atributos** (exceto os static).
+
+## 16. Resumo
+- **Classe** é o molde; **objeto** é a instância criada com **new**.
+- **Atributos** são os dados; **métodos** são os comportamentos.
+- Variáveis de objeto guardam **referências**; b = a compartilha o mesmo objeto.
+- Objetos ficam no **heap**; referências e variáveis locais, na **stack**; o **coletor de lixo** libera objetos sem referências.
+- **null** indica ausência de objeto; usá-lo causa **NullPointerException**.
+- **this** é o próprio objeto; **toString** devolve a representação em texto.
+- Atributos e métodos **static** pertencem à classe, não aos objetos.
+- Modele problemas pensando em substantivos (classes), características (atributos) e verbos (métodos).`},
+"nucleo7_4":{q:[["Qual destas afirmações sobre construtores é correta?", ["Têm o mesmo nome da classe e não têm tipo de retorno", "Devem ter retorno void", "Só podem existir um por classe"], 0, "Construtor tem o nome da classe, sem retorno, e a classe pode ter vários (sobrecarga)."], ["Uma classe declara apenas o construtor Pessoa(String nome). O que acontece com new Pessoa()?", ["Funciona, usa o construtor padrão", "Erro de compilação, pois o construtor padrão deixou de existir", "Cria a pessoa com nome null"], 1, "Ao declarar qualquer construtor, o Java deixa de gerar o construtor padrão."], ["Qual modificador torna um atributo acessível somente dentro da própria classe?", ["protected", "private", "public"], 1, "private restringe o acesso à classe onde foi declarado."], ["O que é encapsulamento?", ["Herdar atributos de outra classe", "Esconder os detalhes internos e expor uma interface controlada", "Criar vários métodos com o mesmo nome"], 1, "Proteger o estado interno do objeto e permitir acesso apenas por métodos públicos."], ["Qual dos pares caracteriza sobrecarga?", ["int f(int x) e double f(int x)", "int f(int x) e int f(int x, int y)", "int f(int x) em uma classe e a mesma assinatura em uma subclasse"], 1, "Sobrecarga exige parâmetros diferentes. Só o retorno diferente dá erro, e a redefinição em subclasse é sobrescrita."], ["Onde deve aparecer a chamada this(...) em um construtor?", ["Em qualquer lugar", "Na primeira linha", "Na última linha"], 1, "A chamada a outro construtor da mesma classe deve ser a primeira instrução."], ["Qual modificador permite acesso na própria classe, no mesmo pacote e em subclasses de outros pacotes?", ["private", "protected", "(nenhum)"], 1, "protected inclui pacote e subclasses. O acesso de pacote não alcança subclasses em outros pacotes."], ["Por que se deve sobrescrever hashCode ao sobrescrever equals?", ["Porque o compilador exige", "Porque objetos iguais devem ter o mesmo hashCode para coleções baseadas em hash funcionarem", "Para acelerar o toString"], 1, "HashMap e HashSet usam hashCode para localizar objetos. Se objetos iguais tiverem hashes diferentes, as buscas falham."], ["Um atributo declarado como 'private final String cpf;' sem setter faz a classe ser:", ["Mutável", "Parcialmente ou totalmente imutável em relação a esse atributo", "Abstrata"], 1, "final permite uma única atribuição, e sem setter o valor nunca muda depois do construtor."], ["O que acontece se um método tiver 'void' no nome do construtor, como public void Pessoa()?", ["É um construtor normal", "É um método comum que apenas tem o mesmo nome da classe", "Erro de compilação sempre"], 1, "Com tipo de retorno, deixa de ser construtor e vira um método comum."]],e:[["Crie a classe **Aluno** com nome e nota privados, construtor com nome, getters e um setNota que só aceite valores de 0 a 10.", "    public class Aluno {\n        private String nome;\n        private double nota;\n\n        public Aluno(String nome) {\n            this.nome = nome;\n        }\n\n        public String getNome() { return nome; }\n        public double getNota() { return nota; }\n\n        public void setNota(double nota) {\n            if (nota >= 0 && nota <= 10) {\n                this.nota = nota;\n            }\n        }\n    }"], ["O código abaixo não compila. Explique o motivo.\n    public class Carro {\n        private String modelo;\n        public Carro(String modelo) { this.modelo = modelo; }\n    }\n    // em outra classe:\n    Carro c = new Carro();", "A classe define um construtor com parâmetro, então o Java **não gera mais o construtor padrão**. new Carro() sem argumentos não existe. Soluções: chamar new Carro(\"Fusca\") ou adicionar um construtor sem parâmetros."], ["Faça sobrecarga: escreva três métodos **area** — um para quadrado (1 lado), um para retângulo (base e altura) e um para círculo (raio, com double).", "    double area(int lado) { return lado * lado; }\n    double area(int base, int altura) { return base * altura; }\n    double area(double raio) { return Math.PI * raio * raio; }\n\nAtenção: area(int) e area(double) distinguem-se pelo tipo do parâmetro. A chamada area(5) usa a versão int; area(2.0), a double."], ["Por que este getter é perigoso para o encapsulamento?\n    private int[] notas = {7, 8, 9};\n    public int[] getNotas() { return notas; }", "Devolve a **referência** ao vetor interno. Quem chamar getNotas() pode alterar os elementos diretamente (getNotas()[0] = 0), burlando as regras da classe. Uma solução é devolver uma cópia: return notas.clone();"], ["Complete a classe com um construtor sem parâmetros que use valores padrão, reutilizando o outro construtor:\n    public class Livro {\n        private String titulo;\n        private int paginas;\n        public Livro(String titulo, int paginas) { ... }\n    }", "    public Livro() {\n        this(\"Sem título\", 0);\n    }\n\nO this(...) reaproveita o construtor completo e precisa ser a primeira linha."], ["Dado o código, diga qual será a saída:\n    class A {\n        private int x = 5;\n        public int getX() { return x; }\n    }\n    A a = new A();\n    System.out.println(a.getX());\n    // a.x = 10;  (linha comentada)", "Mostra **5**. A linha comentada, se fosse ativada, daria erro de compilação, porque x é private e não pode ser acessado de fora da classe A."], ["Escreva equals e hashCode para a classe Ponto (int x, int y), considerando iguais pontos com as mesmas coordenadas.", "    @Override\n    public boolean equals(Object o) {\n        if (this == o) return true;\n        if (o == null || getClass() != o.getClass()) return false;\n        Ponto p = (Ponto) o;\n        return x == p.x && y == p.y;\n    }\n\n    @Override\n    public int hashCode() {\n        return java.util.Objects.hash(x, y);\n    }"]],b:`## Antes de começar
+Na aula anterior você criou classes e objetos, mas havia um problema sério: qualquer parte do programa podia fazer isto:
+
+    Conta c = new Conta();
+    c.saldo = -5000;      // saldo negativo sem nenhuma regra!
+
+Isso quebra a segurança do sistema. E criar um objeto e depois preencher atributo por atributo é trabalhoso e propenso a esquecimentos. Esta aula resolve os dois problemas com três ferramentas da POO:
+- **construtores**: garantem que o objeto nasça já preenchido e válido;
+- **encapsulamento**: protege os dados e controla como são acessados;
+- **sobrecarga**: permite vários métodos com o mesmo nome.
+
+Ao final você será capaz de:
+- escrever construtores (padrão e com parâmetros) e usar this(...);
+- aplicar os modificadores private, public, protected e o acesso de pacote;
+- criar getters e setters com validação;
+- explicar encapsulamento e por que ele é um pilar da POO;
+- fazer sobrecarga de métodos e de construtores;
+- entender equals e hashCode de forma introdutória.
+
+## 1. Construtores
+**Construtor** é um **método especial**, executado **automaticamente** quando o objeto é criado com **new**. Serve para **inicializar** o objeto.
+
+**Analogia: a maternidade.** Quando um bebê nasce, já recebe nome, data e documento. O construtor é esse "ato de nascimento": o objeto já vem ao mundo com o essencial preenchido.
+
+### Regras do construtor (muito cobradas)
+1. Tem **o mesmo nome da classe**.
+2. **Não tem tipo de retorno**, nem void.
+3. É chamado **pelo new**.
+4. Uma classe pode ter **vários construtores** (sobrecarga).
+
+    public class Pessoa {
+        String nome;
+        int idade;
+
+        public Pessoa(String nome, int idade) {
+            this.nome = nome;
+            this.idade = idade;
+        }
+    }
+
+    Pessoa p = new Pessoa("Ana", 20);
+
+Agora o objeto nasce completo em uma linha.
+
+### O construtor padrão (default)
+Se você **não escreve nenhum construtor**, o Java cria sozinho um **construtor padrão**, sem parâmetros e sem fazer nada. Por isso new Pessoa() funcionava na aula anterior.
+
+**Pegadinha:** assim que você escreve **qualquer** construtor, o Java **deixa de criar o padrão**. No exemplo acima, new Pessoa() deixa de compilar. Se precisar dos dois, escreva os dois.
+
+### Vários construtores e this(...)
+    public class Pessoa {
+        String nome;
+        int idade;
+
+        public Pessoa() {
+            this("Sem nome", 0);     // chama o outro construtor
+        }
+
+        public Pessoa(String nome) {
+            this(nome, 0);
+        }
+
+        public Pessoa(String nome, int idade) {
+            this.nome = nome;
+            this.idade = idade;
+        }
+    }
+
+**this(...)** chama **outro construtor da mesma classe** e deve ser a **primeira linha** do construtor. Evita repetir código.
+
+### Ordem de inicialização
+Ao criar um objeto, acontece: (1) os atributos recebem valores padrão (0, false, null); (2) os valores iniciais declarados nos atributos são atribuídos; (3) o corpo do construtor executa.
+
+## 2. Encapsulamento
+**Encapsulamento** é **esconder os detalhes internos** de uma classe e expor apenas o necessário, por meio de uma **interface pública**. É um dos **quatro pilares da POO** (junto com herança, polimorfismo e abstração).
+
+**Analogia: o carro.** Você dirige usando volante, pedais e câmbio (a interface pública). Não mexe diretamente no motor, nas válvulas e na injeção (o interior protegido). Se pudesse, poderia estragar o carro. O fabricante pode trocar o motor, e você continua dirigindo do mesmo jeito.
+
+**Analogia: o caixa eletrônico.** Você não abre o cofre. Pede um saque por uma tela, e o sistema valida as regras.
+
+### Como se faz em Java
+1. Declare os atributos como **private** (acessíveis só dentro da própria classe).
+2. Ofereça métodos **public** para ler (**getters**) e alterar (**setters**) os dados, **com validação**.
+
+    public class Conta {
+        private double saldo;
+        private String titular;
+
+        public Conta(String titular) {
+            this.titular = titular;
+        }
+
+        public double getSaldo() {
+            return saldo;
+        }
+
+        public String getTitular() {
+            return titular;
+        }
+
+        public void depositar(double valor) {
+            if (valor > 0) {
+                saldo += valor;
+            }
+        }
+
+        public boolean sacar(double valor) {
+            if (valor > 0 && valor <= saldo) {
+                saldo -= valor;
+                return true;
+            }
+            return false;
+        }
+    }
+
+Agora c.saldo = -5000 **não compila** fora da classe. A única forma de alterar o saldo é por depositar e sacar, que **protegem as regras**.
+
+Observe que **não há setSaldo**: o saldo só muda por operações de negócio. Nem todo atributo precisa de setter. Atributos que não devem mudar podem ser final.
+
+### Getters e setters
+Por convenção:
+- **getX()** devolve o valor de x. Para boolean, é comum **isX()**.
+- **setX(valor)** altera x, normalmente com validação.
+
+    public void setIdade(int idade) {
+        if (idade >= 0 && idade <= 130) {
+            this.idade = idade;
+        }
+    }
+
+    public int getIdade() {
+        return idade;
+    }
+
+### Benefícios do encapsulamento
+- **Segurança:** dados sempre em estado válido.
+- **Manutenção:** dá para mudar a implementação interna sem afetar quem usa a classe.
+- **Controle:** é possível criar atributos somente leitura (só getter) ou calculados.
+- **Reuso e clareza:** quem usa a classe só precisa saber o que ela faz, e não como.
+
+## 3. Modificadores de acesso
+Controlam **quem pode ver** uma classe, atributo ou método.
+
+| modificador | a própria classe | mesmo pacote | subclasses (outro pacote) | qualquer lugar |
+|---|---|---|---|---|
+| **private** | sim | não | não | não |
+| (nenhum, "pacote") | sim | sim | não | não |
+| **protected** | sim | sim | sim | não |
+| **public** | sim | sim | sim | sim |
+
+**Como lembrar:** do mais restrito (private) ao mais aberto (public). O "sem modificador" (default ou pacote) vale para quem está no **mesmo pacote**.
+
+Regra de ouro: **atributos private, métodos públicos só quando necessário**. Quanto menos exposto, melhor.
+
+Uma classe de nível superior só pode ser **public** ou de pacote (private e protected não se aplicam a ela).
+
+## 4. Pacotes e importação
+Pacotes organizam as classes, como pastas:
+
+    package br.jus.trf2.contas;
+
+    import java.util.ArrayList;
+    import java.util.List;
+
+- O **package** é a primeira linha do arquivo.
+- O nome do pacote corresponde à estrutura de **pastas**.
+- **import** permite usar uma classe de outro pacote pelo nome simples. java.lang (String, Math, System) é importado automaticamente.
+- import java.util.*; importa todas as classes do pacote (mas não os subpacotes).
+
+## 5. Sobrecarga (overloading)
+**Sobrecarga** é ter **vários métodos com o mesmo nome**, mas com **parâmetros diferentes** (na **quantidade**, no **tipo** ou na **ordem** dos tipos).
+
+    public class Calculadora {
+        int somar(int a, int b) { return a + b; }
+        int somar(int a, int b, int c) { return a + b + c; }
+        double somar(double a, double b) { return a + b; }
+    }
+
+    Calculadora c = new Calculadora();
+    c.somar(2, 3);          // usa a primeira (5)
+    c.somar(1, 2, 3);       // usa a segunda (6)
+    c.somar(1.5, 2.5);      // usa a terceira (4.0)
+
+O compilador escolhe qual executar **olhando os argumentos** da chamada. Exemplo famoso: System.out.println é sobrecarregado para int, String, double, boolean etc.
+
+### Regras (caem em prova)
+- A diferença precisa estar na **lista de parâmetros**.
+- Mudar **só o tipo de retorno não é sobrecarga**: int f(int x) e double f(int x) dão erro de compilação.
+- Mudar **só o nome do parâmetro** também não.
+- Construtores também podem ser sobrecarregados.
+- **Não confunda** sobrecarga (mesma classe, mesmo nome, parâmetros diferentes) com **sobrescrita** (subclasse redefine um método herdado; veremos na aula de herança).
+
+## 6. Atributos final e imutabilidade
+Um atributo **final** só pode receber valor **uma vez** (na declaração ou no construtor):
+
+    public class Cpf {
+        private final String numero;
+
+        public Cpf(String numero) {
+            this.numero = numero;
+        }
+
+        public String getNumero() {
+            return numero;
+        }
+    }
+
+Sem setter e com final, o objeto é **imutável**: depois de criado, nunca muda. Imutabilidade deixa o código mais seguro (a classe String é imutável).
+
+## 7. Os métodos da classe Object
+Toda classe em Java **herda de Object** (mesmo sem declarar). Três métodos importantes:
+- **toString()**: representação em texto.
+- **equals(Object o)**: define quando dois objetos são "iguais".
+- **hashCode()**: um número inteiro associado ao objeto, usado por coleções como HashMap e HashSet.
+
+### equals
+O padrão herdado de Object compara **referências** (igual ao ==). Para comparar o **conteúdo**, sobrescrevemos:
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Pessoa outra = (Pessoa) o;
+        return idade == outra.idade && nome.equals(outra.nome);
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(nome, idade);
+    }
+
+**Contrato (cai em prova):** se dois objetos são iguais pelo equals, **devem ter o mesmo hashCode**. Por isso, **sempre sobrescreva os dois juntos**. Se não, HashSet e HashMap não funcionam direito com seus objetos.
+
+## 8. Exemplo completo: classe imutável e classe encapsulada
+    public class Produto {
+        private final String codigo;
+        private String nome;
+        private double preco;
+
+        public Produto(String codigo, String nome, double preco) {
+            this.codigo = codigo;
+            this.nome = nome;
+            setPreco(preco);
+        }
+
+        public String getCodigo() { return codigo; }
+        public String getNome() { return nome; }
+        public double getPreco() { return preco; }
+
+        public void setPreco(double preco) {
+            if (preco < 0) {
+                throw new IllegalArgumentException("Preço negativo");
+            }
+            this.preco = preco;
+        }
+
+        public void aplicarDesconto(double percentual) {
+            setPreco(preco - preco * percentual / 100);
+        }
+
+        @Override
+        public String toString() {
+            return codigo + " - " + nome + ": R$ " + preco;
+        }
+    }
+
+Reparos: o código é final (não muda); o preço só muda pelo setPreco, que valida; o construtor usa o próprio setter para reaproveitar a validação.
+
+## 9. Erros comuns
+1. **Atributos públicos** (quebram o encapsulamento).
+2. **Escrever void ou tipo de retorno no construtor** (vira um método comum, e não um construtor).
+3. **Nome do construtor diferente do nome da classe.**
+4. **Esquecer que, ao criar um construtor, o padrão some.**
+5. **this(...) fora da primeira linha.**
+6. **Tentar sobrecarga mudando só o retorno.**
+7. **Sobrescrever equals sem hashCode.**
+8. **Getter que devolve um vetor ou lista interna** (quem receber poderá alterá-la, burlando o encapsulamento).
+9. **Setter sem validação**, que apenas repete o atributo público.
+
+## 10. Resumo
+- **Construtor**: mesmo nome da classe, sem retorno, executado pelo new. Criar um construtor remove o padrão. **this(...)** chama outro construtor (primeira linha).
+- **Encapsulamento**: atributos **private**, acesso por **getters/setters** públicos com validação.
+- Modificadores: **private** (só a classe), **pacote** (mesmo pacote), **protected** (pacote e subclasses), **public** (todos).
+- **Sobrecarga**: mesmo nome, parâmetros diferentes; o retorno sozinho não basta.
+- **final** em atributo: só recebe valor uma vez; sem setters, a classe é imutável.
+- Sobrescreva **equals e hashCode** juntos para comparar por conteúdo.`},
+"nucleo7_5":{q:[["Qual palavra-chave indica que uma classe herda de outra em Java?", ["implements", "extends", "inherits"], 1, "extends é usada para herança entre classes. implements é para interfaces."], ["Em Java, uma classe pode estender quantas classes diretamente?", ["Apenas uma", "Duas", "Quantas quiser"], 0, "Java tem herança simples de classes. A herança múltipla de tipos se dá por interfaces."], ["Qual a saída?\n    class A { A() { System.out.print(\"A\"); } }\n    class B extends A { B() { System.out.print(\"B\"); } }\n    new B();", ["B", "AB", "BA"], 1, "O construtor da superclasse executa antes. Primeiro A, depois B."], ["O que acontece com 'Animal a = new Cachorro(); a.abanarRabo();' se abanarRabo existe só em Cachorro?", ["Executa normalmente", "Erro de compilação, pois a variável é do tipo Animal", "Lança exceção apenas em execução"], 1, "O compilador só permite chamar o que o tipo da variável (Animal) declara."], ["Qual a saída?\n    class Animal { void som() { System.out.print(\"X\"); } }\n    class Gato extends Animal { void som() { System.out.print(\"Miau\"); } }\n    Animal a = new Gato();\n    a.som();", ["X", "Miau", "Erro"], 1, "Pela ligação dinâmica, executa o método do objeto real (Gato)."], ["Qual a principal diferença entre sobrecarga e sobrescrita?", ["Sobrecarga tem parâmetros diferentes na mesma classe; sobrescrita redefine, com a mesma assinatura, um método herdado", "São a mesma coisa", "Sobrescrita muda o tipo dos parâmetros"], 0, "Sobrecarga: mesmo nome, parâmetros diferentes. Sobrescrita: mesma assinatura em uma subclasse."], ["O que ocorre em: Animal a = new Gato(); Cachorro c = (Cachorro) a;?", ["Compila e executa normalmente", "Compila, mas lança ClassCastException ao executar", "Não compila"], 1, "O cast é aceito pelo compilador (Cachorro é um Animal), mas o objeto real é um Gato, o que falha em execução."], ["Uma classe declarada como 'final':", ["Não pode ser instanciada", "Não pode ser estendida", "Não pode ter métodos"], 1, "final em classe impede que ela seja herdada, como String."], ["Qual relação indica que a HERANÇA é adequada?", ["'tem um'", "'é um'", "'usa um'"], 1, "Herança modela 'é um'. 'Tem um' é composição."], ["Para que serve a anotação @Override?", ["Fazer o método ser executado mais rápido", "Pedir ao compilador que confira se o método realmente sobrescreve um da superclasse", "Impedir a herança"], 1, "Se a assinatura não bater com um método herdado, o compilador acusa erro."]],e:[["Crie a hierarquia Forma, Circulo e Retangulo. Forma tem o método area() que devolve 0. Circulo e Retangulo sobrescrevem. Em um vetor de Forma, some todas as áreas.", "    class Forma {\n        double area() { return 0; }\n    }\n    class Circulo extends Forma {\n        double raio;\n        Circulo(double raio) { this.raio = raio; }\n        @Override double area() { return Math.PI * raio * raio; }\n    }\n    class Retangulo extends Forma {\n        double b, h;\n        Retangulo(double b, double h) { this.b = b; this.h = h; }\n        @Override double area() { return b * h; }\n    }\n\n    Forma[] fs = { new Circulo(1), new Retangulo(2, 3) };\n    double total = 0;\n    for (Forma f : fs) total += f.area();\n    // total = 3.1416 + 6 = 9.1416"], ["Qual será a saída?\n    class P { void f() { System.out.print(\"P\"); } void g() { f(); } }\n    class F extends P { void f() { System.out.print(\"F\"); } }\n    new F().g();", "g() é herdado de P, e dentro dele f() é chamado em um objeto que é um F. Pela ligação dinâmica, executa f() de F. Saída: **F**."], ["O código não compila. Corrija.\n    class Pessoa {\n        String nome;\n        Pessoa(String nome) { this.nome = nome; }\n    }\n    class Aluno extends Pessoa {\n        int ra;\n        Aluno(int ra) { this.ra = ra; }\n    }", "O construtor de Aluno chama implicitamente super(), mas Pessoa não tem construtor sem argumentos. Correção: Aluno(String nome, int ra) { super(nome); this.ra = ra; }"], ["Qual a saída?\n    class A { int x = 1; }\n    class B extends A { int x = 2; }\n    A a = new B();\n    System.out.println(a.x);", "Atributos **não têm polimorfismo**: valem pelo tipo da variável (A). Saída: **1**."], ["Escreva um trecho que percorra um vetor de Animal e chame abanarRabo() apenas nos Cachorros.", "    for (Animal a : animais) {\n        if (a instanceof Cachorro) {\n            Cachorro c = (Cachorro) a;\n            c.abanarRabo();\n        }\n    }\n\nOu, no Java 16+: if (a instanceof Cachorro c) { c.abanarRabo(); }"], ["Classifique cada relação como herança ou composição: (a) Carro e Motor; (b) Gerente e Funcionário; (c) Casa e Cozinha; (d) Cachorro e Animal.", "(a) Carro **tem um** Motor: composição. (b) Gerente **é um** Funcionário: herança. (c) Casa **tem uma** Cozinha: composição. (d) Cachorro **é um** Animal: herança."], ["Por que este método não pode sobrescrever o da superclasse?\n    class A { public void f() {} }\n    class B extends A { void f() {} }", "Porque reduz a visibilidade: o método da superclasse é **public** e o da subclasse ficou com acesso de pacote, que é mais restrito. Erro de compilação. O correto é public void f()."]],b:`## Antes de começar
+Imagine que você está criando um sistema para um tribunal, com **servidores**: analistas, técnicos, juízes e estagiários. Todos têm nome, matrícula e salário, e todos podem "tomar posse". Mas cada tipo tem particularidades: o juiz tem varas, o analista tem especialidade. Você escreveria o código de nome, matrícula e salário **cinco vezes**?
+
+A **herança** resolve isso: você escreve o comum **uma vez**, em uma classe geral, e as classes específicas **herdam** tudo e acrescentam o que for particular. E o **polimorfismo** permite tratar todos esses objetos de forma uniforme, cada um respondendo "do seu jeito".
+
+Herança e polimorfismo são **dois dos quatro pilares** da POO e caem em **praticamente toda prova** de Java.
+
+Ao final você será capaz de:
+- criar subclasses com extends e usar super;
+- entender como construtores se encadeiam;
+- distinguir sobrescrita (override) de sobrecarga;
+- explicar e aplicar o polimorfismo e a ligação dinâmica;
+- usar upcasting, downcasting e instanceof;
+- usar final em classes e métodos;
+- decidir entre herança e composição.
+
+## 1. A ideia da herança
+Herança é a relação "**é um**". Um Cachorro **é um** Animal. Um Gerente **é um** Funcionário. A classe geral é a **superclasse** (classe mãe, ou base); a específica é a **subclasse** (classe filha, ou derivada).
+
+**Analogia: a herança familiar.** Um filho herda traços dos pais (cor dos olhos, sobrenome) e ainda tem os seus próprios. A subclasse herda atributos e métodos da superclasse e pode acrescentar novos ou modificar comportamentos.
+
+### Em Java: extends
+    public class Animal {
+        protected String nome;
+
+        public Animal(String nome) {
+            this.nome = nome;
+        }
+
+        public void comer() {
+            System.out.println(nome + " está comendo.");
+        }
+
+        public void emitirSom() {
+            System.out.println("Som genérico");
+        }
+    }
+
+    public class Cachorro extends Animal {
+        public Cachorro(String nome) {
+            super(nome);
+        }
+
+        public void abanarRabo() {
+            System.out.println(nome + " abana o rabo.");
+        }
+    }
+
+Uso:
+
+    Cachorro rex = new Cachorro("Rex");
+    rex.comer();         // herdado de Animal
+    rex.abanarRabo();    // próprio de Cachorro
+
+O Cachorro **herdou comer()** sem escrevê-lo.
+
+### Regras da herança em Java
+1. **Herança simples de classes:** uma classe só pode estender **uma** classe (extends A, B é erro). A herança múltipla é feita com **interfaces** (próxima aula).
+2. **Tudo herda de Object:** se você não escreve extends, a classe herda implicitamente de java.lang.Object.
+3. **Membros private não são acessíveis** na subclasse (existem no objeto, mas não são visíveis). Use protected ou getters.
+4. **Construtores não são herdados.**
+5. Vale a relação "é um": só use herança quando fizer sentido dizer "A é um B".
+
+## 2. super
+A palavra **super** refere-se à **superclasse**. Tem dois usos:
+
+**a) super(...)**: chama o **construtor da superclasse**. Deve ser a **primeira linha** do construtor.
+
+**b) super.metodo()**: chama a versão **da superclasse** de um método que a subclasse sobrescreveu.
+
+### Encadeamento de construtores
+**Toda criação de objeto passa pelo construtor da superclasse antes do da subclasse.** Se você não chama super(...) explicitamente, o Java insere um **super()** (sem argumentos) automaticamente. Se a superclasse **não tem construtor sem argumentos**, o código **não compila**, a não ser que você chame super(...) com os argumentos certos.
+
+    class A {
+        A() { System.out.println("A"); }
+    }
+    class B extends A {
+        B() { System.out.println("B"); }
+    }
+    class C extends B {
+        C() { System.out.println("C"); }
+    }
+    new C();
+
+Saída: **A, B, C**. O construtor da mais "alta" (A) executa primeiro, depois B e por fim C. É a ordem de "construir de baixo para cima": primeiro o alicerce, depois os andares.
+
+## 3. Sobrescrita (override)
+**Sobrescrita** é quando a subclasse **redefine** um método herdado, com a **mesma assinatura** (nome e parâmetros), para dar um comportamento **específico**.
+
+    public class Cachorro extends Animal {
+        @Override
+        public void emitirSom() {
+            System.out.println("Au au!");
+        }
+    }
+
+    public class Gato extends Animal {
+        @Override
+        public void emitirSom() {
+            System.out.println("Miau!");
+        }
+    }
+
+### @Override
+A anotação **@Override** pede ao compilador que **confira** se você realmente está sobrescrevendo. Se errar o nome ou os parâmetros, ele avisa, evitando um erro silencioso (criar sem querer um método novo).
+
+### Regras da sobrescrita
+- Mesmo **nome**, mesma **lista de parâmetros**.
+- O **tipo de retorno** deve ser o mesmo (ou um subtipo dele, "retorno covariante").
+- O modificador de acesso **não pode ser mais restritivo** (se na mãe é public, na filha deve ser public).
+- Métodos **private, static e final não podem ser sobrescritos**. (Um método static "redefinido" na subclasse é **ocultação**, e não sobrescrita.)
+- Não pode lançar exceções verificadas mais amplas que as do método original.
+
+### Sobrescrita x sobrecarga (a pergunta clássica)
+| | sobrecarga (overload) | sobrescrita (override) |
+|---|---|---|
+| onde | na **mesma** classe (ou herdada) | na **subclasse** |
+| assinatura | **parâmetros diferentes** | **mesma assinatura** |
+| decisão | em tempo de **compilação** | em tempo de **execução** |
+| objetivo | várias versões do mesmo nome | especializar o comportamento herdado |
+
+### Chamando a versão da mãe
+    @Override
+    public void emitirSom() {
+        super.emitirSom();            // executa o da Animal primeiro
+        System.out.println("Au au!");
+    }
+
+## 4. Polimorfismo
+**Polimorfismo** vem do grego "muitas formas". Em POO, é a capacidade de **um mesmo comando produzir comportamentos diferentes**, conforme o **tipo real do objeto**.
+
+**Analogia: o botão "tocar".** Você aperta "tocar" em um violão, em um piano e em uma flauta. O comando é o mesmo; cada instrumento faz som diferente. Quem aperta não precisa saber qual instrumento é.
+
+### Referência da superclasse, objeto da subclasse
+Uma variável do tipo da **superclasse** pode guardar um objeto de **qualquer subclasse**:
+
+    Animal a1 = new Cachorro("Rex");
+    Animal a2 = new Gato("Mimi");
+    Animal a3 = new Animal("Bicho");
+
+    a1.emitirSom();    // Au au!
+    a2.emitirSom();    // Miau!
+    a3.emitirSom();    // Som genérico
+
+Mesmo escrevendo a1.emitirSom(), o que executa é a versão **de Cachorro**, porque o **objeto real** é um Cachorro. Isso se chama **ligação dinâmica** (dynamic binding, ou late binding): o método a executar é decidido **na execução**, e não na compilação.
+
+### A grande utilidade: tratar tudo de forma uniforme
+    Animal[] zoologico = { new Cachorro("Rex"), new Gato("Mimi"), new Animal("Bicho") };
+    for (Animal a : zoologico) {
+        a.emitirSom();
+    }
+
+Saída: Au au! / Miau! / Som genérico. O laço não precisa saber o tipo de cada animal. Se amanhã surgir a classe Vaca, o laço continua funcionando sem alterações. Isso torna o sistema **extensível**.
+
+### O que a variável enxerga: tipo estático x tipo dinâmico
+- **Tipo estático (da variável):** define **o que se pode chamar** (verificado na compilação).
+- **Tipo dinâmico (do objeto):** define **qual versão do método executa**.
+
+    Animal a = new Cachorro("Rex");
+    a.emitirSom();     // OK, executa a versão de Cachorro
+    a.abanarRabo();    // ERRO de compilação: Animal não tem abanarRabo()
+
+Mesmo que o objeto seja um Cachorro, a **variável** é do tipo Animal, e só enxerga o que Animal declara.
+
+**Atenção:** a ligação dinâmica vale para **métodos**. **Atributos** são resolvidos pelo **tipo da variável** (não há polimorfismo de atributos). Métodos **static**, **private** e **final** também não são dinâmicos.
+
+## 5. Upcasting e downcasting
+- **Upcasting:** tratar uma subclasse como a superclasse. É **automático e seguro**: Animal a = new Cachorro("Rex");
+- **Downcasting:** voltar ao tipo específico. Precisa de **cast explícito** e pode **falhar** com ClassCastException se o objeto não for do tipo.
+
+    Animal a = new Cachorro("Rex");
+    Cachorro c = (Cachorro) a;      // OK: o objeto é mesmo um Cachorro
+    c.abanarRabo();
+
+    Animal b = new Gato("Mimi");
+    Cachorro d = (Cachorro) b;      // ClassCastException em tempo de execução!
+
+### instanceof
+Para evitar o erro, **teste antes**:
+
+    if (a instanceof Cachorro) {
+        Cachorro c = (Cachorro) a;
+        c.abanarRabo();
+    }
+
+Desde o Java 16, dá para juntar o teste e a conversão: if (a instanceof Cachorro c) { c.abanarRabo(); }
+
+instanceof devolve **false** se a referência for null.
+
+## 6. final em classes e métodos
+- **final em classe:** a classe **não pode ser estendida** (como String e Integer).
+- **final em método:** o método **não pode ser sobrescrito**.
+- **final em variável:** valor atribuído uma única vez.
+
+    public final class Cpf { ... }                  // ninguém herda
+    public final void calcular() { ... }            // ninguém sobrescreve
+
+## 7. Um exemplo completo: folha de pagamento
+    public class Funcionario {
+        protected String nome;
+        protected double salarioBase;
+
+        public Funcionario(String nome, double salarioBase) {
+            this.nome = nome;
+            this.salarioBase = salarioBase;
+        }
+
+        public double calcularSalario() {
+            return salarioBase;
+        }
+
+        @Override
+        public String toString() {
+            return nome + ": R$ " + calcularSalario();
+        }
+    }
+
+    public class Gerente extends Funcionario {
+        private double bonus;
+
+        public Gerente(String nome, double salarioBase, double bonus) {
+            super(nome, salarioBase);
+            this.bonus = bonus;
+        }
+
+        @Override
+        public double calcularSalario() {
+            return super.calcularSalario() + bonus;
+        }
+    }
+
+    public class Estagiario extends Funcionario {
+        public Estagiario(String nome) {
+            super(nome, 1500);
+        }
+
+        @Override
+        public double calcularSalario() {
+            return salarioBase * 0.8;
+        }
+    }
+
+Uso polimórfico:
+
+    Funcionario[] equipe = {
+        new Funcionario("Ana", 5000),
+        new Gerente("Bruno", 8000, 2000),
+        new Estagiario("Caio")
+    };
+
+    double total = 0;
+    for (Funcionario f : equipe) {
+        System.out.println(f);
+        total += f.calcularSalario();
+    }
+    System.out.println("Folha: R$ " + total);
+
+Saída:
+
+    Ana: R$ 5000.0
+    Bruno: R$ 10000.0
+    Caio: R$ 1200.0
+    Folha: R$ 16200.0
+
+O toString (herdado) chama calcularSalario(), e **cada objeto usa a sua versão**. Esse é o polimorfismo funcionando.
+
+## 8. Herança x composição
+Herança é a relação "**é um**". **Composição** é a relação "**tem um**": uma classe **contém** outra como atributo.
+
+    public class Carro {
+        private Motor motor;    // Carro TEM um Motor
+    }
+
+Um Carro **não é** um Motor, então herança estaria errada. Um bom princípio de projeto é **"prefira composição à herança"**: a herança cria um acoplamento forte (mudar a mãe pode quebrar as filhas). Use herança só quando a relação "é um" for clara e estável.
+
+## 9. A classe Object e seus métodos
+Toda classe herda de Object. Alguns métodos herdados: toString(), equals(Object), hashCode(), getClass(). Por isso Object o = new Pessoa(); é válido, e Object pode referenciar qualquer objeto.
+
+## 10. Erros comuns
+1. **Esquecer o super(...)** quando a mãe não tem construtor padrão (erro de compilação).
+2. **Achar que construtores são herdados.**
+3. **Tentar sobrescrever com acesso mais restrito.**
+4. **Confundir sobrecarga com sobrescrita.**
+5. **Chamar método exclusivo da subclasse por uma variável do tipo da superclasse.**
+6. **Downcast sem instanceof** (ClassCastException).
+7. **Usar herança quando a relação é "tem um".**
+8. **Esquecer @Override** e criar, sem perceber, um método novo.
+9. **Esperar polimorfismo em atributos ou métodos static.**
+
+## 11. Resumo
+- **Herança** (extends): relação "é um"; a subclasse herda membros acessíveis da superclasse. Java só tem herança **simples** de classes. Tudo herda de **Object**.
+- **super(...)** chama o construtor da mãe (primeira linha); os construtores executam da mãe para a filha.
+- **Sobrescrita**: mesma assinatura na subclasse; decidida em **execução**. **Sobrecarga**: parâmetros diferentes; decidida na compilação.
+- **Polimorfismo**: variável da superclasse com objeto da subclasse; o método executado é o do **objeto real** (ligação dinâmica).
+- **Upcasting** é automático; **downcasting** exige cast e pode lançar ClassCastException; use **instanceof**.
+- **final** impede herança (classe) ou sobrescrita (método).
+- Prefira **composição** quando a relação for "tem um".`},
 "nucleo1_1":{q:[["Qual estrutura segue a regra LIFO (último a entrar, primeiro a sair)?",["Fila","Pilha","Lista encadeada"],1,"A pilha remove sempre o elemento inserido mais recentemente."],["A busca binária exige que o vetor esteja:",["Ordenado","Sem repetições","Vazio"],0,"Ela divide o intervalo ao meio, o que só funciona com dados ordenados."],["O percurso em ordem (esquerda, raiz, direita) de uma árvore binária de busca produz:",["Os valores ordenados","Os valores em ordem inversa","Os valores por nível"],0,"Na ABB, esquerda tem menores e direita tem maiores, então em ordem sai crescente."]],b:`## Vetor (array)
 Elementos em posições contíguas da memória. **Acesso por índice em tempo constante**, O(1). Inserir ou remover no meio custa O(n), porque é preciso deslocar elementos.
 
