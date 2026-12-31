@@ -1164,173 +1164,264 @@ Repare como **testar um caso extremo nos levou a melhorar o algoritmo**.
 - O computador executa uma instrução por vez, de cima para baixo, e não adivinha nada.
 - Erros podem ser de sintaxe, de execução ou de lógica.
 - Para resolver: entender, separar entrada e saída, fazer um exemplo à mão, generalizar, escrever e testar.`},
-"nucleo6_1":{q:[["Depois de 'x = 4' e 'x = x * 3', quanto vale x?", ["4", "12", "7"], 1, "Primeiro calcula-se o lado direito: 4 * 3 = 12. Depois o 12 é guardado em x."], ["Qual destes valores é do tipo TEXTO?", ["25", "\"25\"", "25.0"], 1, "Tudo o que está entre aspas é texto, mesmo que pareça número."], ["Qual é o tipo mais adequado para guardar 'verdadeiro' ou 'falso'?", ["Inteiro", "Real", "Lógico"], 2, "O tipo lógico (booleano) só aceita dois valores: verdadeiro ou falso."], ["O que o sinal = faz na programação?", ["Compara se dois valores são iguais", "Guarda o valor da direita na variável da esquerda", "Soma os dois lados"], 1, "É a atribuição. A comparação de igualdade usa outro símbolo, como == em várias linguagens."], ["Qual nome de variável é INVÁLIDO na maioria das linguagens?", ["nota2", "total_final", "2nota"], 2, "Nomes não podem começar com número."], ["Depois de 'a = 5', 'b = 9', 'a = b', 'b = a', quanto valem a e b?", ["a = 9 e b = 9", "a = 5 e b = 9", "a = 9 e b = 5"], 0, "Depois de a = b, a vale 9 e o 5 foi perdido. Depois b = a, b recebe 9. Os dois valem 9."], ["No pseudocódigo, 'escreva \"7\" + \"3\"' mostra o quê?", ["10", "73", "Erro"], 1, "Com aspas são textos. Somar textos significa juntar um depois do outro: 73."], ["Em Java, qual o resultado de 7 / 2 quando os dois números são inteiros?", ["3.5", "3", "4"], 1, "A divisão entre dois inteiros em Java e C é inteira: 7 / 2 = 3, descartando a parte decimal."], ["Depois de 'x = 10' e 'x += 5', quanto vale x?", ["10", "15", "5"], 1, "x += 5 equivale a x = x + 5. Logo, 10 + 5 = 15."], ["O que acontece com o valor de uma variável quando você atribui um novo valor?", ["O valor antigo é guardado junto", "O valor antigo é sobrescrito e perdido", "O computador dá erro"], 1, "Uma variável guarda um valor por vez. O novo substitui o antigo."]],e:[["Qual o valor final de y?\n    y = 10\n    y = y - 4\n    y = y * 2", "y = 10. Depois y = 10 - 4 = 6. Depois y = 6 * 2 = **12**."], ["Escreva um algoritmo que leia o **lado de um quadrado** e mostre sua **área**.", "    leia lado\n    area = lado * lado\n    escreva area\n\nTeste: lado 5 dá área 25."], ["Escreva um algoritmo que leia uma **temperatura em Celsius** e mostre em Fahrenheit. Fórmula: F = C * 9 / 5 + 32.", "    leia c\n    f = c * 9 / 5 + 32\n    escreva f\n\nTeste: 100 graus Celsius dão 212 Fahrenheit. A multiplicação e a divisão vêm antes da soma."], ["Faça o teste de mesa da troca de valores com a = 3 e b = 8, usando aux. Quanto valem a e b no final?", "aux = a (aux=3). a = b (a=8). b = aux (b=3). No final, **a = 8 e b = 3**."], ["Escreva um algoritmo que leia o **nome** e a **idade** de uma pessoa e mostre a frase 'Maria tem 20 anos' (com os valores lidos).", "    leia nome\n    leia idade\n    escreva nome, \" tem \", idade, \" anos\"\n\nSe digitarem Maria e 20, aparece: Maria tem 20 anos."], ["Qual o valor final de saldo?\n    saldo = 200\n    saldo = saldo - 50\n    saldo = saldo + saldo / 2\n    escreva saldo", "saldo = 200. Depois 150. Depois saldo / 2 = 75 e saldo = 150 + 75 = **225**."], ["Escreva um algoritmo que leia o **preço de um produto** e a **porcentagem de aumento** e mostre o novo preço. (Exemplo: 200 com 15% dá 230.)", "    leia preco\n    leia perc\n    novo = preco + preco * perc / 100\n    escreva novo\n\nTeste: 200 e 15 dão 200 + 200 * 15 / 100 = 200 + 30 = 230."], ["Escreva um algoritmo que leia **três notas** e mostre a média.", "    leia n1\n    leia n2\n    leia n3\n    media = (n1 + n2 + n3) / 3\n    escreva media\n\nTeste: 6, 8 e 10 dão 24 / 3 = 8."], ["Em Java, x e y são inteiros: x = 9 e y = 4. Quanto valem x / y e x % y?", "x / y = 2 (divisão inteira) e x % y = 1 (o resto). Conferindo: 4 x 2 + 1 = 9."], ["Explique por que este trecho não troca os valores corretamente: a = b; b = a.", "Depois de a = b, o valor antigo de a foi sobrescrito e perdido. Em seguida b = a copia o novo a (que já é igual a b), e as duas ficam com o mesmo valor. Precisa de uma variável auxiliar: aux = a; a = b; b = aux."]],b:`## O que você vai aprender
-Como o computador guarda informações enquanto trabalha: as **variáveis**. Também veremos os **tipos de dados**, o sinal de **atribuição** (que confunde quase todo iniciante) e como ler e mostrar valores.
+"nucleo6_1":{q:[["Depois de 'x = 4' e 'x = x * 3', quanto vale x?", ["4", "12", "7"], 1, "Primeiro calcula-se o lado direito: 4 * 3 = 12. Depois o 12 é guardado em x."], ["Qual destes valores é do tipo TEXTO?", ["25", "\"25\"", "25.0"], 1, "Tudo o que está entre aspas é texto, mesmo que pareça número."], ["Qual é o tipo mais adequado para guardar 'verdadeiro' ou 'falso'?", ["Inteiro", "Real", "Lógico"], 2, "O tipo lógico (booleano) só aceita dois valores: verdadeiro ou falso."], ["O que o sinal = faz na programação?", ["Compara se dois valores são iguais", "Guarda o valor da direita na variável da esquerda", "Soma os dois lados"], 1, "É a atribuição. A comparação de igualdade usa outro símbolo, como == em várias linguagens."], ["Qual nome de variável é INVÁLIDO na maioria das linguagens?", ["nota2", "total_final", "2nota"], 2, "Nomes não podem começar com número."], ["Depois de 'a = 5', 'b = 9', 'a = b', 'b = a', quanto valem a e b?", ["a = 9 e b = 9", "a = 5 e b = 9", "a = 9 e b = 5"], 0, "Depois de a = b, a vale 9 e o 5 foi perdido. Depois b = a, b recebe 9. Os dois valem 9."], ["No pseudocódigo, 'escreva \"7\" + \"3\"' mostra o quê?", ["10", "73", "Erro"], 1, "Com aspas são textos. Somar textos significa juntar um depois do outro: 73."], ["Em Java, qual o resultado de 7 / 2 quando os dois números são inteiros?", ["3.5", "3", "4"], 1, "A divisão entre dois inteiros em Java e C é inteira: 7 / 2 = 3, descartando a parte decimal."], ["Depois de 'x = 10' e 'x += 5', quanto vale x?", ["10", "15", "5"], 1, "x += 5 equivale a x = x + 5. Logo, 10 + 5 = 15."], ["O que acontece com o valor de uma variável quando você atribui um novo valor?", ["O valor antigo é guardado junto", "O valor antigo é sobrescrito e perdido", "O computador dá erro"], 1, "Uma variável guarda um valor por vez. O novo substitui o antigo."]],e:[["Qual o valor final de y?\n    y = 10\n    y = y - 4\n    y = y * 2", "y = 10. Depois y = 10 - 4 = 6. Depois y = 6 * 2 = **12**."], ["Escreva um algoritmo que leia o **lado de um quadrado** e mostre sua **área**.", "    leia lado\n    area = lado * lado\n    escreva area\n\nTeste: lado 5 dá área 25."], ["Escreva um algoritmo que leia uma **temperatura em Celsius** e mostre em Fahrenheit. Fórmula: F = C * 9 / 5 + 32.", "    leia c\n    f = c * 9 / 5 + 32\n    escreva f\n\nTeste: 100 graus Celsius dão 212 Fahrenheit. A multiplicação e a divisão vêm antes da soma."], ["Faça o teste de mesa da troca de valores com a = 3 e b = 8, usando aux. Quanto valem a e b no final?", "aux = a (aux=3). a = b (a=8). b = aux (b=3). No final, **a = 8 e b = 3**."], ["Escreva um algoritmo que leia o **nome** e a **idade** de uma pessoa e mostre a frase 'Maria tem 20 anos' (com os valores lidos).", "    leia nome\n    leia idade\n    escreva nome, \" tem \", idade, \" anos\"\n\nSe digitarem Maria e 20, aparece: Maria tem 20 anos."], ["Qual o valor final de saldo?\n    saldo = 200\n    saldo = saldo - 50\n    saldo = saldo + saldo / 2\n    escreva saldo", "saldo = 200. Depois 150. Depois saldo / 2 = 75 e saldo = 150 + 75 = **225**."], ["Escreva um algoritmo que leia o **preço de um produto** e a **porcentagem de aumento** e mostre o novo preço. (Exemplo: 200 com 15% dá 230.)", "    leia preco\n    leia perc\n    novo = preco + preco * perc / 100\n    escreva novo\n\nTeste: 200 e 15 dão 200 + 200 * 15 / 100 = 200 + 30 = 230."], ["Escreva um algoritmo que leia **três notas** e mostre a média.", "    leia n1\n    leia n2\n    leia n3\n    media = (n1 + n2 + n3) / 3\n    escreva media\n\nTeste: 6, 8 e 10 dão 24 / 3 = 8."], ["Em Java, x e y são inteiros: x = 9 e y = 4. Quanto valem x / y e x % y?", "x / y = 2 (divisão inteira) e x % y = 1 (o resto). Conferindo: 4 x 2 + 1 = 9."], ["Explique por que este trecho não troca os valores corretamente: a = b; b = a.", "Depois de a = b, o valor antigo de a foi sobrescrito e perdido. Em seguida b = a copia o novo a (que já é igual a b), e as duas ficam com o mesmo valor. Precisa de uma variável auxiliar: aux = a; a = b; b = aux."]],b:`## Antes de começar
+Se você chegou aqui sem nunca ter programado, **respire**: tudo o que vamos ver é mais simples do que parece. Programar é, no fundo, dar ordens muito claras a uma máquina muito obediente e muito literal. E quase todas essas ordens giram em torno de uma ideia: **guardar informação em algum lugar para usar depois**. Esse "algum lugar" é a variável.
 
-## 1. O que é uma variável
-O computador precisa **lembrar** valores durante o algoritmo: a nota que você digitou, o total de uma soma, o nome do usuário. Para isso usamos **variáveis**.
+Esta aula é longa de propósito. Vamos devagar, com muitas comparações com a vida real e muitos exemplos resolvidos. Dica de estudo: leia um pedaço, feche os olhos e tente explicar com suas palavras. Se conseguir, vá para o próximo. Se não, releia.
 
-Pense numa **caixa com etiqueta**:
-- A **etiqueta** é o nome da variável (por exemplo, idade).
-- O **conteúdo** da caixa é o valor (por exemplo, 17).
-- Você pode **trocar o conteúdo** quando quiser. Por isso se chama "variável".
+Ao final você será capaz de:
+- explicar o que é uma variável e para que serve;
+- entender o sinal de igual da programação (que não é o da matemática);
+- escolher o tipo certo para cada informação;
+- dar bons nomes às variáveis;
+- ler e mostrar dados;
+- acompanhar, linha por linha, o que acontece com os valores.
+
+## 1. O problema que as variáveis resolvem
+Imagine que você vai ao mercado e o caixa pede: "some o preço dos três produtos". Você pega o primeiro (R$ 4), guarda de cabeça. Pega o segundo (R$ 7), soma: 11. Guarda de cabeça o 11. Pega o terceiro (R$ 5), soma: 16. Você usou **a memória para guardar resultados parciais**.
+
+O computador faz o mesmo, mas não tem "cabeça". Ele precisa de **um lugar para guardar** cada valor, e de um **nome** para poder falar desse lugar depois. Sem isso, cada conta que fizéssemos seria esquecida no instante seguinte, e seria impossível fazer qualquer programa que dependa de mais de um passo.
+
+Outra comparação: pense num **caderno de anotações**. Você escreve "total das compras: 16" em uma linha. Mais tarde, outra compra acontece, você risca o 16 e escreve 23. A linha tem um **título** ("total das compras") e um **conteúdo** (o número), e o conteúdo muda. A variável é exatamente essa linha do caderno.
+
+## 2. O que é uma variável
+Uma **variável** é um **espaço reservado na memória do computador**, que tem:
+1. um **nome** (como o título da linha do caderno);
+2. um **valor** (o conteúdo);
+3. um **tipo** (que tipo de informação cabe ali, e que veremos adiante).
+
+A palavra "variável" vem de **variar**: o valor pode mudar durante a execução do programa. O nome continua o mesmo, mas o conteúdo pode ser trocado.
+
+### Analogia 1: a caixa com etiqueta
+Imagine uma estante cheia de caixas. Cada caixa tem uma **etiqueta** colada do lado de fora ("idade", "nome", "preco"), e dentro dela há **uma única coisa** de cada vez. Para saber a idade, você procura a caixa com a etiqueta "idade" e olha dentro. Para mudar a idade, tira o que estava lá e põe outra coisa.
+
+### Analogia 2: o armário de academia
+Na academia, cada armário tem um número. Você guarda sua mochila no armário 27. Você não precisa saber onde fica o armário 27 no prédio: basta o número. A memória do computador funciona assim. Os "números dos armários" são os **endereços de memória**. Seria impraticável decorar endereços, então damos **nomes** às variáveis, e o computador faz a ponte entre o nome e o endereço.
+
+### Analogia 3: o placar do jogo
+O placar de um jogo mostra "Time A: 2". Esse número muda a cada gol. O rótulo ("Time A") não muda, e o número, sim. Um programa que controla o placar teria uma variável chamada golsTimeA, começando em 0 e aumentando de 1 em 1.
+
+### Em código
+Em pseudocódigo (a escrita simplificada que usamos nas aulas):
 
     idade = 17
     nome = "Maria"
     altura = 1.62
-    maior = verdadeiro
+    maiorDeIdade = falso
 
-Aqui criamos quatro caixas, cada uma com seu nome e seu valor. Na memória do computador, cada variável ocupa um espaço, e o nome é só a etiqueta para achá-lo.
+Cada linha cria uma variável e guarda um valor nela. Leia a primeira linha em voz alta como: "**idade recebe 17**". Depois dessa linha, sempre que o programa mencionar idade, o computador vai olhar na caixa e encontrar 17.
 
-## 2. O sinal de igual NÃO é igualdade
-Na matemática, x = 5 diz que x **é** 5. Na programação, o sinal **=** significa **atribuição**: "pegue o valor da direita e **guarde** na variável da esquerda". Leia sempre como "recebe".
+## 3. O sinal de igual NÃO é "igual"
+Esta é a parte que mais confunde quem vem da matemática, então vamos com calma.
+
+Na matemática, quando se escreve x = 5, lê-se "x **é** igual a 5". É uma afirmação sobre um fato. Na programação, o sinal = significa **atribuição**, que é uma **ordem**: "**guarde** o valor da direita na caixa da esquerda". Leia sempre como "**recebe**".
 
     x = 5
 
-Leia: "x recebe 5".
+Leia: "x recebe 5". Não é uma afirmação, é uma ação, algo que acontece naquele momento.
 
-A linha abaixo é a que mais assusta o iniciante, porque na matemática ela seria impossível:
+### A linha que parece impossível
+Veja esta linha:
 
     x = x + 1
 
-Como ler: o computador **primeiro calcula o lado direito** (pega o valor atual de x e soma 1) e **depois guarda** o resultado em x. Veja com um exemplo, passo a passo:
+Se fosse matemática, seria um absurdo, porque nenhum número é igual a ele mesmo mais 1. Na programação, ela é perfeitamente normal e extremamente comum. Para entender, existe uma regra que você deve gravar:
 
-    x = 5
-    x = x + 1
-    escreva x
+> **O computador sempre calcula primeiro o lado direito. Só depois guarda o resultado no lado esquerdo.**
 
-| passo | comando | valor de x |
-|---|---|---|
-| 1 | x = 5 | 5 |
-| 2 | x = x + 1 | 6 |
-| 3 | escreva x | mostra 6 |
+Vamos ver passo a passo. Suponha que x vale 5.
+1. O computador olha o lado direito: x + 1.
+2. Para calcular, ele **consulta a caixa x** e encontra 5. A conta fica 5 + 1 = 6.
+3. Agora ele pega o 6 e **guarda na caixa x**, jogando fora o 5 que estava lá.
+4. Resultado: x vale 6.
 
-No passo 2, o computador pegou o 5, somou 1 e **guardou o 6 por cima do 5**. O 5 foi perdido. Uma variável só guarda **um valor por vez**.
+Compare com uma situação do dia a dia: você tem R$ 50 na carteira e ganha mais R$ 10. Sua carteira passa a ter R$ 60. Você pegou o valor atual (50), somou (10) e **atualizou** o total. É isso que x = x + 1 faz.
 
-## 3. Tipos de dados
-Cada variável guarda um **tipo** de informação. O tipo define quais valores cabem nela e o que podemos fazer com eles.
+### Mais três exemplos desse tipo
+- **Contador de pessoas na porta de um evento:** a cada pessoa que entra, o segurança faz contador = contador + 1.
+- **Saldo de conta:** ao depositar 100: saldo = saldo + 100. Ao sacar 30: saldo = saldo - 30.
+- **Vida em um jogo:** ao levar dano de 10: vida = vida - 10.
 
-| tipo | o que guarda | exemplos |
-|---|---|---|
-| inteiro | números sem vírgula | 7, 0, -12, 2026 |
-| real | números com parte decimal | 3.14, -0.5, 1.62 |
-| texto (string) | letras, palavras, frases | "Maria", "Rio de Janeiro" |
-| lógico (booleano) | só verdadeiro ou falso | verdadeiro, falso |
+### Tabela de acompanhamento
+Vamos acompanhar este programa, linha por linha, com uma tabela:
 
-Observações importantes:
-- **Texto vai entre aspas.** "7" (com aspas) é um **texto** que parece número; 7 (sem aspas) é um **número**. Com 7 + 3 você obtém 10. Com "7" + "3" você obtém "73", porque somar textos significa **juntar** (concatenar).
-- Nas linguagens, a vírgula decimal vira **ponto**: 1.62.
-- O tipo **lógico** é o resultado de comparações como 5 > 3 (verdadeiro).
+    a = 3
+    b = 4
+    a = a + b
+    b = a * 2
+    escreva a, b
 
-## 4. Nomes de variáveis
-Boas práticas e regras comuns:
-- Use nomes que **expliquem o conteúdo**: precoProduto é melhor do que p.
-- Sem espaços. Use junto (precoProduto) ou com sublinhado (preco_produto).
-- Não comece com número. 2nota é inválido; nota2 é válido.
-- Não use acentos ou símbolos especiais.
-- Não use **palavras reservadas** da linguagem (como se, enquanto, para).
-- Em Java, C e JavaScript, **maiúscula e minúscula são diferentes**: nota e Nota são duas variáveis distintas.
+| linha executada | valor de a | valor de b | o que acontece |
+|---|---|---|---|
+| a = 3 | 3 | (vazio) | cria a e guarda 3 |
+| b = 4 | 3 | 4 | cria b e guarda 4 |
+| a = a + b | 7 | 4 | calcula 3 + 4 = 7 e guarda em a |
+| b = a * 2 | 7 | 14 | calcula 7 * 2 = 14 e guarda em b |
+| escreva a, b | 7 | 14 | mostra 7 e 14 |
 
-## 5. Constantes
-Uma **constante** é como uma variável, mas o valor **não muda** durante o programa. Exemplo: PI = 3.14159. Por convenção, o nome costuma ir em maiúsculas.
+Repare em duas coisas: o valor antigo de a (3) **sumiu** quando a recebeu 7, e na linha b = a * 2 o computador usou o **novo** a (7), e não o antigo.
 
-## 6. Entrada e saída
-- **leia x**: espera o usuário digitar um valor e o guarda em x. Esse é o comando de **entrada**.
-- **escreva x**: mostra o valor de x na tela. É o comando de **saída**.
-- Para misturar texto e valor: escreva "Sua idade é ", idade.
+### Uma variável guarda só UM valor por vez
+Quando você guarda um valor novo, o antigo é **apagado para sempre**. Se você precisar dele depois, deve guardá-lo antes em outra variável. Essa ideia é a base do problema clássico da troca, que veremos adiante.
 
-Exemplo completo:
+## 4. Tipos de dados
+Nem toda informação é igual. Um nome é diferente de uma idade, que é diferente de "sim ou não". Por isso, cada variável tem um **tipo**, que diz que tipo de coisa cabe nela e quais operações fazem sentido.
 
-    escreva "Digite seu nome:"
+### Analogia: recipientes
+Pense nos recipientes da sua cozinha. A caixa de ovos só serve para ovos. A jarra serve para líquidos. O pote de sal serve para sal. Você não coloca suco na caixa de ovos. Do mesmo modo, uma variável do tipo "número" não deve receber uma palavra.
+
+### Os quatro tipos básicos
+
+**1. Inteiro** (em Java e C: int)
+Números **sem parte decimal**, positivos, negativos ou zero. Exemplos: 7, 0, -12, 2026.
+Use para: idade, quantidade de itens, número de páginas, anos, contadores.
+
+**2. Real** (em Java: double ou float)
+Números **com parte decimal**. Exemplos: 3.14, -0.5, 1.62, 1000.0. Nas linguagens, o separador decimal é o **ponto**, e não a vírgula.
+Use para: preços, alturas, médias, temperaturas.
+
+**3. Texto** (em Java: String; em Python: str)
+Sequências de caracteres: letras, números, símbolos, espaços. Sempre **entre aspas**. Exemplos: "Maria", "Rio de Janeiro", "abc123", "" (texto vazio).
+Use para: nomes, endereços, mensagens, CPF (como texto, porque não fazemos conta com CPF).
+
+**4. Lógico ou booleano** (em Java: boolean)
+Só aceita dois valores: **verdadeiro** ou **falso**. É como um **interruptor** de luz: ligado ou desligado. O nome vem de George Boole, matemático que criou a álgebra desses valores.
+Use para: "o usuário está logado?", "o pagamento foi aprovado?", "é maior de idade?".
+
+### Por que o tipo importa
+O tipo define **o que o computador faz** com o valor. Veja:
+- 7 + 3 com números dá **10** (soma).
+- "7" + "3" com textos dá **"73"** (junção, chamada de **concatenação**).
+
+Os dois parecem iguais, mas se comportam de modo diferente, porque o tipo é diferente. As **aspas** são o sinal: tudo o que está entre aspas é texto, mesmo que pareça número.
+
+Outro exemplo: 10 / 4 com inteiros em Java dá 2 (divisão inteira). Com reais, 10.0 / 4.0 dá 2.5. O tipo muda o resultado.
+
+### Pequeno teste de reconhecimento
+Qual é o tipo de cada valor?
+- 42: inteiro.
+- 42.0: real.
+- "42": texto.
+- verdadeiro: lógico.
+- "verdadeiro": texto (por causa das aspas!).
+- -3: inteiro.
+- 0.5: real.
+
+### Outros tipos (só para você saber que existem)
+- **Caractere** (char): uma única letra, entre aspas simples em várias linguagens, como 'A'.
+- **Vetor ou lista**: guarda vários valores juntos (veremos em aula própria).
+- **Data**, **objeto** e outros tipos mais elaborados, em linguagens como Java.
+
+## 5. Nomes de variáveis
+O nome é a **etiqueta da caixa**. Um bom nome faz o programa ser entendido por qualquer pessoa, inclusive por você daqui a seis meses.
+
+### Regras (valem para a maioria das linguagens)
+- Começa com **letra** ou sublinhado (_). Nunca com número: 2nota é inválido; nota2 é válido.
+- Pode ter letras, números e sublinhado. **Sem espaços** e sem símbolos como - ou @.
+- Não pode ser uma **palavra reservada** da linguagem (como se, enquanto, para, int, class).
+- Em Java, C e JavaScript, **maiúsculas e minúsculas fazem diferença**: Nota e nota são duas variáveis distintas.
+
+### Boas práticas
+- **O nome diz o conteúdo.** precoProduto é muito melhor do que p, x ou aaa.
+- **Evite abreviações obscuras.** qtd é aceitável; qtdPrdtVnd não é.
+- **Convenção de escrita**: em Java e JavaScript usa-se o **camelCase**, que junta as palavras e põe maiúscula nas seguintes (notaFinal, valorTotal). Em Python, o **snake_case** (nota_final, valor_total).
+- **Constantes** costumam ir em MAIÚSCULAS: TAXA_JUROS.
+
+### Para treinar
+Quais destes nomes são válidos?
+- idade: válido.
+- 1aNota: inválido (começa com número).
+- nota final: inválido (tem espaço).
+- nota_final: válido.
+- total$: inválido (símbolo $ não permitido na maioria das linguagens, embora Java aceite).
+- para: inválido (palavra reservada).
+
+## 6. Constantes
+Uma **constante** é como uma variável, mas depois de receber o valor, **ele não pode mais mudar**. É como o número do seu CPF: é seu, e não muda.
+
+    PI = 3.14159
+    DIAS_NA_SEMANA = 7
+    TAXA_JUROS = 0.02
+
+Por que usar? Primeiro, **segurança**: ninguém muda por engano um valor que não devia mudar. Segundo, **manutenção**: se a taxa de juros mudar, você altera em um único lugar, em vez de procurar o número 0.02 espalhado pelo programa.
+
+## 7. Entrada e saída: conversando com o usuário
+Um programa que não recebe nem mostra nada seria inútil. Por isso há dois comandos básicos.
+
+### Saída: escreva
+**escreva** mostra algo na tela.
+
+    escreva "Olá, mundo!"
+    escreva 2 + 3
+    escreva "A soma é ", 2 + 3
+
+O primeiro mostra o texto. O segundo mostra 5. O terceiro mostra: A soma é 5. Para mostrar uma variável, basta escrever o nome dela: escreva idade mostra o valor guardado, e **não** a palavra "idade".
+
+**Pegadinha de iniciante:** escreva "idade" mostra a palavra idade (porque está entre aspas). escreva idade, sem aspas, mostra o **valor** da variável.
+
+### Entrada: leia
+**leia** espera o usuário digitar algo e **guarda na variável**.
+
+    escreva "Qual é o seu nome?"
     leia nome
-    escreva "Olá, ", nome
+    escreva "Prazer, ", nome
 
-Se o usuário digitar Ana, aparece: Olá, Ana.
+Uma comparação que ajuda: o programa é um **garçom**. Ele pergunta ("o que você deseja?"), **anota** a resposta (guarda em uma variável) e depois usa a anotação para fazer o pedido. Se o usuário digita Ana, o programa mostra: Prazer, Ana.
 
-## 7. Primeiro programa com cálculo
-**Problema:** ler duas notas e mostrar a média.
+### Entrada chega como texto
+Em muitas linguagens, tudo o que o usuário digita chega como **texto**, mesmo que sejam números. Se o programa precisar fazer contas, é preciso **converter**. Em Python: int(input()). Em Java: nextInt() do Scanner, ou Integer.parseInt(texto).
+
+## 8. Conversões de tipo
+A conversão transforma um valor de um tipo em outro.
+- Texto para inteiro: "42" vira 42.
+- Inteiro para real: 5 vira 5.0.
+- Real para inteiro: 3.9 vira **3**. A parte decimal é **cortada** (truncada), e não arredondada.
+- Número para texto: 42 vira "42", útil para juntar com outras mensagens.
+
+Nem toda conversão é possível: "abc" não vira número. Isso causa **erro de execução**.
+
+## 9. Atribuição abreviada
+Atualizar uma variável com base no seu próprio valor é tão comum que há atalhos:
+
+| escrita longa | atalho | significa |
+|---|---|---|
+| x = x + 1 | x++ ou x += 1 | soma 1 |
+| x = x - 1 | x-- ou x -= 1 | subtrai 1 |
+| x = x * 2 | x *= 2 | dobra o valor |
+| x = x + 5 | x += 5 | soma 5 |
+
+Em Python não existe ++, só +=. Em provas, é comum perguntar "qual o valor de x depois de x += 3".
+
+## 10. Exemplos resolvidos, do mais simples ao mais elaborado
+### Exemplo 1: mostrar uma mensagem personalizada
+**Problema:** perguntar o nome e a cidade e mostrar uma frase.
+
+    escreva "Qual seu nome?"
+    leia nome
+    escreva "Qual sua cidade?"
+    leia cidade
+    escreva nome, " mora em ", cidade
+
+Se o usuário digitar Carlos e Nova Friburgo: **Carlos mora em Nova Friburgo**.
+
+### Exemplo 2: média de duas notas
+**Raciocínio:** entrada são duas notas, processamento é somar e dividir por 2, saída é a média.
 
     leia nota1
     leia nota2
     media = (nota1 + nota2) / 2
     escreva media
 
-Teste de mesa com nota1 = 8 e nota2 = 6:
-
 | comando | nota1 | nota2 | media |
 |---|---|---|---|
-| leia nota1 | 8 | | |
-| leia nota2 | 8 | 6 | |
+| leia nota1 (usuário digita 8) | 8 | | |
+| leia nota2 (usuário digita 6) | 8 | 6 | |
 | media = (nota1 + nota2) / 2 | 8 | 6 | 7 |
-| escreva media | mostra 7 | | |
+| escreva media | | | mostra 7 |
 
-## 8. O problema clássico: trocar o valor de duas variáveis
-Suponha a = 10 e b = 20, e queremos que a fique com 20 e b com 10. Tentativa errada:
+Os **parênteses** são essenciais. Sem eles, nota1 + nota2 / 2 calcularia nota2 / 2 primeiro (3), e somaria 8 (resultando em 11).
 
-    a = b
-    b = a
-
-Faça o teste: depois de a = b, a vale 20 (e o 10 foi **perdido**). Depois de b = a, b recebe 20. Resultado: as duas valem 20. Errado.
-
-A solução é usar uma terceira variável, a **auxiliar**, para guardar o valor antes de perdê-lo:
-
-    aux = a
-    a = b
-    b = aux
-
-| passo | a | b | aux |
-|---|---|---|---|
-| início | 10 | 20 | |
-| aux = a | 10 | 20 | 10 |
-| a = b | 20 | 20 | 10 |
-| b = aux | 20 | 10 | 10 |
-
-Pense em trocar o conteúdo de dois copos: você precisa de um terceiro copo para despejar um deles no meio do caminho.
-
-## 9. Onde as variáveis "moram": a memória
-A memória do computador (a RAM) funciona como um **prédio enorme com milhões de armários numerados**. Cada armário tem um **endereço** e guarda um valor. Quando você escreve idade = 17, o computador escolhe um armário livre, guarda o 17 lá dentro e **anota que o nome "idade" aponta para aquele armário**. Você usa só o nome; o computador cuida do endereço.
-
-Isso explica três fatos importantes:
-- **Desligou, perdeu.** A RAM é apagada quando o programa termina ou o computador desliga. Para guardar para sempre, é preciso gravar em arquivo ou banco de dados.
-- **Cada tipo ocupa um tamanho.** Um número inteiro comum costuma ocupar 4 bytes (32 bits) em Java e C; um texto ocupa 1 espaço por letra, ou mais. Os tipos existem em parte para o computador saber quanto espaço reservar.
-- **Uma caixa, um valor.** Ao guardar um novo valor, o antigo é sobrescrito.
-
-## 10. Declarar, inicializar e usar
-Em muitas linguagens (Java, C), você precisa **declarar** a variável, dizendo o tipo, antes de usar:
-
-    int idade;          (declara: cria a caixa para um inteiro)
-    idade = 17;         (inicializa: coloca o primeiro valor)
-    int altura = 180;   (as duas coisas juntas)
-
-Em Python e JavaScript, a variável nasce na primeira atribuição. Em pseudocódigo, escrevemos direto: idade = 17.
-
-**Variável sem valor:** se você declara uma variável e usa antes de dar um valor, o resultado é imprevisível (em C, vem "lixo" da memória; em Java, o compilador acusa erro; em outras linguagens vale um valor especial como nulo). **Sempre inicialize suas variáveis.**
-
-## 11. Entrada de dados é sempre texto, no começo
-O que você digita no teclado chega ao programa como **texto**. Em várias linguagens, é preciso **converter** para número antes de calcular.
-
-Se o usuário digita 7 e depois 3, e o programa soma sem converter, os dois são textos "7" e "3", e a soma "7" + "3" dá "73". Para obter 10, converte-se antes. Em Python: int(input()). Em Java: Integer.parseInt(texto) ou o método nextInt do Scanner.
-
-Conversões comuns:
-- texto para inteiro: "42" vira 42
-- inteiro para real: 5 vira 5.0
-- real para inteiro: 3.9 vira 3 (a parte decimal é **cortada**, e não arredondada, na maioria das linguagens)
-- número para texto: 42 vira "42"
-
-## 12. Atribuição abreviada
-Atualizar uma variável com base nela mesma é tão comum que existem atalhos:
-
-| escrita longa | atalho | significa |
-|---|---|---|
-| x = x + 1 | x++ ou x += 1 | soma 1 |
-| x = x - 1 | x-- ou x -= 1 | subtrai 1 |
-| x = x * 2 | x *= 2 | dobra |
-| x = x + 5 | x += 5 | soma 5 |
-
-Esses atalhos aparecem em Java, C, JavaScript e Python (Python não tem ++, só +=). Em provas, é comum cobrar "qual o valor de x depois de x += 3".
-
-## 13. Mais exemplos resolvidos
-### Exemplo A: área e perímetro de um retângulo
+### Exemplo 3: área e perímetro de um retângulo
 
     leia base
     leia altura
@@ -1338,19 +1429,19 @@ Esses atalhos aparecem em Java, C, JavaScript e Python (Python não tem ++, só 
     perimetro = 2 * (base + altura)
     escreva area, perimetro
 
-Teste com base 5 e altura 3: área 15, perímetro 2 x 8 = 16.
+Com base 5 e altura 3: área 15 e perímetro 16.
 
-### Exemplo B: IMC (índice de massa corporal)
-Fórmula: peso dividido pela altura ao quadrado.
+### Exemplo 4: IMC
+**Fórmula:** peso dividido pelo quadrado da altura.
 
     leia peso
     leia altura
     imc = peso / (altura * altura)
     escreva imc
 
-Teste com peso 70 e altura 1.75: 1,75 x 1,75 = 3,0625; 70 / 3,0625 é cerca de 22,86. Repare nos **parênteses**: sem eles, peso / altura * altura daria o próprio peso de volta (a divisão e a multiplicação são feitas da esquerda para a direita).
+Com 70 kg e 1.75 m: altura x altura = 3.0625; 70 / 3.0625 = cerca de 22,86.
 
-### Exemplo C: conversão de moeda
+### Exemplo 5: conversão de moeda
 
     leia reais
     leia cotacao
@@ -1359,16 +1450,17 @@ Teste com peso 70 e altura 1.75: 1,75 x 1,75 = 3,0625; 70 / 3,0625 é cerca de 2
 
 Com 500 reais e cotação 5, dá 100 dólares.
 
-### Exemplo D: troca de valores sem variável auxiliar (para curiosos)
-Com números, dá para trocar usando só soma e subtração:
+### Exemplo 6: preço com aumento percentual
 
-    a = a + b
-    b = a - b
-    a = a - b
+    leia preco
+    leia percentual
+    aumento = preco * percentual / 100
+    novoPreco = preco + aumento
+    escreva novoPreco
 
-Com a = 3 e b = 8: a = 11; b = 11 - 8 = 3; a = 11 - 3 = 8. Funciona! Mas a versão com auxiliar é mais clara e mais segura, e é a que se usa na prática.
+Com preço 200 e percentual 15: aumento = 30; novo preço = 230.
 
-### Exemplo E: acompanhar valores ao longo de um programa
+### Exemplo 7: acompanhar o saldo de uma conta
 
     saldo = 100
     saldo = saldo + 50
@@ -1383,111 +1475,277 @@ Com a = 3 e b = 8: a = 11; b = 11 - 8 = 3; a = 11 - 3 = 8. Funciona! Mas a vers�
 | saldo = saldo - 30 | 120 |
 | saldo = saldo * 2 | 240 |
 
-Mostra 240. Esse é o raciocínio do teste de mesa, que veremos em uma aula própria.
+Mostra 240. Essa técnica de acompanhar os valores linha por linha se chama **teste de mesa**, e você vai usá-la muito.
 
-## 14. Erros comuns com variáveis
-1. **Usar uma variável antes de dar valor** a ela.
-2. **Confundir maiúscula com minúscula** (Nota e nota).
-3. **Errar o nome** (totall em vez de total). Muitas linguagens acusam o erro; outras criam uma variável nova, e você fica com dois "totais".
-4. **Esquecer as aspas** em um texto, e o computador achar que é o nome de uma variável.
-5. **Misturar tipos** sem converter (somar número com texto).
-6. **Dividir inteiros e esperar casas decimais.** Em Java e C, 7 / 2 entre dois inteiros dá 3, e não 3,5. Para ter decimal, ao menos um dos lados precisa ser real (7 / 2.0).
-7. **Sobrescrever sem querer** um valor que ainda era necessário (como na troca sem auxiliar).
+## 11. O problema clássico da troca de valores
+**Situação:** a = 10 e b = 20. Queremos que a fique com 20 e b com 10.
 
-## 15. Resumo
-- Variável é um espaço na memória com um nome e um valor que pode mudar.
-- O sinal = é atribuição: calcula o lado direito e guarda no esquerdo.
-- Tipos básicos: inteiro, real, texto e lógico.
-- Texto vai entre aspas. "7" e 7 são coisas diferentes.
-- leia é entrada e escreva é saída.
-- Para trocar duas variáveis, use uma auxiliar.`},
-"nucleo6_2":{q:[["Qual o resultado de 23 mod 5?", ["4", "3", "18"], 1, "23 dividido por 5 dá 4 e sobram 3 (5 x 4 = 20). O mod devolve o resto, 3."], ["Qual o resultado de 23 div 5?", ["3", "4", "4.6"], 1, "A divisão inteira ignora a parte decimal. 5 cabe 4 vezes em 23."], ["Qual o resultado de 5 + 2 * 3 ^ 2?", ["63", "23", "41"], 1, "Potência primeiro: 3 ^ 2 = 9. Depois 2 * 9 = 18. Depois 5 + 18 = 23."], ["Qual expressão verifica se n é ÍMPAR?", ["n mod 2 = 1", "n div 2 = 1", "n / 2 = 0"], 0, "Número ímpar deixa resto 1 na divisão por 2."], ["Qual o resultado de (4 > 2) e (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 1, "O primeiro é verdadeiro, o segundo é falso. Com e, os dois precisam ser verdadeiros, então o resultado é falso."], ["Qual o resultado de (4 > 2) ou (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 0, "Com ou, basta um lado ser verdadeiro."], ["Quanto é 4827 div 10?", ["7", "482", "48"], 1, "Dividir por 10 e descartar o resto remove o último dígito: 482."], ["Se a variável x vale 0, por que a expressão 'x <> 0 e 10 / x > 2' não gera erro de divisão por zero?", ["Porque o computador troca o 0 por 1", "Porque x <> 0 é falso e, com e, o segundo lado nem é calculado (curto-circuito)", "Porque a divisão por zero dá 0"], 1, "No curto-circuito, se o primeiro lado de um 'e' é falso, o resultado já é falso e o resto não é avaliado."], ["No troco de R$ 87 do exemplo (notas de 50, 20, 10, 5 e 2), quantas notas de 10 são usadas?", ["0", "1", "2"], 1, "Depois de 1 nota de 50 e 1 de 20, sobram 17. 17 div 10 = 1 nota de 10, e sobram 7."], ["Qual a forma correta de escrever 'x está entre 1 e 10 (exclusive)' na maioria das linguagens?", ["1 < x < 10", "(x > 1) e (x < 10)", "x > 1 ou x < 10"], 1, "É preciso dois testes ligados por e. 'x > 1 ou x < 10' é sempre verdadeiro, pois todo número satisfaz ao menos um."], ["Agora são 22 horas. Que horas serão daqui a 5 horas, no relógio de 24 horas?", ["27", "3", "2"], 1, "(22 + 5) mod 24 = 27 mod 24 = 3."]],e:[["Calcule: 18 mod 4 + 7 div 2.", "18 mod 4 = 2 (4 x 4 = 16, sobram 2). 7 div 2 = 3. Soma: 2 + 3 = **5**."], ["Calcule: (10 - 4) * 3 - 2 ^ 2.", "Parênteses: 10 - 4 = 6. Potência: 2 ^ 2 = 4. Multiplicação: 6 * 3 = 18. Subtração: 18 - 4 = **14**."], ["Escreva um algoritmo que leia um valor em **segundos** e mostre quantos **minutos e segundos** ele representa (por exemplo, 200 segundos são 3 minutos e 20 segundos).", "    leia total\n    minutos = total div 60\n    segundos = total mod 60\n    escreva minutos, \" min e \", segundos, \" s\"\n\nTeste com 200: minutos = 3, segundos = 20."], ["Escreva uma expressão que seja verdadeira se um número n for **múltiplo de 3 e também par**.", "(n mod 3 = 0) e (n mod 2 = 0)\n\nTeste: n = 12 dá verdadeiro e verdadeiro, então verdadeiro. n = 9 dá verdadeiro e falso, então falso. (Isso equivale a ser múltiplo de 6.)"], ["Escreva um algoritmo que leia um número de 3 dígitos (por exemplo, 482) e mostre o **último dígito**.", "    leia n\n    ultimo = n mod 10\n    escreva ultimo\n\nPara 482 mostra 2."], ["Hoje é quarta-feira, o dia 3 da semana (domingo = 0). Que dia da semana será daqui a 100 dias?", "(3 + 100) mod 7 = 103 mod 7. Como 7 x 14 = 98, o resto é 5. O dia 5 é **sexta-feira**."], ["Com a = 6, b = 3 e c = 10, avalie: (a div b = 2) e ((c mod b = 1) ou (a > c)).", "a div b = 2, então a div b = 2 é verdadeiro. c mod b = 10 mod 3 = 1, então verdadeiro. a > c: 6 > 10 é falso. (verdadeiro ou falso) é verdadeiro. verdadeiro e verdadeiro dá **verdadeiro**."], ["Escreva um algoritmo que leia um valor em **reais inteiros** e mostre quantas notas de 100, 50 e 10 são necessárias (use o menor número possível, e ignore o que sobrar). Exemplo: 270 dá 2 de 100, 1 de 50 e 2 de 10.", "    leia valor\n    n100 = valor div 100\n    resto = valor mod 100\n    n50 = resto div 50\n    resto = resto mod 50\n    n10 = resto div 10\n    escreva n100, n50, n10\n\nTeste com 270: n100 = 2, resto 70; n50 = 1, resto 20; n10 = 2."], ["Escreva uma expressão que seja verdadeira se um ano n for divisível por 4 **e** não for divisível por 100.", "(n mod 4 = 0) e (n mod 100 <> 0)\n\nTeste: 2024 dá verdadeiro e verdadeiro, então verdadeiro. 1900 dá verdadeiro e falso, então falso."], ["Monte a tabela-verdade de (não A) ou B e diga em quais linhas ela é falsa.", "A=V,B=V: não A = F; F ou V = V.\nA=V,B=F: F ou F = **F**.\nA=F,B=V: V ou V = V.\nA=F,B=F: V ou F = V.\n\nSó é falsa quando A é verdadeiro e B é falso. (É a tabela de A → B, a condicional.)"], ["Quantas horas e minutos são 305 minutos?", "305 div 60 = 5 horas (5 x 60 = 300) e 305 mod 60 = 5 minutos. Resultado: **5h05**."]],b:`## O que você vai aprender
-Os símbolos com que o computador faz contas e comparações: **operadores aritméticos** (incluindo **div** e **mod**, muito cobrados), **relacionais** e **lógicos**, e a **ordem** em que as contas são feitas (precedência).
+**Tentativa errada:**
 
-## 1. Operadores aritméticos
+    a = b
+    b = a
+
+Vamos acompanhar:
+
+| linha | a | b |
+|---|---|---|
+| início | 10 | 20 |
+| a = b | 20 | 20 |
+| b = a | 20 | 20 |
+
+Depois de a = b, o 10 **foi apagado**. Quando b = a executa, copia o 20 de volta. Resultado: as duas valem 20. O valor original de a foi perdido.
+
+**A solução: uma terceira variável, a auxiliar.**
+
+    aux = a
+    a = b
+    b = aux
+
+| linha | a | b | aux |
+|---|---|---|---|
+| início | 10 | 20 | |
+| aux = a | 10 | 20 | 10 |
+| a = b | 20 | 20 | 10 |
+| b = aux | 20 | 10 | 10 |
+
+**Analogia:** você tem um copo de suco e um copo de leite e quer trocar o conteúdo deles. Não dá para despejar um no outro direto. Você pega um **terceiro copo** (o auxiliar), despeja o suco nele, depois passa o leite para o copo de suco, e por fim passa o suco do copo auxiliar para o copo de leite.
+
+## 12. Erros comuns de quem está começando
+1. **Usar uma variável antes de dar valor a ela.** Em algumas linguagens dá erro; em outras, o valor é imprevisível. Sempre inicialize.
+2. **Escrever o nome errado.** totall em vez de total. Algumas linguagens acusam erro; outras criam uma variável nova, vazia.
+3. **Confundir maiúscula com minúscula** em Java, C e JavaScript.
+4. **Esquecer as aspas** em um texto. Sem aspas, o computador acha que é o nome de uma variável.
+5. **Colocar aspas em um número** e depois tentar fazer conta.
+6. **Ler a atribuição ao contrário.** Lembre: a direita é calculada e guardada na esquerda.
+7. **Dividir inteiros** esperando casas decimais (em Java e C, 7 / 2 dá 3).
+8. **Esquecer que o valor antigo some** quando uma variável recebe outro.
+
+## 13. Perguntas que todo iniciante faz
+**"Posso dar qualquer nome à variável?"** Quase. Siga as regras e evite palavras reservadas. Mas dê nomes claros.
+
+**"E se eu usar uma variável sem criá-la?"** Depende da linguagem. Em Java, é erro de compilação. Em outras, pode ser erro de execução ou criar uma variável nova sem avisar.
+
+**"Quantas variáveis posso ter?"** Muitas, enquanto houver memória. Programas reais têm milhares.
+
+**"A variável existe para sempre?"** Não. Ela vive só enquanto o programa (ou a parte dele em que foi criada) está sendo executado. Ao terminar, a memória é liberada. Para guardar dados definitivamente, é preciso gravar em arquivo ou banco de dados.
+
+**"Qual a diferença entre = e ==?"** O = guarda um valor (atribuição). O == compara dois valores (veremos nas próximas aulas). Confundir os dois é um dos erros mais frequentes.
+
+## 14. Resumo
+- Variável é um espaço na memória com **nome**, **valor** e **tipo**.
+- O sinal = é **atribuição**: calcula o lado direito e guarda no lado esquerdo. Leia "recebe".
+- Uma variável guarda **um valor por vez**; o antigo é apagado.
+- Tipos básicos: inteiro, real, texto (entre aspas) e lógico (verdadeiro/falso).
+- Bons nomes explicam o conteúdo; sem espaço, sem começar com número.
+- Constantes têm valor fixo.
+- **leia** recebe dados; **escreva** mostra dados.
+- Para trocar duas variáveis, usa-se uma terceira, a auxiliar.
+- O teste de mesa acompanha os valores das variáveis linha por linha.`},
+"nucleo6_2":{q:[["Qual o resultado de 23 mod 5?", ["4", "3", "18"], 1, "23 dividido por 5 dá 4 e sobram 3 (5 x 4 = 20). O mod devolve o resto, 3."], ["Qual o resultado de 23 div 5?", ["3", "4", "4.6"], 1, "A divisão inteira ignora a parte decimal. 5 cabe 4 vezes em 23."], ["Qual o resultado de 5 + 2 * 3 ^ 2?", ["63", "23", "41"], 1, "Potência primeiro: 3 ^ 2 = 9. Depois 2 * 9 = 18. Depois 5 + 18 = 23."], ["Qual expressão verifica se n é ÍMPAR?", ["n mod 2 = 1", "n div 2 = 1", "n / 2 = 0"], 0, "Número ímpar deixa resto 1 na divisão por 2."], ["Qual o resultado de (4 > 2) e (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 1, "O primeiro é verdadeiro, o segundo é falso. Com e, os dois precisam ser verdadeiros, então o resultado é falso."], ["Qual o resultado de (4 > 2) ou (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 0, "Com ou, basta um lado ser verdadeiro."], ["Quanto é 4827 div 10?", ["7", "482", "48"], 1, "Dividir por 10 e descartar o resto remove o último dígito: 482."], ["Se a variável x vale 0, por que a expressão 'x <> 0 e 10 / x > 2' não gera erro de divisão por zero?", ["Porque o computador troca o 0 por 1", "Porque x <> 0 é falso e, com e, o segundo lado nem é calculado (curto-circuito)", "Porque a divisão por zero dá 0"], 1, "No curto-circuito, se o primeiro lado de um 'e' é falso, o resultado já é falso e o resto não é avaliado."], ["No troco de R$ 87 do exemplo (notas de 50, 20, 10, 5 e 2), quantas notas de 10 são usadas?", ["0", "1", "2"], 1, "Depois de 1 nota de 50 e 1 de 20, sobram 17. 17 div 10 = 1 nota de 10, e sobram 7."], ["Qual a forma correta de escrever 'x está entre 1 e 10 (exclusive)' na maioria das linguagens?", ["1 < x < 10", "(x > 1) e (x < 10)", "x > 1 ou x < 10"], 1, "É preciso dois testes ligados por e. 'x > 1 ou x < 10' é sempre verdadeiro, pois todo número satisfaz ao menos um."], ["Agora são 22 horas. Que horas serão daqui a 5 horas, no relógio de 24 horas?", ["27", "3", "2"], 1, "(22 + 5) mod 24 = 27 mod 24 = 3."]],e:[["Calcule: 18 mod 4 + 7 div 2.", "18 mod 4 = 2 (4 x 4 = 16, sobram 2). 7 div 2 = 3. Soma: 2 + 3 = **5**."], ["Calcule: (10 - 4) * 3 - 2 ^ 2.", "Parênteses: 10 - 4 = 6. Potência: 2 ^ 2 = 4. Multiplicação: 6 * 3 = 18. Subtração: 18 - 4 = **14**."], ["Escreva um algoritmo que leia um valor em **segundos** e mostre quantos **minutos e segundos** ele representa (por exemplo, 200 segundos são 3 minutos e 20 segundos).", "    leia total\n    minutos = total div 60\n    segundos = total mod 60\n    escreva minutos, \" min e \", segundos, \" s\"\n\nTeste com 200: minutos = 3, segundos = 20."], ["Escreva uma expressão que seja verdadeira se um número n for **múltiplo de 3 e também par**.", "(n mod 3 = 0) e (n mod 2 = 0)\n\nTeste: n = 12 dá verdadeiro e verdadeiro, então verdadeiro. n = 9 dá verdadeiro e falso, então falso. (Isso equivale a ser múltiplo de 6.)"], ["Escreva um algoritmo que leia um número de 3 dígitos (por exemplo, 482) e mostre o **último dígito**.", "    leia n\n    ultimo = n mod 10\n    escreva ultimo\n\nPara 482 mostra 2."], ["Hoje é quarta-feira, o dia 3 da semana (domingo = 0). Que dia da semana será daqui a 100 dias?", "(3 + 100) mod 7 = 103 mod 7. Como 7 x 14 = 98, o resto é 5. O dia 5 é **sexta-feira**."], ["Com a = 6, b = 3 e c = 10, avalie: (a div b = 2) e ((c mod b = 1) ou (a > c)).", "a div b = 2, então a div b = 2 é verdadeiro. c mod b = 10 mod 3 = 1, então verdadeiro. a > c: 6 > 10 é falso. (verdadeiro ou falso) é verdadeiro. verdadeiro e verdadeiro dá **verdadeiro**."], ["Escreva um algoritmo que leia um valor em **reais inteiros** e mostre quantas notas de 100, 50 e 10 são necessárias (use o menor número possível, e ignore o que sobrar). Exemplo: 270 dá 2 de 100, 1 de 50 e 2 de 10.", "    leia valor\n    n100 = valor div 100\n    resto = valor mod 100\n    n50 = resto div 50\n    resto = resto mod 50\n    n10 = resto div 10\n    escreva n100, n50, n10\n\nTeste com 270: n100 = 2, resto 70; n50 = 1, resto 20; n10 = 2."], ["Escreva uma expressão que seja verdadeira se um ano n for divisível por 4 **e** não for divisível por 100.", "(n mod 4 = 0) e (n mod 100 <> 0)\n\nTeste: 2024 dá verdadeiro e verdadeiro, então verdadeiro. 1900 dá verdadeiro e falso, então falso."], ["Monte a tabela-verdade de (não A) ou B e diga em quais linhas ela é falsa.", "A=V,B=V: não A = F; F ou V = V.\nA=V,B=F: F ou F = **F**.\nA=F,B=V: V ou V = V.\nA=F,B=F: V ou F = V.\n\nSó é falsa quando A é verdadeiro e B é falso. (É a tabela de A → B, a condicional.)"], ["Quantas horas e minutos são 305 minutos?", "305 div 60 = 5 horas (5 x 60 = 300) e 305 mod 60 = 5 minutos. Resultado: **5h05**."]],b:`## Antes de começar
+Na aula anterior aprendemos a **guardar** informação em variáveis. Agora vamos aprender a **trabalhar** com ela: fazer contas, comparar valores e combinar condições. Para isso o computador usa os **operadores**, que são símbolos que indicam uma operação. Você já conhece muitos: +, -, *, /. Vamos conhecer outros menos famosos, mas muito importantes em provas de concurso, como o **div** e o **mod**.
+
+Esta aula tem três grandes partes:
+1. **Operadores aritméticos**: fazem contas.
+2. **Operadores relacionais**: comparam valores e respondem "verdadeiro" ou "falso".
+3. **Operadores lógicos**: combinam respostas verdadeiro/falso (e, ou, não).
+
+E uma ideia que atravessa todas elas: a **precedência**, que é a ordem em que as operações são resolvidas.
+
+## 1. O que é um operador
+**Operador** é um símbolo que manda o computador fazer uma operação sobre um ou mais valores, chamados **operandos**.
+
+Em 7 + 2, o operador é o + e os operandos são 7 e 2. O resultado é 9.
+
+**Analogia:** pense nos operadores como **ferramentas** de uma caixa. A chave de fenda aperta parafusos, o martelo bate pregos, a trena mede. Cada ferramenta (operador) faz um tipo de trabalho com o material (os operandos). Você escolhe a ferramenta certa para o serviço.
+
+## 2. Operadores aritméticos
+Fazem as contas que você já conhece da escola, e mais duas importantes.
+
 | operador | significa | exemplo | resultado |
 |---|---|---|---|
 | + | soma | 7 + 2 | 9 |
 | - | subtração | 7 - 2 | 5 |
 | * | multiplicação | 7 * 2 | 14 |
 | / | divisão | 7 / 2 | 3.5 |
-| div | divisão inteira | 7 div 2 | 3 |
+| div | divisão inteira (só o quociente) | 7 div 2 | 3 |
 | mod (ou %) | resto da divisão | 7 mod 2 | 1 |
 | ^ ou ** | potência | 2 ^ 3 | 8 |
 
-Nas linguagens, o símbolo de multiplicação é o asterisco (*), e não o x.
+Detalhes que enganam iniciantes:
+- A multiplicação é o asterisco (*), e **não** a letra x.
+- A divisão é a barra (/).
+- O resultado de uma divisão pode ter casas decimais; o do div, não.
 
-## 2. Divisão inteira (div) e resto (mod)
-Lembre da divisão que você aprendeu na escola. Dividir 17 por 5:
+## 3. Divisão inteira (div) e resto (mod): o par mais cobrado
+Antes de ver os símbolos, lembre-se da **divisão que você aprendeu nos primeiros anos da escola**, aquela de armar a conta. Dividir 17 por 5:
 
     17 | 5
     15   3      (quociente 3)
      2           (resto 2)
 
-- O **quociente** é 3. Esse é o resultado de **17 div 5**.
-- O **resto** é 2. Esse é o resultado de **17 mod 5**.
+Nessa conta temos duas respostas:
+- O **quociente**: quantas vezes o 5 **cabe inteiro** no 17. Cabe 3 vezes. Esse é o resultado de **17 div 5 = 3**.
+- O **resto**: o que **sobra**. Sobraram 2. Esse é o resultado de **17 mod 5 = 2**.
 
-Conferindo: 5 * 3 + 2 = 17.
+Para conferir: divisor x quociente + resto = dividendo. Aqui: 5 x 3 + 2 = 17. ✓.
 
-Mais exemplos:
-- 20 div 6 = 3 e 20 mod 6 = 2 (porque 6 * 3 = 18 e sobram 2).
-- 9 div 3 = 3 e 9 mod 3 = 0 (divisão exata, resto zero).
-- 4 div 10 = 0 e 4 mod 10 = 4 (10 não cabe em 4, então tudo "sobra").
+### Analogia 1: a pizza
+Você tem 17 fatias de pizza e quer dividir igualmente entre 5 amigos, sem partir nenhuma fatia.
+- Cada amigo recebe 3 fatias. (17 **div** 5 = 3)
+- Sobram 2 fatias que ninguém consegue dividir. (17 **mod** 5 = 2)
 
-### Para que serve o mod
-O **mod** é uma das ferramentas mais úteis da programação:
-- **Par ou ímpar**: n mod 2 dá 0 se for par, 1 se for ímpar.
-- **Múltiplo de um número**: n mod 3 = 0 significa que n é múltiplo de 3.
-- **Último dígito**: 4827 mod 10 = 7.
-- **Remover o último dígito**: 4827 div 10 = 482.
-- **Ciclos** (relógios, dias da semana): se hoje é o dia 5 da semana (domingo = 0) e passam 10 dias, o novo dia é (5 + 10) mod 7 = 1.
-- **Converter segundos**: 200 segundos são 200 div 60 = 3 minutos e 200 mod 60 = 20 segundos.
+### Analogia 2: as balas
+Uma caixa tem 20 balas e você as distribui para 6 crianças, igualmente. Cada uma ganha 3 (20 div 6 = 3) e sobram 2 (20 mod 6 = 2).
 
-## 3. Precedência: quem é calculado primeiro
-Quando há várias operações juntas, existe uma **ordem**, igual à da matemática:
+### Analogia 3: o relógio
+Os ponteiros do relógio "dão a volta" ao chegar em 12 (ou 24). Isso é o mod: depois de 23 horas vem 0 hora, e não 24. Se agora são 22h, daqui a 5 horas serão (22 + 5) mod 24 = 27 mod 24 = **3 horas**.
+
+### Mais exemplos
+| conta | div | mod | conferindo |
+|---|---|---|---|
+| 20 e 6 | 3 | 2 | 6 x 3 + 2 = 20 |
+| 9 e 3 | 3 | 0 | 3 x 3 + 0 = 9 (divisão exata) |
+| 4 e 10 | 0 | 4 | 10 x 0 + 4 = 4 (10 não cabe em 4) |
+| 100 e 7 | 14 | 2 | 7 x 14 + 2 = 100 |
+| 0 e 5 | 0 | 0 | 5 x 0 + 0 = 0 |
+
+Observe a linha "4 e 10": quando o número é **menor** que o divisor, o div dá 0 e o mod devolve o próprio número.
+
+### Para que serve o mod (e o div) na prática
+O mod é uma das ferramentas mais úteis da programação. Veja os usos mais comuns:
+
+**1. Par ou ímpar.** Todo número par tem resto 0 na divisão por 2. Ímpar tem resto 1.
+- 10 mod 2 = 0 (par). 7 mod 2 = 1 (ímpar).
+
+**2. Divisibilidade.** n é múltiplo de d quando n mod d = 0.
+- 91 mod 7 = 0, então 91 é múltiplo de 7 (7 x 13).
+
+**3. Último dígito.** Dividir por 10 e olhar o resto dá o último algarismo.
+- 4827 mod 10 = 7.
+
+**4. Remover o último dígito.**
+- 4827 div 10 = 482.
+
+**5. Converter unidades.** 200 segundos são quantos minutos e segundos? 200 div 60 = 3 minutos, e 200 mod 60 = 20 segundos. Resposta: 3 min e 20 s.
+
+**6. Ciclos (dias da semana, relógio).** Se hoje é o dia 5 da semana (domingo = 0) e passam 10 dias, o novo dia é (5 + 10) mod 7 = 15 mod 7 = 1 (segunda).
+
+**7. Troco em notas.** Para pagar R$ 87 usando notas de 50, 20, 10, 5 e 2, dá para ir usando div e mod:
+- 87 div 50 = 1 nota de 50; sobram 87 mod 50 = 37.
+- 37 div 20 = 1 nota de 20; sobram 17.
+- 17 div 10 = 1 nota de 10; sobram 7.
+- 7 div 5 = 1 nota de 5; sobram 2.
+- 2 div 2 = 1 nota de 2; sobra 0.
+
+**8. Fazer algo "a cada N vezes".** Dentro de um laço, i mod 3 = 0 é verdadeiro a cada 3 voltas (útil para "a cada 3 itens, pule uma linha").
+
+### Divisão exata e divisão com resto
+Se a divisão é exata, o mod é 0. Esse é o jeito padrão de verificar "n é divisível por d".
+
+### Cuidado: divisão por zero
+Dividir por zero é **impossível** na matemática, e o programa reclama (erro de execução). Isso vale para /, div e mod. Sempre que o divisor puder ser zero, teste antes.
+
+## 4. A divisão em linguagens reais (atenção a isto em provas)
+A barra / muda de comportamento conforme a linguagem e os tipos.
+
+| linguagem | 7 / 2 | divisão inteira | resto |
+|---|---|---|---|
+| Java e C (dois inteiros) | 3 | a própria / | 7 % 2 = 1 |
+| Java e C (um lado real, como 7 / 2.0) | 3.5 | não se aplica | não se aplica |
+| Python 3 | 3.5 | 7 // 2 = 3 | 7 % 2 = 1 |
+| JavaScript | 3.5 | Math.floor(7 / 2) = 3 | 7 % 2 = 1 |
+
+Em Java e C, se os dois números forem inteiros, **a barra faz divisão inteira**. Isso pega muita gente de surpresa: 7 / 2 dá 3, e não 3,5. Para obter decimais, ao menos um dos números precisa ser real.
+
+## 5. Precedência: quem é resolvido primeiro
+Quando uma expressão tem várias operações, o computador precisa decidir a **ordem**. Ele segue as mesmas regras da matemática da escola.
+
+**Analogia: as regras de trânsito.** Em um cruzamento, quem tem preferência passa primeiro. Entre os operadores, uns têm "preferência" sobre outros. Só quando têm a mesma preferência o computador decide pela ordem de chegada: da **esquerda para a direita**.
+
+### A ordem, do mais forte para o mais fraco
 1. **Parênteses** (de dentro para fora)
 2. **Potência**
-3. **Multiplicação, divisão, div e mod** (da esquerda para a direita)
-4. **Soma e subtração** (da esquerda para a direita)
+3. **Multiplicação, divisão, div e mod** (todos com a mesma força, da esquerda para a direita)
+4. **Soma e subtração** (mesma força, da esquerda para a direita)
 
+### Exemplos resolvidos, passo a passo
 **Exemplo A:** 2 + 3 * 4
-- Primeiro 3 * 4 = 12. Depois 2 + 12 = **14**. (Não é 20.)
+- A multiplicação vem antes: 3 * 4 = 12.
+- Depois a soma: 2 + 12 = **14**. (E não 20.)
 
 **Exemplo B:** (2 + 3) * 4
-- Os parênteses mandam: 2 + 3 = 5. Depois 5 * 4 = **20**.
+- Os parênteses mandam: 2 + 3 = 5.
+- Depois: 5 * 4 = **20**.
 
 **Exemplo C:** 10 - 4 - 3
-- Da esquerda para a direita: 10 - 4 = 6, depois 6 - 3 = **3**. (Não é 9.)
+- Mesma força, da esquerda para a direita: 10 - 4 = 6; depois 6 - 3 = **3**. (E não 9, que viria de 10 - (4 - 3).)
 
-**Exemplo D:** 2 + 3 * 4 ^ 2
-- Potência primeiro: 4 ^ 2 = 16. Depois 3 * 16 = 48. Depois 2 + 48 = **50**.
+**Exemplo D:** 100 / 10 / 2
+- Esquerda para a direita: 100 / 10 = 10; depois 10 / 2 = **5**.
 
-**Exemplo E:** 20 mod 6 + 8 div 3 * 2
-- mod, div e * têm a mesma prioridade, da esquerda para a direita: 20 mod 6 = 2; 8 div 3 = 2; 2 * 2 = 4.
-- Agora a soma: 2 + 4 = **6**.
+**Exemplo E:** 2 + 3 * 4 ^ 2
+- Potência primeiro: 4 ^ 2 = 16.
+- Depois a multiplicação: 3 * 16 = 48.
+- Depois a soma: 2 + 48 = **50**.
 
-Dica: na dúvida, use **parênteses**. Eles não custam nada e deixam a intenção clara.
+**Exemplo F:** 20 mod 6 + 8 div 3 * 2
+- mod, div e * têm a mesma força, da esquerda para a direita. 20 mod 6 = 2. 8 div 3 = 2. 2 * 2 = 4.
+- A soma: 2 + 4 = **6**.
 
-## 4. Operadores relacionais (comparações)
-Comparam dois valores e dão como resultado **verdadeiro** ou **falso**.
+**Exemplo G:** 2 * (3 + 4) - 10 / 5
+- Parênteses: 3 + 4 = 7.
+- Multiplicação e divisão, da esquerda para a direita: 2 * 7 = 14; 10 / 5 = 2.
+- Subtração: 14 - 2 = **12**.
 
-| operador | significa | exemplo | resultado |
+### A dica de ouro
+Na dúvida, **use parênteses**. Eles não custam nada e deixam a sua intenção clara. (A + B) / 2 é bem mais seguro e legível do que A + B / 2.
+
+## 6. Operadores relacionais (comparação)
+Comparam dois valores e dão como resposta **verdadeiro ou falso**. É como fazer uma **pergunta de sim ou não**.
+
+| operador | pergunta | exemplo | resultado |
 |---|---|---|---|
-| = ou == | igual | 5 = 5 | verdadeiro |
-| <> ou != | diferente | 5 <> 3 | verdadeiro |
-| > | maior | 3 > 5 | falso |
-| < | menor | 3 < 5 | verdadeiro |
-| >= | maior ou igual | 5 >= 5 | verdadeiro |
-| <= | menor ou igual | 6 <= 5 | falso |
+| = ou == | é igual? | 5 = 5 | verdadeiro |
+| <> ou != | é diferente? | 5 <> 3 | verdadeiro |
+| > | é maior? | 3 > 5 | falso |
+| < | é menor? | 3 < 5 | verdadeiro |
+| >= | é maior ou igual? | 5 >= 5 | verdadeiro |
+| <= | é menor ou igual? | 6 <= 5 | falso |
 
-Cuidado: **uma coisa é atribuir (guardar), outra é comparar**. Em várias linguagens, a atribuição é = e a comparação de igualdade é ==. Trocar um pelo outro é um erro muito comum.
+### O erro mais comum: = contra ==
+- **=** (uma vez) **guarda** um valor: x = 5 (x recebe 5).
+- **==** (duas vezes) **compara**: x == 5 (x é igual a 5?).
 
-## 5. Operadores lógicos
-Combinam resultados verdadeiro/falso.
+Em pseudocódigo muitas vezes usamos = também para comparar, e o contexto diz o que é. Mas em Java, C, JavaScript e Python, **é obrigatório** usar == para comparar. Trocar um pelo outro é um dos erros mais frequentes dos iniciantes.
 
-- **e** (and): verdadeiro só quando **os dois lados** são verdadeiros.
-- **ou** (or): verdadeiro quando **pelo menos um** lado é verdadeiro.
-- **não** (not): **inverte** (verdadeiro vira falso e vice-versa).
+### Comparando textos
+Textos também podem ser comparados: "ana" = "ana" é verdadeiro. Mas atenção: maiúsculas e minúsculas contam, então "Ana" = "ana" é **falso**.
+
+### Comparar números reais
+Cuidado em programação real: 0.1 + 0.2 não dá exatamente 0.3 em computadores (por causa do jeito de guardar frações em binário). Por isso, comparar reais com == pode surpreender. Esse assunto aparece em cursos mais avançados.
+
+## 7. Operadores lógicos
+Combinam respostas verdadeiro/falso. São três: **e**, **ou** e **não**.
+
+### O operador e (and)
+Verdadeiro **somente se os dois lados forem verdadeiros**.
+
+**Analogia: o porteiro exigente.** "Só entra quem for maior de idade **e** estiver com convite." Se faltar uma das duas coisas, não entra.
+
+Exemplo: (idade >= 18) e (temConvite). Com idade 20 e temConvite verdadeiro: verdadeiro e verdadeiro dá **verdadeiro**.
+
+### O operador ou (or)
+Verdadeiro **se pelo menos um lado for verdadeiro**. Só é falso quando os dois são falsos.
+
+**Analogia: a promoção.** "Ganha desconto quem é estudante **ou** idoso." Basta uma condição para ganhar. Quem é as duas coisas também ganha.
+
+### O operador não (not)
+**Inverte** o valor: o que era verdadeiro vira falso, e vice-versa.
+
+**Analogia: o interruptor.** Apertar o interruptor inverte o estado da luz.
+
+### Tabela-verdade
+A tabela mostra o resultado para todas as combinações:
 
 | A | B | A e B | A ou B | não A |
 |---|---|---|---|---|
@@ -1496,46 +1754,33 @@ Combinam resultados verdadeiro/falso.
 | F | V | F | V | V |
 | F | F | F | F | V |
 
-**Exemplos do dia a dia:**
-- "Posso dirigir se tenho 18 anos **e** tenho carteira": precisa dos dois.
-- "Ganho desconto se sou estudante **ou** idoso": basta um.
+### Como memorizar
+- **e**: precisa dos **dois**. Um falso já estraga tudo.
+- **ou**: precisa de **pelo menos um**. Só falha se os dois forem falsos.
 
-**Exemplo com números:** com idade = 20 e temCarteira = falso:
-- idade >= 18 e temCarteira dá verdadeiro e falso, que dá **falso**.
-- idade >= 18 ou temCarteira dá verdadeiro ou falso, que dá **verdadeiro**.
+### Exemplos com números
+Com idade = 20 e temCarteira = falso:
+- (idade >= 18) e temCarteira: verdadeiro e falso = **falso**.
+- (idade >= 18) ou temCarteira: verdadeiro ou falso = **verdadeiro**.
+- não temCarteira: não falso = **verdadeiro**.
 
 ### Precedência entre os lógicos
-**não** primeiro, depois **e**, depois **ou**. Exemplo: V ou F e F. O "e" vem antes: F e F = F. Depois V ou F = **V**.
+**não** primeiro, depois **e**, depois **ou**.
+
+Exemplo: V ou F e F. O "e" vem antes: F e F = F. Depois V ou F = **V**.
+
+Outro: não V ou V. O "não" age só sobre o primeiro V: não V = F. Depois F ou V = **V**.
 
 ### Curto-circuito
-Se o resultado já é conhecido pelo primeiro lado, o segundo nem é avaliado.
-- Em A e B, se A é falso, o resultado é falso, e B nem é olhado.
-- Em A ou B, se A é verdadeiro, o resultado é verdadeiro, e B nem é olhado.
+O computador é preguiçoso (no bom sentido): se o resultado já está definido, ele **não avalia o resto**.
+- Em A e B: se A é falso, o resultado é falso, e B **nem é olhado**.
+- Em A ou B: se A é verdadeiro, o resultado é verdadeiro, e B **nem é olhado**.
+
+**Analogia:** você quer comprar um produto "se a loja estiver aberta e o preço for menor que 50". Se a loja está fechada, você **nem pergunta o preço**.
 
 Isso evita erros. Exemplo: x <> 0 e 10 / x > 2. Se x for 0, o primeiro lado é falso e a divisão por zero **nunca acontece**.
 
-## 6. Juntando tudo
-**Problema:** dizer se um número é par e positivo.
-
-    leia n
-    escreva (n mod 2 = 0) e (n > 0)
-
-Para n = 8: (8 mod 2 = 0) é verdadeiro e (8 > 0) é verdadeiro, então mostra **verdadeiro**. Para n = -4: o primeiro é verdadeiro, o segundo é falso, então **falso**.
-
-## 7. A divisão em linguagens reais
-Cuidado: a barra / **muda de comportamento** conforme a linguagem e os tipos.
-
-| linguagem | 7 / 2 | 7 div 2 | 7 mod 2 |
-|---|---|---|---|
-| Java e C (dois inteiros) | 3 | a própria / | 7 % 2 = 1 |
-| Java e C (um lado real, como 7 / 2.0) | 3.5 | não se aplica | não se aplica |
-| Python 3 | 3.5 | 7 // 2 = 3 | 7 % 2 = 1 |
-| JavaScript | 3.5 | Math.floor(7 / 2) = 3 | 7 % 2 = 1 |
-
-Por isso, em provas de concurso, o enunciado costuma dizer o tipo das variáveis, porque a resposta depende disso.
-
-Os operadores lógicos também mudam de escrita:
-
+## 8. Como as linguagens escrevem os operadores lógicos
 | ideia | pseudocódigo | Java, C, JavaScript | Python |
 |---|---|---|---|
 | e | e | && | and |
@@ -1544,54 +1789,30 @@ Os operadores lógicos também mudam de escrita:
 | igual | = | == | == |
 | diferente | <> | != | != |
 
-## 8. Mais usos do mod (e do div)
-### Divisibilidade
-n é divisível por d se n mod d = 0. Ex.: 91 mod 7 = 0 (91 = 7 x 13), então 91 é múltiplo de 7.
+## 9. Avaliando expressões complexas
+Para avaliar uma expressão difícil, **substitua os valores e resolva de dentro para fora**, um pedaço por vez. Escreva cada resultado parcial.
 
-### Relógio de 24 horas
-Se agora são 20 horas, daqui a 9 horas serão (20 + 9) mod 24 = 29 mod 24 = **5 horas**.
-
-### Converter horas
-Para transformar 135 minutos em horas e minutos: 135 div 60 = 2 horas; 135 mod 60 = 15 minutos. Resultado: 2h15.
-
-### Troco em notas
-Para pagar R$ 87 com notas de 50, 20, 10, 5 e 2:
-- 87 div 50 = 1 nota de 50; sobram 87 mod 50 = 37.
-- 37 div 20 = 1 nota de 20; sobram 17.
-- 17 div 10 = 1 nota de 10; sobram 7.
-- 7 div 5 = 1 nota de 5; sobram 2.
-- 2 div 2 = 1 nota de 2; sobram 0.
-
-### Alternar situações
-Em um laço, i mod 2 = 0 permite agir só nas voltas pares. i mod 3 = 0 age a cada 3 voltas. É o truque por trás de "a cada 10 itens, faça algo".
-
-## 9. Expressões lógicas passo a passo
-Para avaliar uma expressão complexa, substitua os valores e **resolva de dentro para fora**, fazendo um pedaço por vez.
-
-**Exemplo:** com a = 5, b = 8, c = 2, avalie (a < b) e ((b div c = 4) ou (c > a)).
+**Exemplo 1:** com a = 5, b = 8, c = 2, avalie (a < b) e ((b div c = 4) ou (c > a)).
 1. a < b: 5 < 8 é verdadeiro.
-2. b div c: 8 div 2 = 4. Então b div c = 4 é verdadeiro.
+2. b div c: 8 div 2 = 4; então b div c = 4 é verdadeiro.
 3. c > a: 2 > 5 é falso.
 4. (verdadeiro) ou (falso) é verdadeiro.
 5. (verdadeiro) e (verdadeiro) é **verdadeiro**.
 
-**Exemplo 2:** não (a = 5) ou (b > 10), com os mesmos valores. Pela precedência, o não age primeiro, e só sobre (a = 5).
+**Exemplo 2:** com os mesmos valores, avalie não (a = 5) ou (b > 10). O "não" age primeiro, só sobre (a = 5).
 1. a = 5 é verdadeiro; não de verdadeiro é falso.
 2. b > 10: 8 > 10 é falso.
 3. falso ou falso é **falso**.
 
-**Cuidado com as leis de De Morgan**, que você verá em Raciocínio Lógico: não (A e B) é igual a (não A) ou (não B). Isso é muito usado para reescrever condições.
+**Exemplo 3:** misturando tudo. Com n = 11, avalie n + 1 > 10 e n mod 2 = 0.
+1. Aritmética primeiro: n + 1 = 12; n mod 2 = 1.
+2. Agora as comparações: 12 > 10 é verdadeiro; 1 = 0 é falso.
+3. verdadeiro e falso = **falso**.
 
-## 10. Misturando aritmética, comparação e lógica
-Uma só linha pode usar os três tipos de operador. A ordem geral é: aritméticos primeiro, depois relacionais, depois lógicos.
+A ordem geral entre os tipos de operador é: **aritméticos, depois relacionais, depois lógicos**.
 
-    leia n
-    escreva n + 1 > 10 e n mod 2 = 0
-
-Para n = 11: n + 1 = 12; 12 > 10 é verdadeiro; 11 mod 2 = 1, então 1 = 0 é falso; verdadeiro e falso é **falso**.
-
-## 11. Tabela-verdade de uma expressão
-Monte uma coluna para cada pedaço. Para (A ou B) e não A:
+## 10. Tabela-verdade de uma expressão
+Para saber todos os resultados possíveis de uma expressão, monte uma coluna para cada pedaço. Vamos fazer (A ou B) e não A:
 
 | A | B | A ou B | não A | resultado |
 |---|---|---|---|---|
@@ -1600,22 +1821,58 @@ Monte uma coluna para cada pedaço. Para (A ou B) e não A:
 | F | V | V | V | V |
 | F | F | F | V | F |
 
-Só é verdadeira quando A é falso e B é verdadeiro.
+A expressão só é verdadeira quando A é falso e B é verdadeiro. Com 2 proposições, a tabela tem 4 linhas; com 3, tem 8 (sempre 2 elevado ao número de proposições).
+
+## 11. Juntando tudo: exemplos de uso real
+### Exemplo 1: número par e positivo
+
+    leia n
+    escreva (n mod 2 = 0) e (n > 0)
+
+Para n = 8: verdadeiro e verdadeiro = **verdadeiro**. Para n = -4: verdadeiro e falso = **falso**. Para n = 7: falso e verdadeiro = **falso**.
+
+### Exemplo 2: converter segundos em minutos e segundos
+
+    leia total
+    minutos = total div 60
+    segundos = total mod 60
+    escreva minutos, " min e ", segundos, " s"
+
+Com 200: 3 min e 20 s.
+
+### Exemplo 3: último dígito de um número
+
+    leia n
+    escreva n mod 10
+
+Com 482: mostra 2.
+
+### Exemplo 4: pode entrar no evento?
+Regra: maior de 18 ou acompanhado de um responsável, e com ingresso.
+
+    leia idade
+    leia acompanhado
+    leia ingresso
+    escreva (idade >= 18 ou acompanhado) e ingresso
+
+Os parênteses são essenciais. Sem eles, o "e" seria feito antes do "ou", e o resultado mudaria.
 
 ## 12. Erros comuns com operadores
-1. **Esquecer a precedência**: 10 - 2 * 3 é 4, não 24.
-2. **Usar = no lugar de ==** em comparações.
-3. **Escrever a condição "à matemática"**: 1 < x < 10 não funciona na maioria das linguagens. O certo é (x > 1) e (x < 10).
-4. **Trocar e por ou**: "idade menor que 18 e maior que 65" nunca é verdadeiro. O certo é "menor que 18 ou maior que 65".
-5. **Divisão por zero**: n / 0 e n mod 0 causam erro.
-6. **Dividir inteiros** esperando decimais (visto acima).
+1. **Esquecer a precedência.** 10 - 2 * 3 é 4, e não 24.
+2. **Usar = no lugar de ==** em comparações (em linguagens reais).
+3. **Escrever a condição "como na matemática".** 1 < x < 10 não funciona. O certo é (x > 1) e (x < 10).
+4. **Trocar e por ou.** "idade menor que 18 e maior que 65" nunca é verdadeiro. O certo é "menor que 18 ou maior que 65".
+5. **Dividir por zero.**
+6. **Esquecer que a divisão de dois inteiros em Java e C é inteira.**
+7. **Confundir a negação.** A negação de "maior que" é "menor ou igual" (e não "menor").
 
 ## 13. Resumo
-- div é o quociente da divisão inteira, e mod é o resto.
-- Ordem de cálculo: parênteses, potência, * / div mod, depois + e -.
-- Comparações dão verdadeiro ou falso.
-- e exige os dois, ou exige pelo menos um, não inverte.
-- = atribui; == compara.`},
+- **div** dá o quociente da divisão inteira; **mod** dá o resto. Ótimos para par/ímpar, divisibilidade, dígitos, relógio e troco.
+- Ordem de cálculo: parênteses, potência, multiplicação/divisão/div/mod, soma/subtração. Mesma força: da esquerda para a direita.
+- Operadores relacionais comparam e dão verdadeiro ou falso.
+- **e** exige os dois; **ou** exige pelo menos um; **não** inverte.
+- Curto-circuito: se o resultado já está decidido, o resto nem é avaliado.
+- Em caso de dúvida, use parênteses.`},
 "nucleo6_3":{q:[["O que será mostrado?\n    n = 8\n    se n > 8:\n        escreva \"A\"\n    senão:\n        escreva \"B\"", ["A", "B", "A e B"], 1, "8 > 8 é falso, então executa o senão e mostra B."], ["O que será mostrado?\n    x = 15\n    se x >= 20:\n        escreva \"1\"\n    senão se x >= 10:\n        escreva \"2\"\n    senão se x >= 5:\n        escreva \"3\"", ["2", "3", "2 e 3"], 0, "x >= 20 é falso. x >= 10 é verdadeiro, mostra 2 e os demais testes são ignorados."], ["Qual dos anos abaixo é bissexto?", ["1900", "2023", "2000"], 2, "2000 é divisível por 400, então é bissexto. 1900 é divisível por 100 e não por 400, e 2023 não é divisível por 4."], ["Em um se encadeado, quantos blocos são executados no máximo?", ["Todos os verdadeiros", "Apenas um", "Dois"], 1, "Só o primeiro bloco cuja condição seja verdadeira é executado."], ["Para saber se a nota é 'a partir de 7', qual condição está certa?", ["nota > 7", "nota >= 7", "nota = 7"], 1, "'A partir de 7' inclui o 7, então se usa >=."], ["Qual a saída?\n    a = 3\n    b = 5\n    se (a > 4) ou (b > 4):\n        escreva \"X\"\n    senão:\n        escreva \"Y\"", ["X", "Y", "Nada"], 0, "a > 4 é falso, mas b > 4 é verdadeiro. Com ou, basta um, então mostra X."], ["Qual a vantagem do 'escolha/caso' (switch)?", ["Compara uma variável com vários valores exatos de forma organizada", "Serve para repetir trechos", "Substitui as variáveis"], 0, "É uma forma mais limpa de escrever vários se encadeados quando comparamos com valores fixos."], ["O que será mostrado com x = 6?\n    se x > 3:\n        escreva \"A\"\n    se x > 5:\n        escreva \"B\"", ["A", "B", "A e B"], 2, "São dois ses independentes. Os dois são verdadeiros, então mostra A e depois B."], ["O que será mostrado com x = 6?\n    se x > 3:\n        escreva \"A\"\n    senão se x > 5:\n        escreva \"B\"", ["A", "B", "A e B"], 0, "Encadeado: x > 3 é verdadeiro, mostra A e o resto é ignorado."], ["As medidas 2, 3 e 6 formam um triângulo?", ["Sim", "Não, pois 6 não é menor que 2 + 3", "Sim, é isósceles"], 1, "Cada lado precisa ser menor que a soma dos outros dois. 6 não é menor que 5."]],e:[["Escreva um algoritmo que leia um número e diga se é **positivo, negativo ou zero**.", "    leia n\n    se n > 0:\n        escreva \"Positivo\"\n    senão se n < 0:\n        escreva \"Negativo\"\n    senão:\n        escreva \"Zero\"\n\nTeste: 5 positivo; -3 negativo; 0 zero."], ["Escreva um algoritmo que leia um número e diga se é **par ou ímpar**.", "    leia n\n    se n mod 2 = 0:\n        escreva \"Par\"\n    senão:\n        escreva \"Ímpar\"\n\nTeste: 10 par; 7 ímpar."], ["Escreva um algoritmo que leia a **idade** e mostre: 'Criança' (até 12), 'Adolescente' (13 a 17), 'Adulto' (18 a 59) ou 'Idoso' (60 ou mais).", "    leia idade\n    se idade <= 12:\n        escreva \"Criança\"\n    senão se idade <= 17:\n        escreva \"Adolescente\"\n    senão se idade <= 59:\n        escreva \"Adulto\"\n    senão:\n        escreva \"Idoso\"\n\nTeste: 12 criança; 13 adolescente; 59 adulto; 60 idoso."], ["Uma loja dá 10% de desconto em compras acima de R$ 200. Escreva o algoritmo que lê o valor e mostra o total a pagar.", "    leia valor\n    se valor > 200:\n        total = valor * 0.90\n    senão:\n        total = valor\n    escreva total\n\nTeste: 300 dá 270; 200 dá 200 (acima de 200 não inclui o 200); 150 dá 150."], ["Qual o erro neste código, que deveria mostrar 'Aprovado' se a nota for 7 ou mais?\n    leia nota\n    se nota = 7:\n        escreva \"Aprovado\"", "A condição nota = 7 só é verdadeira se a nota for exatamente 7. Quem tirar 8 não é aprovado. O correto é **nota >= 7**."], ["Escreva um algoritmo que leia três números e mostre o **menor**.", "    leia a\n    leia b\n    leia c\n    menor = a\n    se b < menor:\n        menor = b\n    se c < menor:\n        menor = c\n    escreva menor\n\nTeste: 9, 4, 6 dá 4."], ["Escreva um algoritmo que leia um **número de 1 a 7** e mostre o dia da semana correspondente (1 = domingo).", "    leia d\n    escolha d:\n        caso 1: escreva \"Domingo\"\n        caso 2: escreva \"Segunda\"\n        caso 3: escreva \"Terça\"\n        caso 4: escreva \"Quarta\"\n        caso 5: escreva \"Quinta\"\n        caso 6: escreva \"Sexta\"\n        caso 7: escreva \"Sábado\"\n        outro caso: escreva \"Inválido\""], ["Escreva um algoritmo que leia a **nota** (0 a 10) e valide: se estiver fora do intervalo, mostre 'Nota inválida'; senão, mostre 'Aprovado' (>= 6) ou 'Reprovado'.", "    leia nota\n    se nota < 0 ou nota > 10:\n        escreva \"Nota inválida\"\n    senão se nota >= 6:\n        escreva \"Aprovado\"\n    senão:\n        escreva \"Reprovado\"\n\nTeste: 11 inválida; 6 aprovado; 5.9 reprovado."], ["Escreva um algoritmo que leia **dois números** e mostre os dois **em ordem crescente**.", "    leia a\n    leia b\n    se a <= b:\n        escreva a, b\n    senão:\n        escreva b, a\n\nTeste: 8 e 3 mostram 3 e 8."], ["Uma locadora cobra R$ 50 por dia. Se forem mais de 7 dias, os dias além do sétimo saem por R$ 40. Escreva o algoritmo que lê os dias e mostra o total.", "    leia dias\n    se dias <= 7:\n        total = dias * 50\n    senão:\n        total = 7 * 50 + (dias - 7) * 40\n    escreva total\n\nTeste: 5 dias dão 250. 10 dias dão 350 + 3 x 40 = 470."], ["Escreva uma condição que seja verdadeira quando uma pessoa pode entrar em um evento: maior de 18 anos **ou** acompanhada de um responsável, **e** com ingresso.", "(idade >= 18 ou acompanhada) e temIngresso\n\nOs parênteses são essenciais. Sem eles, o e seria feito primeiro (acompanhada e temIngresso), e o resultado mudaria para quem é maior de idade e não tem ingresso."]],b:`## O que você vai aprender
 Como fazer o programa **tomar decisões**: executar um trecho só quando uma condição for verdadeira. É a estrutura **se / senão**, também chamada de condicional.
 
