@@ -1164,7 +1164,7 @@ Repare como **testar um caso extremo nos levou a melhorar o algoritmo**.
 - O computador executa uma instrução por vez, de cima para baixo, e não adivinha nada.
 - Erros podem ser de sintaxe, de execução ou de lógica.
 - Para resolver: entender, separar entrada e saída, fazer um exemplo à mão, generalizar, escrever e testar.`},
-"nucleo6_1":{q:[["Depois de 'x = 4' e 'x = x * 3', quanto vale x?", ["4", "12", "7"], 1, "Primeiro calcula-se o lado direito: 4 * 3 = 12. Depois o 12 é guardado em x."], ["Qual destes valores é do tipo TEXTO?", ["25", "\"25\"", "25.0"], 1, "Tudo o que está entre aspas é texto, mesmo que pareça número."], ["Qual é o tipo mais adequado para guardar 'verdadeiro' ou 'falso'?", ["Inteiro", "Real", "Lógico"], 2, "O tipo lógico (booleano) só aceita dois valores: verdadeiro ou falso."], ["O que o sinal = faz na programação?", ["Compara se dois valores são iguais", "Guarda o valor da direita na variável da esquerda", "Soma os dois lados"], 1, "É a atribuição. A comparação de igualdade usa outro símbolo, como == em várias linguagens."], ["Qual nome de variável é INVÁLIDO na maioria das linguagens?", ["nota2", "total_final", "2nota"], 2, "Nomes não podem começar com número."], ["Depois de 'a = 5', 'b = 9', 'a = b', 'b = a', quanto valem a e b?", ["a = 9 e b = 9", "a = 5 e b = 9", "a = 9 e b = 5"], 0, "Depois de a = b, a vale 9 e o 5 foi perdido. Depois b = a, b recebe 9. Os dois valem 9."], ["No pseudocódigo, 'escreva \"7\" + \"3\"' mostra o quê?", ["10", "73", "Erro"], 1, "Com aspas são textos. Somar textos significa juntar um depois do outro: 73."]],e:[["Qual o valor final de y?\n    y = 10\n    y = y - 4\n    y = y * 2", "y = 10. Depois y = 10 - 4 = 6. Depois y = 6 * 2 = **12**."], ["Escreva um algoritmo que leia o **lado de um quadrado** e mostre sua **área**.", "    leia lado\n    area = lado * lado\n    escreva area\n\nTeste: lado 5 dá área 25."], ["Escreva um algoritmo que leia uma **temperatura em Celsius** e mostre em Fahrenheit. Fórmula: F = C * 9 / 5 + 32.", "    leia c\n    f = c * 9 / 5 + 32\n    escreva f\n\nTeste: 100 graus Celsius dão 212 Fahrenheit. A multiplicação e a divisão vêm antes da soma."], ["Faça o teste de mesa da troca de valores com a = 3 e b = 8, usando aux. Quanto valem a e b no final?", "aux = a (aux=3). a = b (a=8). b = aux (b=3). No final, **a = 8 e b = 3**."], ["Escreva um algoritmo que leia o **nome** e a **idade** de uma pessoa e mostre a frase 'Maria tem 20 anos' (com os valores lidos).", "    leia nome\n    leia idade\n    escreva nome, \" tem \", idade, \" anos\"\n\nSe digitarem Maria e 20, aparece: Maria tem 20 anos."]],b:`## O que você vai aprender
+"nucleo6_1":{q:[["Depois de 'x = 4' e 'x = x * 3', quanto vale x?", ["4", "12", "7"], 1, "Primeiro calcula-se o lado direito: 4 * 3 = 12. Depois o 12 é guardado em x."], ["Qual destes valores é do tipo TEXTO?", ["25", "\"25\"", "25.0"], 1, "Tudo o que está entre aspas é texto, mesmo que pareça número."], ["Qual é o tipo mais adequado para guardar 'verdadeiro' ou 'falso'?", ["Inteiro", "Real", "Lógico"], 2, "O tipo lógico (booleano) só aceita dois valores: verdadeiro ou falso."], ["O que o sinal = faz na programação?", ["Compara se dois valores são iguais", "Guarda o valor da direita na variável da esquerda", "Soma os dois lados"], 1, "É a atribuição. A comparação de igualdade usa outro símbolo, como == em várias linguagens."], ["Qual nome de variável é INVÁLIDO na maioria das linguagens?", ["nota2", "total_final", "2nota"], 2, "Nomes não podem começar com número."], ["Depois de 'a = 5', 'b = 9', 'a = b', 'b = a', quanto valem a e b?", ["a = 9 e b = 9", "a = 5 e b = 9", "a = 9 e b = 5"], 0, "Depois de a = b, a vale 9 e o 5 foi perdido. Depois b = a, b recebe 9. Os dois valem 9."], ["No pseudocódigo, 'escreva \"7\" + \"3\"' mostra o quê?", ["10", "73", "Erro"], 1, "Com aspas são textos. Somar textos significa juntar um depois do outro: 73."], ["Em Java, qual o resultado de 7 / 2 quando os dois números são inteiros?", ["3.5", "3", "4"], 1, "A divisão entre dois inteiros em Java e C é inteira: 7 / 2 = 3, descartando a parte decimal."], ["Depois de 'x = 10' e 'x += 5', quanto vale x?", ["10", "15", "5"], 1, "x += 5 equivale a x = x + 5. Logo, 10 + 5 = 15."], ["O que acontece com o valor de uma variável quando você atribui um novo valor?", ["O valor antigo é guardado junto", "O valor antigo é sobrescrito e perdido", "O computador dá erro"], 1, "Uma variável guarda um valor por vez. O novo substitui o antigo."]],e:[["Qual o valor final de y?\n    y = 10\n    y = y - 4\n    y = y * 2", "y = 10. Depois y = 10 - 4 = 6. Depois y = 6 * 2 = **12**."], ["Escreva um algoritmo que leia o **lado de um quadrado** e mostre sua **área**.", "    leia lado\n    area = lado * lado\n    escreva area\n\nTeste: lado 5 dá área 25."], ["Escreva um algoritmo que leia uma **temperatura em Celsius** e mostre em Fahrenheit. Fórmula: F = C * 9 / 5 + 32.", "    leia c\n    f = c * 9 / 5 + 32\n    escreva f\n\nTeste: 100 graus Celsius dão 212 Fahrenheit. A multiplicação e a divisão vêm antes da soma."], ["Faça o teste de mesa da troca de valores com a = 3 e b = 8, usando aux. Quanto valem a e b no final?", "aux = a (aux=3). a = b (a=8). b = aux (b=3). No final, **a = 8 e b = 3**."], ["Escreva um algoritmo que leia o **nome** e a **idade** de uma pessoa e mostre a frase 'Maria tem 20 anos' (com os valores lidos).", "    leia nome\n    leia idade\n    escreva nome, \" tem \", idade, \" anos\"\n\nSe digitarem Maria e 20, aparece: Maria tem 20 anos."], ["Qual o valor final de saldo?\n    saldo = 200\n    saldo = saldo - 50\n    saldo = saldo + saldo / 2\n    escreva saldo", "saldo = 200. Depois 150. Depois saldo / 2 = 75 e saldo = 150 + 75 = **225**."], ["Escreva um algoritmo que leia o **preço de um produto** e a **porcentagem de aumento** e mostre o novo preço. (Exemplo: 200 com 15% dá 230.)", "    leia preco\n    leia perc\n    novo = preco + preco * perc / 100\n    escreva novo\n\nTeste: 200 e 15 dão 200 + 200 * 15 / 100 = 200 + 30 = 230."], ["Escreva um algoritmo que leia **três notas** e mostre a média.", "    leia n1\n    leia n2\n    leia n3\n    media = (n1 + n2 + n3) / 3\n    escreva media\n\nTeste: 6, 8 e 10 dão 24 / 3 = 8."], ["Em Java, x e y são inteiros: x = 9 e y = 4. Quanto valem x / y e x % y?", "x / y = 2 (divisão inteira) e x % y = 1 (o resto). Conferindo: 4 x 2 + 1 = 9."], ["Explique por que este trecho não troca os valores corretamente: a = b; b = a.", "Depois de a = b, o valor antigo de a foi sobrescrito e perdido. Em seguida b = a copia o novo a (que já é igual a b), e as duas ficam com o mesmo valor. Precisa de uma variável auxiliar: aux = a; a = b; b = aux."]],b:`## O que você vai aprender
 Como o computador guarda informações enquanto trabalha: as **variáveis**. Também veremos os **tipos de dados**, o sinal de **atribuição** (que confunde quase todo iniciante) e como ler e mostrar valores.
 
 ## 1. O que é uma variável
@@ -1287,14 +1287,121 @@ A solução é usar uma terceira variável, a **auxiliar**, para guardar o valor
 
 Pense em trocar o conteúdo de dois copos: você precisa de um terceiro copo para despejar um deles no meio do caminho.
 
-## 9. Resumo
+## 9. Onde as variáveis "moram": a memória
+A memória do computador (a RAM) funciona como um **prédio enorme com milhões de armários numerados**. Cada armário tem um **endereço** e guarda um valor. Quando você escreve idade = 17, o computador escolhe um armário livre, guarda o 17 lá dentro e **anota que o nome "idade" aponta para aquele armário**. Você usa só o nome; o computador cuida do endereço.
+
+Isso explica três fatos importantes:
+- **Desligou, perdeu.** A RAM é apagada quando o programa termina ou o computador desliga. Para guardar para sempre, é preciso gravar em arquivo ou banco de dados.
+- **Cada tipo ocupa um tamanho.** Um número inteiro comum costuma ocupar 4 bytes (32 bits) em Java e C; um texto ocupa 1 espaço por letra, ou mais. Os tipos existem em parte para o computador saber quanto espaço reservar.
+- **Uma caixa, um valor.** Ao guardar um novo valor, o antigo é sobrescrito.
+
+## 10. Declarar, inicializar e usar
+Em muitas linguagens (Java, C), você precisa **declarar** a variável, dizendo o tipo, antes de usar:
+
+    int idade;          (declara: cria a caixa para um inteiro)
+    idade = 17;         (inicializa: coloca o primeiro valor)
+    int altura = 180;   (as duas coisas juntas)
+
+Em Python e JavaScript, a variável nasce na primeira atribuição. Em pseudocódigo, escrevemos direto: idade = 17.
+
+**Variável sem valor:** se você declara uma variável e usa antes de dar um valor, o resultado é imprevisível (em C, vem "lixo" da memória; em Java, o compilador acusa erro; em outras linguagens vale um valor especial como nulo). **Sempre inicialize suas variáveis.**
+
+## 11. Entrada de dados é sempre texto, no começo
+O que você digita no teclado chega ao programa como **texto**. Em várias linguagens, é preciso **converter** para número antes de calcular.
+
+Se o usuário digita 7 e depois 3, e o programa soma sem converter, os dois são textos "7" e "3", e a soma "7" + "3" dá "73". Para obter 10, converte-se antes. Em Python: int(input()). Em Java: Integer.parseInt(texto) ou o método nextInt do Scanner.
+
+Conversões comuns:
+- texto para inteiro: "42" vira 42
+- inteiro para real: 5 vira 5.0
+- real para inteiro: 3.9 vira 3 (a parte decimal é **cortada**, e não arredondada, na maioria das linguagens)
+- número para texto: 42 vira "42"
+
+## 12. Atribuição abreviada
+Atualizar uma variável com base nela mesma é tão comum que existem atalhos:
+
+| escrita longa | atalho | significa |
+|---|---|---|
+| x = x + 1 | x++ ou x += 1 | soma 1 |
+| x = x - 1 | x-- ou x -= 1 | subtrai 1 |
+| x = x * 2 | x *= 2 | dobra |
+| x = x + 5 | x += 5 | soma 5 |
+
+Esses atalhos aparecem em Java, C, JavaScript e Python (Python não tem ++, só +=). Em provas, é comum cobrar "qual o valor de x depois de x += 3".
+
+## 13. Mais exemplos resolvidos
+### Exemplo A: área e perímetro de um retângulo
+
+    leia base
+    leia altura
+    area = base * altura
+    perimetro = 2 * (base + altura)
+    escreva area, perimetro
+
+Teste com base 5 e altura 3: área 15, perímetro 2 x 8 = 16.
+
+### Exemplo B: IMC (índice de massa corporal)
+Fórmula: peso dividido pela altura ao quadrado.
+
+    leia peso
+    leia altura
+    imc = peso / (altura * altura)
+    escreva imc
+
+Teste com peso 70 e altura 1.75: 1,75 x 1,75 = 3,0625; 70 / 3,0625 é cerca de 22,86. Repare nos **parênteses**: sem eles, peso / altura * altura daria o próprio peso de volta (a divisão e a multiplicação são feitas da esquerda para a direita).
+
+### Exemplo C: conversão de moeda
+
+    leia reais
+    leia cotacao
+    dolares = reais / cotacao
+    escreva dolares
+
+Com 500 reais e cotação 5, dá 100 dólares.
+
+### Exemplo D: troca de valores sem variável auxiliar (para curiosos)
+Com números, dá para trocar usando só soma e subtração:
+
+    a = a + b
+    b = a - b
+    a = a - b
+
+Com a = 3 e b = 8: a = 11; b = 11 - 8 = 3; a = 11 - 3 = 8. Funciona! Mas a versão com auxiliar é mais clara e mais segura, e é a que se usa na prática.
+
+### Exemplo E: acompanhar valores ao longo de um programa
+
+    saldo = 100
+    saldo = saldo + 50
+    saldo = saldo - 30
+    saldo = saldo * 2
+    escreva saldo
+
+| linha | saldo |
+|---|---|
+| saldo = 100 | 100 |
+| saldo = saldo + 50 | 150 |
+| saldo = saldo - 30 | 120 |
+| saldo = saldo * 2 | 240 |
+
+Mostra 240. Esse é o raciocínio do teste de mesa, que veremos em uma aula própria.
+
+## 14. Erros comuns com variáveis
+1. **Usar uma variável antes de dar valor** a ela.
+2. **Confundir maiúscula com minúscula** (Nota e nota).
+3. **Errar o nome** (totall em vez de total). Muitas linguagens acusam o erro; outras criam uma variável nova, e você fica com dois "totais".
+4. **Esquecer as aspas** em um texto, e o computador achar que é o nome de uma variável.
+5. **Misturar tipos** sem converter (somar número com texto).
+6. **Dividir inteiros e esperar casas decimais.** Em Java e C, 7 / 2 entre dois inteiros dá 3, e não 3,5. Para ter decimal, ao menos um dos lados precisa ser real (7 / 2.0).
+7. **Sobrescrever sem querer** um valor que ainda era necessário (como na troca sem auxiliar).
+
+## 15. Resumo
 - Variável é um espaço na memória com um nome e um valor que pode mudar.
 - O sinal = é atribuição: calcula o lado direito e guarda no esquerdo.
 - Tipos básicos: inteiro, real, texto e lógico.
 - Texto vai entre aspas. "7" e 7 são coisas diferentes.
 - leia é entrada e escreva é saída.
 - Para trocar duas variáveis, use uma auxiliar.`},
-"nucleo6_2":{q:[["Qual o resultado de 23 mod 5?", ["4", "3", "18"], 1, "23 dividido por 5 dá 4 e sobram 3 (5 x 4 = 20). O mod devolve o resto, 3."], ["Qual o resultado de 23 div 5?", ["3", "4", "4.6"], 1, "A divisão inteira ignora a parte decimal. 5 cabe 4 vezes em 23."], ["Qual o resultado de 5 + 2 * 3 ^ 2?", ["63", "23", "41"], 1, "Potência primeiro: 3 ^ 2 = 9. Depois 2 * 9 = 18. Depois 5 + 18 = 23."], ["Qual expressão verifica se n é ÍMPAR?", ["n mod 2 = 1", "n div 2 = 1", "n / 2 = 0"], 0, "Número ímpar deixa resto 1 na divisão por 2."], ["Qual o resultado de (4 > 2) e (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 1, "O primeiro é verdadeiro, o segundo é falso. Com e, os dois precisam ser verdadeiros, então o resultado é falso."], ["Qual o resultado de (4 > 2) ou (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 0, "Com ou, basta um lado ser verdadeiro."], ["Quanto é 4827 div 10?", ["7", "482", "48"], 1, "Dividir por 10 e descartar o resto remove o último dígito: 482."], ["Se a variável x vale 0, por que a expressão 'x <> 0 e 10 / x > 2' não gera erro de divisão por zero?", ["Porque o computador troca o 0 por 1", "Porque x <> 0 é falso e, com e, o segundo lado nem é calculado (curto-circuito)", "Porque a divisão por zero dá 0"], 1, "No curto-circuito, se o primeiro lado de um 'e' é falso, o resultado já é falso e o resto não é avaliado."]],e:[["Calcule: 18 mod 4 + 7 div 2.", "18 mod 4 = 2 (4 x 4 = 16, sobram 2). 7 div 2 = 3. Soma: 2 + 3 = **5**."], ["Calcule: (10 - 4) * 3 - 2 ^ 2.", "Parênteses: 10 - 4 = 6. Potência: 2 ^ 2 = 4. Multiplicação: 6 * 3 = 18. Subtração: 18 - 4 = **14**."], ["Escreva um algoritmo que leia um valor em **segundos** e mostre quantos **minutos e segundos** ele representa (por exemplo, 200 segundos são 3 minutos e 20 segundos).", "    leia total\n    minutos = total div 60\n    segundos = total mod 60\n    escreva minutos, \" min e \", segundos, \" s\"\n\nTeste com 200: minutos = 3, segundos = 20."], ["Escreva uma expressão que seja verdadeira se um número n for **múltiplo de 3 e também par**.", "(n mod 3 = 0) e (n mod 2 = 0)\n\nTeste: n = 12 dá verdadeiro e verdadeiro, então verdadeiro. n = 9 dá verdadeiro e falso, então falso. (Isso equivale a ser múltiplo de 6.)"], ["Escreva um algoritmo que leia um número de 3 dígitos (por exemplo, 482) e mostre o **último dígito**.", "    leia n\n    ultimo = n mod 10\n    escreva ultimo\n\nPara 482 mostra 2."], ["Hoje é quarta-feira, o dia 3 da semana (domingo = 0). Que dia da semana será daqui a 100 dias?", "(3 + 100) mod 7 = 103 mod 7. Como 7 x 14 = 98, o resto é 5. O dia 5 é **sexta-feira**."]],b:`## O que você vai aprender
+"nucleo6_2":{q:[["Qual o resultado de 23 mod 5?", ["4", "3", "18"], 1, "23 dividido por 5 dá 4 e sobram 3 (5 x 4 = 20). O mod devolve o resto, 3."], ["Qual o resultado de 23 div 5?", ["3", "4", "4.6"], 1, "A divisão inteira ignora a parte decimal. 5 cabe 4 vezes em 23."], ["Qual o resultado de 5 + 2 * 3 ^ 2?", ["63", "23", "41"], 1, "Potência primeiro: 3 ^ 2 = 9. Depois 2 * 9 = 18. Depois 5 + 18 = 23."], ["Qual expressão verifica se n é ÍMPAR?", ["n mod 2 = 1", "n div 2 = 1", "n / 2 = 0"], 0, "Número ímpar deixa resto 1 na divisão por 2."], ["Qual o resultado de (4 > 2) e (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 1, "O primeiro é verdadeiro, o segundo é falso. Com e, os dois precisam ser verdadeiros, então o resultado é falso."], ["Qual o resultado de (4 > 2) ou (7 < 3)?", ["Verdadeiro", "Falso", "Erro"], 0, "Com ou, basta um lado ser verdadeiro."], ["Quanto é 4827 div 10?", ["7", "482", "48"], 1, "Dividir por 10 e descartar o resto remove o último dígito: 482."], ["Se a variável x vale 0, por que a expressão 'x <> 0 e 10 / x > 2' não gera erro de divisão por zero?", ["Porque o computador troca o 0 por 1", "Porque x <> 0 é falso e, com e, o segundo lado nem é calculado (curto-circuito)", "Porque a divisão por zero dá 0"], 1, "No curto-circuito, se o primeiro lado de um 'e' é falso, o resultado já é falso e o resto não é avaliado."], ["No troco de R$ 87 do exemplo (notas de 50, 20, 10, 5 e 2), quantas notas de 10 são usadas?", ["0", "1", "2"], 1, "Depois de 1 nota de 50 e 1 de 20, sobram 17. 17 div 10 = 1 nota de 10, e sobram 7."], ["Qual a forma correta de escrever 'x está entre 1 e 10 (exclusive)' na maioria das linguagens?", ["1 < x < 10", "(x > 1) e (x < 10)", "x > 1 ou x < 10"], 1, "É preciso dois testes ligados por e. 'x > 1 ou x < 10' é sempre verdadeiro, pois todo número satisfaz ao menos um."], ["Agora são 22 horas. Que horas serão daqui a 5 horas, no relógio de 24 horas?", ["27", "3", "2"], 1, "(22 + 5) mod 24 = 27 mod 24 = 3."]],e:[["Calcule: 18 mod 4 + 7 div 2.", "18 mod 4 = 2 (4 x 4 = 16, sobram 2). 7 div 2 = 3. Soma: 2 + 3 = **5**."], ["Calcule: (10 - 4) * 3 - 2 ^ 2.", "Parênteses: 10 - 4 = 6. Potência: 2 ^ 2 = 4. Multiplicação: 6 * 3 = 18. Subtração: 18 - 4 = **14**."], ["Escreva um algoritmo que leia um valor em **segundos** e mostre quantos **minutos e segundos** ele representa (por exemplo, 200 segundos são 3 minutos e 20 segundos).", "    leia total\n    minutos = total div 60\n    segundos = total mod 60\n    escreva minutos, \" min e \", segundos, \" s\"\n\nTeste com 200: minutos = 3, segundos = 20."], ["Escreva uma expressão que seja verdadeira se um número n for **múltiplo de 3 e também par**.", "(n mod 3 = 0) e (n mod 2 = 0)\n\nTeste: n = 12 dá verdadeiro e verdadeiro, então verdadeiro. n = 9 dá verdadeiro e falso, então falso. (Isso equivale a ser múltiplo de 6.)"], ["Escreva um algoritmo que leia um número de 3 dígitos (por exemplo, 482) e mostre o **último dígito**.", "    leia n\n    ultimo = n mod 10\n    escreva ultimo\n\nPara 482 mostra 2."], ["Hoje é quarta-feira, o dia 3 da semana (domingo = 0). Que dia da semana será daqui a 100 dias?", "(3 + 100) mod 7 = 103 mod 7. Como 7 x 14 = 98, o resto é 5. O dia 5 é **sexta-feira**."], ["Com a = 6, b = 3 e c = 10, avalie: (a div b = 2) e ((c mod b = 1) ou (a > c)).", "a div b = 2, então a div b = 2 é verdadeiro. c mod b = 10 mod 3 = 1, então verdadeiro. a > c: 6 > 10 é falso. (verdadeiro ou falso) é verdadeiro. verdadeiro e verdadeiro dá **verdadeiro**."], ["Escreva um algoritmo que leia um valor em **reais inteiros** e mostre quantas notas de 100, 50 e 10 são necessárias (use o menor número possível, e ignore o que sobrar). Exemplo: 270 dá 2 de 100, 1 de 50 e 2 de 10.", "    leia valor\n    n100 = valor div 100\n    resto = valor mod 100\n    n50 = resto div 50\n    resto = resto mod 50\n    n10 = resto div 10\n    escreva n100, n50, n10\n\nTeste com 270: n100 = 2, resto 70; n50 = 1, resto 20; n10 = 2."], ["Escreva uma expressão que seja verdadeira se um ano n for divisível por 4 **e** não for divisível por 100.", "(n mod 4 = 0) e (n mod 100 <> 0)\n\nTeste: 2024 dá verdadeiro e verdadeiro, então verdadeiro. 1900 dá verdadeiro e falso, então falso."], ["Monte a tabela-verdade de (não A) ou B e diga em quais linhas ela é falsa.", "A=V,B=V: não A = F; F ou V = V.\nA=V,B=F: F ou F = **F**.\nA=F,B=V: V ou V = V.\nA=F,B=F: V ou F = V.\n\nSó é falsa quando A é verdadeiro e B é falso. (É a tabela de A → B, a condicional.)"], ["Quantas horas e minutos são 305 minutos?", "305 div 60 = 5 horas (5 x 60 = 300) e 305 mod 60 = 5 minutos. Resultado: **5h05**."]],b:`## O que você vai aprender
 Os símbolos com que o computador faz contas e comparações: **operadores aritméticos** (incluindo **div** e **mod**, muito cobrados), **relacionais** e **lógicos**, e a **ordem** em que as contas são feitas (precedência).
 
 ## 1. Operadores aritméticos
@@ -1415,13 +1522,101 @@ Isso evita erros. Exemplo: x <> 0 e 10 / x > 2. Se x for 0, o primeiro lado é f
 
 Para n = 8: (8 mod 2 = 0) é verdadeiro e (8 > 0) é verdadeiro, então mostra **verdadeiro**. Para n = -4: o primeiro é verdadeiro, o segundo é falso, então **falso**.
 
-## 7. Resumo
+## 7. A divisão em linguagens reais
+Cuidado: a barra / **muda de comportamento** conforme a linguagem e os tipos.
+
+| linguagem | 7 / 2 | 7 div 2 | 7 mod 2 |
+|---|---|---|---|
+| Java e C (dois inteiros) | 3 | a própria / | 7 % 2 = 1 |
+| Java e C (um lado real, como 7 / 2.0) | 3.5 | não se aplica | não se aplica |
+| Python 3 | 3.5 | 7 // 2 = 3 | 7 % 2 = 1 |
+| JavaScript | 3.5 | Math.floor(7 / 2) = 3 | 7 % 2 = 1 |
+
+Por isso, em provas de concurso, o enunciado costuma dizer o tipo das variáveis, porque a resposta depende disso.
+
+Os operadores lógicos também mudam de escrita:
+
+| ideia | pseudocódigo | Java, C, JavaScript | Python |
+|---|---|---|---|
+| e | e | && | and |
+| ou | ou | duas barras verticais | or |
+| não | não | ! | not |
+| igual | = | == | == |
+| diferente | <> | != | != |
+
+## 8. Mais usos do mod (e do div)
+### Divisibilidade
+n é divisível por d se n mod d = 0. Ex.: 91 mod 7 = 0 (91 = 7 x 13), então 91 é múltiplo de 7.
+
+### Relógio de 24 horas
+Se agora são 20 horas, daqui a 9 horas serão (20 + 9) mod 24 = 29 mod 24 = **5 horas**.
+
+### Converter horas
+Para transformar 135 minutos em horas e minutos: 135 div 60 = 2 horas; 135 mod 60 = 15 minutos. Resultado: 2h15.
+
+### Troco em notas
+Para pagar R$ 87 com notas de 50, 20, 10, 5 e 2:
+- 87 div 50 = 1 nota de 50; sobram 87 mod 50 = 37.
+- 37 div 20 = 1 nota de 20; sobram 17.
+- 17 div 10 = 1 nota de 10; sobram 7.
+- 7 div 5 = 1 nota de 5; sobram 2.
+- 2 div 2 = 1 nota de 2; sobram 0.
+
+### Alternar situações
+Em um laço, i mod 2 = 0 permite agir só nas voltas pares. i mod 3 = 0 age a cada 3 voltas. É o truque por trás de "a cada 10 itens, faça algo".
+
+## 9. Expressões lógicas passo a passo
+Para avaliar uma expressão complexa, substitua os valores e **resolva de dentro para fora**, fazendo um pedaço por vez.
+
+**Exemplo:** com a = 5, b = 8, c = 2, avalie (a < b) e ((b div c = 4) ou (c > a)).
+1. a < b: 5 < 8 é verdadeiro.
+2. b div c: 8 div 2 = 4. Então b div c = 4 é verdadeiro.
+3. c > a: 2 > 5 é falso.
+4. (verdadeiro) ou (falso) é verdadeiro.
+5. (verdadeiro) e (verdadeiro) é **verdadeiro**.
+
+**Exemplo 2:** não (a = 5) ou (b > 10), com os mesmos valores. Pela precedência, o não age primeiro, e só sobre (a = 5).
+1. a = 5 é verdadeiro; não de verdadeiro é falso.
+2. b > 10: 8 > 10 é falso.
+3. falso ou falso é **falso**.
+
+**Cuidado com as leis de De Morgan**, que você verá em Raciocínio Lógico: não (A e B) é igual a (não A) ou (não B). Isso é muito usado para reescrever condições.
+
+## 10. Misturando aritmética, comparação e lógica
+Uma só linha pode usar os três tipos de operador. A ordem geral é: aritméticos primeiro, depois relacionais, depois lógicos.
+
+    leia n
+    escreva n + 1 > 10 e n mod 2 = 0
+
+Para n = 11: n + 1 = 12; 12 > 10 é verdadeiro; 11 mod 2 = 1, então 1 = 0 é falso; verdadeiro e falso é **falso**.
+
+## 11. Tabela-verdade de uma expressão
+Monte uma coluna para cada pedaço. Para (A ou B) e não A:
+
+| A | B | A ou B | não A | resultado |
+|---|---|---|---|---|
+| V | V | V | F | F |
+| V | F | V | F | F |
+| F | V | V | V | V |
+| F | F | F | V | F |
+
+Só é verdadeira quando A é falso e B é verdadeiro.
+
+## 12. Erros comuns com operadores
+1. **Esquecer a precedência**: 10 - 2 * 3 é 4, não 24.
+2. **Usar = no lugar de ==** em comparações.
+3. **Escrever a condição "à matemática"**: 1 < x < 10 não funciona na maioria das linguagens. O certo é (x > 1) e (x < 10).
+4. **Trocar e por ou**: "idade menor que 18 e maior que 65" nunca é verdadeiro. O certo é "menor que 18 ou maior que 65".
+5. **Divisão por zero**: n / 0 e n mod 0 causam erro.
+6. **Dividir inteiros** esperando decimais (visto acima).
+
+## 13. Resumo
 - div é o quociente da divisão inteira, e mod é o resto.
 - Ordem de cálculo: parênteses, potência, * / div mod, depois + e -.
 - Comparações dão verdadeiro ou falso.
 - e exige os dois, ou exige pelo menos um, não inverte.
 - = atribui; == compara.`},
-"nucleo6_3":{q:[["O que será mostrado?\n    n = 8\n    se n > 8:\n        escreva \"A\"\n    senão:\n        escreva \"B\"", ["A", "B", "A e B"], 1, "8 > 8 é falso, então executa o senão e mostra B."], ["O que será mostrado?\n    x = 15\n    se x >= 20:\n        escreva \"1\"\n    senão se x >= 10:\n        escreva \"2\"\n    senão se x >= 5:\n        escreva \"3\"", ["2", "3", "2 e 3"], 0, "x >= 20 é falso. x >= 10 é verdadeiro, mostra 2 e os demais testes são ignorados."], ["Qual dos anos abaixo é bissexto?", ["1900", "2023", "2000"], 2, "2000 é divisível por 400, então é bissexto. 1900 é divisível por 100 e não por 400, e 2023 não é divisível por 4."], ["Em um se encadeado, quantos blocos são executados no máximo?", ["Todos os verdadeiros", "Apenas um", "Dois"], 1, "Só o primeiro bloco cuja condição seja verdadeira é executado."], ["Para saber se a nota é 'a partir de 7', qual condição está certa?", ["nota > 7", "nota >= 7", "nota = 7"], 1, "'A partir de 7' inclui o 7, então se usa >=."], ["Qual a saída?\n    a = 3\n    b = 5\n    se (a > 4) ou (b > 4):\n        escreva \"X\"\n    senão:\n        escreva \"Y\"", ["X", "Y", "Nada"], 0, "a > 4 é falso, mas b > 4 é verdadeiro. Com ou, basta um, então mostra X."], ["Qual a vantagem do 'escolha/caso' (switch)?", ["Compara uma variável com vários valores exatos de forma organizada", "Serve para repetir trechos", "Substitui as variáveis"], 0, "É uma forma mais limpa de escrever vários se encadeados quando comparamos com valores fixos."]],e:[["Escreva um algoritmo que leia um número e diga se é **positivo, negativo ou zero**.", "    leia n\n    se n > 0:\n        escreva \"Positivo\"\n    senão se n < 0:\n        escreva \"Negativo\"\n    senão:\n        escreva \"Zero\"\n\nTeste: 5 positivo; -3 negativo; 0 zero."], ["Escreva um algoritmo que leia um número e diga se é **par ou ímpar**.", "    leia n\n    se n mod 2 = 0:\n        escreva \"Par\"\n    senão:\n        escreva \"Ímpar\"\n\nTeste: 10 par; 7 ímpar."], ["Escreva um algoritmo que leia a **idade** e mostre: 'Criança' (até 12), 'Adolescente' (13 a 17), 'Adulto' (18 a 59) ou 'Idoso' (60 ou mais).", "    leia idade\n    se idade <= 12:\n        escreva \"Criança\"\n    senão se idade <= 17:\n        escreva \"Adolescente\"\n    senão se idade <= 59:\n        escreva \"Adulto\"\n    senão:\n        escreva \"Idoso\"\n\nTeste: 12 criança; 13 adolescente; 59 adulto; 60 idoso."], ["Uma loja dá 10% de desconto em compras acima de R$ 200. Escreva o algoritmo que lê o valor e mostra o total a pagar.", "    leia valor\n    se valor > 200:\n        total = valor * 0.90\n    senão:\n        total = valor\n    escreva total\n\nTeste: 300 dá 270; 200 dá 200 (acima de 200 não inclui o 200); 150 dá 150."], ["Qual o erro neste código, que deveria mostrar 'Aprovado' se a nota for 7 ou mais?\n    leia nota\n    se nota = 7:\n        escreva \"Aprovado\"", "A condição nota = 7 só é verdadeira se a nota for exatamente 7. Quem tirar 8 não é aprovado. O correto é **nota >= 7**."], ["Escreva um algoritmo que leia três números e mostre o **menor**.", "    leia a\n    leia b\n    leia c\n    menor = a\n    se b < menor:\n        menor = b\n    se c < menor:\n        menor = c\n    escreva menor\n\nTeste: 9, 4, 6 dá 4."]],b:`## O que você vai aprender
+"nucleo6_3":{q:[["O que será mostrado?\n    n = 8\n    se n > 8:\n        escreva \"A\"\n    senão:\n        escreva \"B\"", ["A", "B", "A e B"], 1, "8 > 8 é falso, então executa o senão e mostra B."], ["O que será mostrado?\n    x = 15\n    se x >= 20:\n        escreva \"1\"\n    senão se x >= 10:\n        escreva \"2\"\n    senão se x >= 5:\n        escreva \"3\"", ["2", "3", "2 e 3"], 0, "x >= 20 é falso. x >= 10 é verdadeiro, mostra 2 e os demais testes são ignorados."], ["Qual dos anos abaixo é bissexto?", ["1900", "2023", "2000"], 2, "2000 é divisível por 400, então é bissexto. 1900 é divisível por 100 e não por 400, e 2023 não é divisível por 4."], ["Em um se encadeado, quantos blocos são executados no máximo?", ["Todos os verdadeiros", "Apenas um", "Dois"], 1, "Só o primeiro bloco cuja condição seja verdadeira é executado."], ["Para saber se a nota é 'a partir de 7', qual condição está certa?", ["nota > 7", "nota >= 7", "nota = 7"], 1, "'A partir de 7' inclui o 7, então se usa >=."], ["Qual a saída?\n    a = 3\n    b = 5\n    se (a > 4) ou (b > 4):\n        escreva \"X\"\n    senão:\n        escreva \"Y\"", ["X", "Y", "Nada"], 0, "a > 4 é falso, mas b > 4 é verdadeiro. Com ou, basta um, então mostra X."], ["Qual a vantagem do 'escolha/caso' (switch)?", ["Compara uma variável com vários valores exatos de forma organizada", "Serve para repetir trechos", "Substitui as variáveis"], 0, "É uma forma mais limpa de escrever vários se encadeados quando comparamos com valores fixos."], ["O que será mostrado com x = 6?\n    se x > 3:\n        escreva \"A\"\n    se x > 5:\n        escreva \"B\"", ["A", "B", "A e B"], 2, "São dois ses independentes. Os dois são verdadeiros, então mostra A e depois B."], ["O que será mostrado com x = 6?\n    se x > 3:\n        escreva \"A\"\n    senão se x > 5:\n        escreva \"B\"", ["A", "B", "A e B"], 0, "Encadeado: x > 3 é verdadeiro, mostra A e o resto é ignorado."], ["As medidas 2, 3 e 6 formam um triângulo?", ["Sim", "Não, pois 6 não é menor que 2 + 3", "Sim, é isósceles"], 1, "Cada lado precisa ser menor que a soma dos outros dois. 6 não é menor que 5."]],e:[["Escreva um algoritmo que leia um número e diga se é **positivo, negativo ou zero**.", "    leia n\n    se n > 0:\n        escreva \"Positivo\"\n    senão se n < 0:\n        escreva \"Negativo\"\n    senão:\n        escreva \"Zero\"\n\nTeste: 5 positivo; -3 negativo; 0 zero."], ["Escreva um algoritmo que leia um número e diga se é **par ou ímpar**.", "    leia n\n    se n mod 2 = 0:\n        escreva \"Par\"\n    senão:\n        escreva \"Ímpar\"\n\nTeste: 10 par; 7 ímpar."], ["Escreva um algoritmo que leia a **idade** e mostre: 'Criança' (até 12), 'Adolescente' (13 a 17), 'Adulto' (18 a 59) ou 'Idoso' (60 ou mais).", "    leia idade\n    se idade <= 12:\n        escreva \"Criança\"\n    senão se idade <= 17:\n        escreva \"Adolescente\"\n    senão se idade <= 59:\n        escreva \"Adulto\"\n    senão:\n        escreva \"Idoso\"\n\nTeste: 12 criança; 13 adolescente; 59 adulto; 60 idoso."], ["Uma loja dá 10% de desconto em compras acima de R$ 200. Escreva o algoritmo que lê o valor e mostra o total a pagar.", "    leia valor\n    se valor > 200:\n        total = valor * 0.90\n    senão:\n        total = valor\n    escreva total\n\nTeste: 300 dá 270; 200 dá 200 (acima de 200 não inclui o 200); 150 dá 150."], ["Qual o erro neste código, que deveria mostrar 'Aprovado' se a nota for 7 ou mais?\n    leia nota\n    se nota = 7:\n        escreva \"Aprovado\"", "A condição nota = 7 só é verdadeira se a nota for exatamente 7. Quem tirar 8 não é aprovado. O correto é **nota >= 7**."], ["Escreva um algoritmo que leia três números e mostre o **menor**.", "    leia a\n    leia b\n    leia c\n    menor = a\n    se b < menor:\n        menor = b\n    se c < menor:\n        menor = c\n    escreva menor\n\nTeste: 9, 4, 6 dá 4."], ["Escreva um algoritmo que leia um **número de 1 a 7** e mostre o dia da semana correspondente (1 = domingo).", "    leia d\n    escolha d:\n        caso 1: escreva \"Domingo\"\n        caso 2: escreva \"Segunda\"\n        caso 3: escreva \"Terça\"\n        caso 4: escreva \"Quarta\"\n        caso 5: escreva \"Quinta\"\n        caso 6: escreva \"Sexta\"\n        caso 7: escreva \"Sábado\"\n        outro caso: escreva \"Inválido\""], ["Escreva um algoritmo que leia a **nota** (0 a 10) e valide: se estiver fora do intervalo, mostre 'Nota inválida'; senão, mostre 'Aprovado' (>= 6) ou 'Reprovado'.", "    leia nota\n    se nota < 0 ou nota > 10:\n        escreva \"Nota inválida\"\n    senão se nota >= 6:\n        escreva \"Aprovado\"\n    senão:\n        escreva \"Reprovado\"\n\nTeste: 11 inválida; 6 aprovado; 5.9 reprovado."], ["Escreva um algoritmo que leia **dois números** e mostre os dois **em ordem crescente**.", "    leia a\n    leia b\n    se a <= b:\n        escreva a, b\n    senão:\n        escreva b, a\n\nTeste: 8 e 3 mostram 3 e 8."], ["Uma locadora cobra R$ 50 por dia. Se forem mais de 7 dias, os dias além do sétimo saem por R$ 40. Escreva o algoritmo que lê os dias e mostra o total.", "    leia dias\n    se dias <= 7:\n        total = dias * 50\n    senão:\n        total = 7 * 50 + (dias - 7) * 40\n    escreva total\n\nTeste: 5 dias dão 250. 10 dias dão 350 + 3 x 40 = 470."], ["Escreva uma condição que seja verdadeira quando uma pessoa pode entrar em um evento: maior de 18 anos **ou** acompanhada de um responsável, **e** com ingresso.", "(idade >= 18 ou acompanhada) e temIngresso\n\nOs parênteses são essenciais. Sem eles, o e seria feito primeiro (acompanhada e temIngresso), e o resultado mudaria para quem é maior de idade e não tem ingresso."]],b:`## O que você vai aprender
 Como fazer o programa **tomar decisões**: executar um trecho só quando uma condição for verdadeira. É a estrutura **se / senão**, também chamada de condicional.
 
 ## 1. A ideia
@@ -1580,13 +1775,159 @@ Teste: 600 dá 480; 200 dá 180; 50 dá 50.
 4. **Esquecer o senão final**: valores que não se encaixam em nenhum caso ficam sem tratamento.
 5. **Condição impossível**, como idade > 18 e idade < 10 (nunca será verdadeira).
 
-## 10. Resumo
+## 10. O fluxograma de um se/senão
+O se/senão em desenho: do losango "condição?" saem duas setas. Uma, rotulada "sim", leva ao bloco do se. A outra, rotulada "não", leva ao bloco do senão. Depois os dois caminhos **se juntam** de novo e o programa continua. Visualize assim: uma bifurcação na estrada que logo adiante volta a ser uma só.
+
+## 11. Se encadeado x vários ses separados (diferença que cai em prova)
+Compare os dois trechos com nota = 8:
+
+**Encadeado (senão se):**
+
+    se nota >= 7:
+        escreva "A"
+    senão se nota >= 5:
+        escreva "B"
+
+Mostra só **A**. Ao achar o primeiro verdadeiro, ignora o resto.
+
+**Ses separados:**
+
+    se nota >= 7:
+        escreva "A"
+    se nota >= 5:
+        escreva "B"
+
+Mostra **A e B**. Cada se é uma pergunta independente, e as duas são verdadeiras.
+
+Regra: use **senão se** quando as opções são **exclusivas** (só uma pode valer). Use **ses separados** quando várias coisas podem acontecer juntas.
+
+## 12. Operador ternário (atalho)
+Para escolher entre dois valores em uma linha, várias linguagens têm o **operador ternário**:
+
+| linguagem | escrita |
+|---|---|
+| Java, C, JavaScript | resultado = (nota >= 7) ? "Aprovado" : "Reprovado"; |
+| Python | resultado = "Aprovado" if nota >= 7 else "Reprovado" |
+
+Leia como "se a condição, então este valor, senão aquele". Serve só para escolhas simples.
+
+## 13. Validando a entrada
+Um programa robusto verifica se os dados fazem sentido antes de usá-los.
+
+    leia idade
+    se idade < 0 ou idade > 130:
+        escreva "Idade inválida"
+    senão:
+        escreva "Idade válida"
+
+Outro exemplo, evitando a divisão por zero:
+
+    leia a
+    leia b
+    se b = 0:
+        escreva "Não é possível dividir por zero"
+    senão:
+        escreva a / b
+
+## 14. Mais exemplos resolvidos
+### Exemplo A: IMC com faixas
+Classificação usada pela OMS para adultos: abaixo de 18,5 é abaixo do peso; de 18,5 a 24,9 é normal; de 25 a 29,9 é sobrepeso; 30 ou mais é obesidade.
+
+    leia peso
+    leia altura
+    imc = peso / (altura * altura)
+    se imc < 18.5:
+        escreva "Abaixo do peso"
+    senão se imc < 25:
+        escreva "Peso normal"
+    senão se imc < 30:
+        escreva "Sobrepeso"
+    senão:
+        escreva "Obesidade"
+
+Repare que usamos só o limite superior de cada faixa, porque o teste de cima já eliminou as faixas anteriores. Teste com imc = 22,86: não é < 18,5; é < 25. **Peso normal**.
+
+### Exemplo B: tipo de triângulo
+Três lados formam um triângulo se **cada lado é menor que a soma dos outros dois**. Se forem as medidas a, b, c:
+
+    leia a
+    leia b
+    leia c
+    se (a < b + c) e (b < a + c) e (c < a + b):
+        se (a = b) e (b = c):
+            escreva "Equilátero"
+        senão se (a = b) ou (a = c) ou (b = c):
+            escreva "Isósceles"
+        senão:
+            escreva "Escaleno"
+    senão:
+        escreva "Não forma triângulo"
+
+Testes: 3, 3, 3 equilátero. 3, 3, 5 isósceles. 3, 4, 5 escaleno. 1, 2, 5 não forma triângulo (5 não é menor que 1 + 2).
+
+### Exemplo C: calculadora simples
+
+    leia a
+    leia b
+    leia op
+    escolha op:
+        caso "+": escreva a + b
+        caso "-": escreva a - b
+        caso "*": escreva a * b
+        caso "/":
+            se b = 0:
+                escreva "Divisão por zero"
+            senão:
+                escreva a / b
+        outro caso: escreva "Operação inválida"
+
+Repare em um se dentro de um caso. Estruturas podem se combinar.
+
+### Exemplo D: desconto progressivo
+Compras de R$ 100 a R$ 299,99 têm 5% de desconto; de R$ 300 a R$ 499,99 têm 10%; de R$ 500 em diante, 15%.
+
+    leia valor
+    se valor >= 500:
+        perc = 15
+    senão se valor >= 300:
+        perc = 10
+    senão se valor >= 100:
+        perc = 5
+    senão:
+        perc = 0
+    total = valor - valor * perc / 100
+    escreva total
+
+Teste: 350 dá perc 10, total 315. 99 dá perc 0, total 99.
+
+### Exemplo E: senha
+    leia senha
+    se senha = "abc123":
+        escreva "Acesso liberado"
+    senão:
+        escreva "Senha incorreta"
+
+Ao comparar textos, atenção: maiúsculas e minúsculas contam, então "ABC123" é diferente de "abc123".
+
+## 15. Como pensar uma condição
+1. Escreva em português o que precisa ser verdadeiro. ("é maior de idade e tem carteira")
+2. Traduza cada pedaço para uma comparação. (idade >= 18, temCarteira)
+3. Ligue com e/ou. Dúvida: se **todos** os pedaços precisam valer, é e; se **qualquer um** basta, é ou.
+4. Teste com casos que deveriam dar verdadeiro **e** com casos que deveriam dar falso.
+
+## 16. Boas práticas
+- **Teste as fronteiras**: 17, 18 e 19 para a maioridade.
+- **Evite repetir código** nos dois ramos. Se as duas partes fazem a mesma coisa, ela deve ficar fora do se.
+- **Cuide da legibilidade**: recue o código e dê nomes claros.
+- **Cubra todos os casos**: pense no que acontece quando nenhuma condição bate.
+
+## 17. Resumo
 - se executa um bloco só quando a condição é verdadeira.
 - se/senão escolhe entre dois caminhos; senão se permite vários.
 - O teste é feito de cima para baixo e só o primeiro verdadeiro roda.
 - Condições se combinam com e, ou, não.
 - Teste sempre os valores de fronteira.`},
-"nucleo6_4":{q:[["Quantas vezes o bloco é executado?\n    i = 1\n    enquanto i < 4:\n        escreva i\n        i = i + 1", ["3", "4", "1"], 0, "i vale 1, 2 e 3 (4 < 4 é falso). São 3 voltas."], ["O que será mostrado?\n    s = 0\n    para i de 1 até 4:\n        s = s + i\n    escreva s", ["4", "10", "24"], 1, "1 + 2 + 3 + 4 = 10."], ["O que será mostrado?\n    f = 1\n    para i de 1 até 4:\n        f = f * i\n    escreva f", ["10", "24", "0"], 1, "1 x 1 x 2 x 3 x 4 = 24."], ["Qual o problema deste código?\n    x = 10\n    enquanto x > 0:\n        escreva x", ["Não mostra nada", "Laço infinito, pois x nunca muda", "Erro de sintaxe"], 1, "x nunca é alterado, então x > 0 é sempre verdadeiro e o laço não termina."], ["Qual laço garante pelo menos UMA execução do bloco?", ["enquanto", "repita... até", "para com zero voltas"], 1, "No repita/até, a condição é testada depois da volta."], ["Quantas linhas são mostradas?\n    para i de 1 até 3:\n        para j de 1 até 5:\n            escreva i, j", ["8", "15", "5"], 1, "O interno roda 5 vezes para cada uma das 3 voltas do externo: 3 x 5 = 15."], ["Com que valor devemos iniciar uma variável que acumula um PRODUTO?", ["0", "1", "Qualquer valor"], 1, "Se começasse em 0, todo produto seria 0. O valor neutro da multiplicação é 1."], ["O que será mostrado?\n    n = 70\n    c = 0\n    enquanto n > 0:\n        n = n div 10\n        c = c + 1\n    escreva c", ["1", "2", "7"], 1, "70 vira 7 (c = 1), depois 0 (c = 2). Mostra 2: a quantidade de dígitos."]],e:[["Escreva um algoritmo que mostre os números de **1 a 10**.", "    para i de 1 até 10:\n        escreva i\n\nOu com enquanto:\n    n = 1\n    enquanto n <= 10:\n        escreva n\n        n = n + 1"], ["Escreva um algoritmo que leia um número n e mostre a **tabuada** dele de 1 a 10.", "    leia n\n    para i de 1 até 10:\n        escreva n, \" x \", i, \" = \", n * i\n\nPara n = 3: 3 x 1 = 3, 3 x 2 = 6, ..., 3 x 10 = 30."], ["Escreva um algoritmo que leia n e mostre a **soma dos números pares de 1 até n**.", "    leia n\n    soma = 0\n    para i de 1 até n:\n        se i mod 2 = 0:\n            soma = soma + i\n    escreva soma\n\nTeste: n = 10 dá 2 + 4 + 6 + 8 + 10 = 30."], ["Escreva um algoritmo que calcule o **fatorial** de n (n! = n x (n-1) x ... x 1).", "    leia n\n    fat = 1\n    para i de 1 até n:\n        fat = fat * i\n    escreva fat\n\nTeste: n = 5 dá 120. Para n = 0, o laço não roda e fat continua 1, que é o valor correto de 0!."], ["Escreva um algoritmo que leia 5 notas e mostre a **média**.", "    soma = 0\n    para i de 1 até 5:\n        leia nota\n        soma = soma + nota\n    escreva soma / 5\n\nTeste: 8, 6, 7, 9, 5 somam 35, e a média é 7."], ["Escreva um algoritmo que leia um número e some seus **dígitos** (por exemplo, 482 dá 4 + 8 + 2 = 14).", "    leia n\n    soma = 0\n    enquanto n > 0:\n        soma = soma + n mod 10\n        n = n div 10\n    escreva soma\n\nTeste com 482: soma = 2, n = 48; soma = 10, n = 4; soma = 14, n = 0. Mostra 14."], ["Quantas vezes 'Oi' é mostrado?\n    para i de 0 até 5:\n        escreva \"Oi\"", "De 0 até 5 são os valores 0, 1, 2, 3, 4 e 5. São **6 vezes**. É o 'erro de um': contar a partir de 0 inclui um valor a mais."]],b:`## O que você vai aprender
+"nucleo6_4":{q:[["Quantas vezes o bloco é executado?\n    i = 1\n    enquanto i < 4:\n        escreva i\n        i = i + 1", ["3", "4", "1"], 0, "i vale 1, 2 e 3 (4 < 4 é falso). São 3 voltas."], ["O que será mostrado?\n    s = 0\n    para i de 1 até 4:\n        s = s + i\n    escreva s", ["4", "10", "24"], 1, "1 + 2 + 3 + 4 = 10."], ["O que será mostrado?\n    f = 1\n    para i de 1 até 4:\n        f = f * i\n    escreva f", ["10", "24", "0"], 1, "1 x 1 x 2 x 3 x 4 = 24."], ["Qual o problema deste código?\n    x = 10\n    enquanto x > 0:\n        escreva x", ["Não mostra nada", "Laço infinito, pois x nunca muda", "Erro de sintaxe"], 1, "x nunca é alterado, então x > 0 é sempre verdadeiro e o laço não termina."], ["Qual laço garante pelo menos UMA execução do bloco?", ["enquanto", "repita... até", "para com zero voltas"], 1, "No repita/até, a condição é testada depois da volta."], ["Quantas linhas são mostradas?\n    para i de 1 até 3:\n        para j de 1 até 5:\n            escreva i, j", ["8", "15", "5"], 1, "O interno roda 5 vezes para cada uma das 3 voltas do externo: 3 x 5 = 15."], ["Com que valor devemos iniciar uma variável que acumula um PRODUTO?", ["0", "1", "Qualquer valor"], 1, "Se começasse em 0, todo produto seria 0. O valor neutro da multiplicação é 1."], ["O que será mostrado?\n    n = 70\n    c = 0\n    enquanto n > 0:\n        n = n div 10\n        c = c + 1\n    escreva c", ["1", "2", "7"], 1, "70 vira 7 (c = 1), depois 0 (c = 2). Mostra 2: a quantidade de dígitos."], ["Qual o MDC de 24 e 36 pelo algoritmo de Euclides?", ["6", "12", "4"], 1, "(24, 36) vira (36, 24), (24, 12) e (12, 0). O MDC é 12."], ["Quantos múltiplos de 5 existem de 1 a 100?", ["19", "20", "21"], 1, "100 div 5 = 20 (5, 10, ..., 100)."], ["O que o 'continue' faz dentro de um laço?", ["Encerra o laço", "Pula o resto da volta atual e vai para a próxima", "Recomeça o programa"], 1, "continue interrompe só a volta atual. Quem encerra o laço é o pare (break)."]],e:[["Escreva um algoritmo que mostre os números de **1 a 10**.", "    para i de 1 até 10:\n        escreva i\n\nOu com enquanto:\n    n = 1\n    enquanto n <= 10:\n        escreva n\n        n = n + 1"], ["Escreva um algoritmo que leia um número n e mostre a **tabuada** dele de 1 a 10.", "    leia n\n    para i de 1 até 10:\n        escreva n, \" x \", i, \" = \", n * i\n\nPara n = 3: 3 x 1 = 3, 3 x 2 = 6, ..., 3 x 10 = 30."], ["Escreva um algoritmo que leia n e mostre a **soma dos números pares de 1 até n**.", "    leia n\n    soma = 0\n    para i de 1 até n:\n        se i mod 2 = 0:\n            soma = soma + i\n    escreva soma\n\nTeste: n = 10 dá 2 + 4 + 6 + 8 + 10 = 30."], ["Escreva um algoritmo que calcule o **fatorial** de n (n! = n x (n-1) x ... x 1).", "    leia n\n    fat = 1\n    para i de 1 até n:\n        fat = fat * i\n    escreva fat\n\nTeste: n = 5 dá 120. Para n = 0, o laço não roda e fat continua 1, que é o valor correto de 0!."], ["Escreva um algoritmo que leia 5 notas e mostre a **média**.", "    soma = 0\n    para i de 1 até 5:\n        leia nota\n        soma = soma + nota\n    escreva soma / 5\n\nTeste: 8, 6, 7, 9, 5 somam 35, e a média é 7."], ["Escreva um algoritmo que leia um número e some seus **dígitos** (por exemplo, 482 dá 4 + 8 + 2 = 14).", "    leia n\n    soma = 0\n    enquanto n > 0:\n        soma = soma + n mod 10\n        n = n div 10\n    escreva soma\n\nTeste com 482: soma = 2, n = 48; soma = 10, n = 4; soma = 14, n = 0. Mostra 14."], ["Quantas vezes 'Oi' é mostrado?\n    para i de 0 até 5:\n        escreva \"Oi\"", "De 0 até 5 são os valores 0, 1, 2, 3, 4 e 5. São **6 vezes**. É o 'erro de um': contar a partir de 0 inclui um valor a mais."], ["Escreva um algoritmo que leia números até o usuário digitar 0 e mostre a **soma** deles (sem contar o 0).", "    soma = 0\n    leia n\n    enquanto n <> 0:\n        soma = soma + n\n        leia n\n    escreva soma\n\nTeste: 5, 3, 2, 0 dão 10."], ["Escreva um algoritmo que mostre os **10 primeiros números da tabuada do 7**, em linha.", "    para i de 1 até 10:\n        escreva 7 * i\n\nMostra 7, 14, 21, ..., 70."], ["Escreva um algoritmo que leia n e diga se ele é **primo**.", "    leia n\n    primo = verdadeiro\n    se n < 2:\n        primo = falso\n    para d de 2 até n - 1:\n        se n mod d = 0:\n            primo = falso\n    se primo:\n        escreva \"Primo\"\n    senão:\n        escreva \"Não é primo\"\n\nTeste: 13 primo; 15 não primo; 1 não primo."], ["Escreva um algoritmo que mostre os **10 primeiros termos** da sequência de Fibonacci.", "    a = 0\n    b = 1\n    para i de 1 até 10:\n        escreva a\n        c = a + b\n        a = b\n        b = c\n\nMostra 0, 1, 1, 2, 3, 5, 8, 13, 21, 34."], ["Escreva um algoritmo que leia um número e diga se ele é um **palíndromo numérico** (lido de trás para frente é igual, como 121).", "    leia n\n    original = n\n    inv = 0\n    enquanto n > 0:\n        inv = inv * 10 + n mod 10\n        n = n div 10\n    se inv = original:\n        escreva \"Palíndromo\"\n    senão:\n        escreva \"Não é palíndromo\"\n\nGuardamos o original, porque o laço destrói n. Teste: 121 dá 121 (palíndromo); 123 dá 321 (não)."]],b:`## O que você vai aprender
 Como fazer o computador **repetir** tarefas sem escrever o mesmo comando muitas vezes. São as estruturas de repetição, também chamadas de **laços** ou **loops**: **enquanto** e **para**.
 
 ## 1. Por que repetir
@@ -1765,13 +2106,159 @@ Mostra **56**.
 2. **Erro de um** (off-by-one): rodar uma volta a mais ou a menos. Exemplo: para i de 1 até 5 roda 5 vezes; já i de 0 até 5 roda 6. Teste sempre com poucos valores.
 3. **Acumulador sem inicializar** ou com valor inicial errado (soma começa em 0, produto em 1).
 
-## 10. Resumo
+## 10. Qual laço usar
+| situação | laço mais indicado |
+|---|---|
+| sei quantas voltas dar (de 1 a 10, ou n vezes) | para |
+| repete até uma condição mudar, e pode nem rodar | enquanto |
+| precisa rodar pelo menos uma vez (menu, senha) | repita... até |
+| percorrer todos os itens de uma lista | para (ou para cada) |
+
+## 11. Mais padrões importantes
+### Valor sentinela (parar quando o usuário digitar um sinal)
+Às vezes não sabemos quantos valores virão. Combinamos um valor especial, a **sentinela**, que significa "acabou". Aqui, -1:
+
+    soma = 0
+    qtd = 0
+    leia n
+    enquanto n <> -1:
+        soma = soma + n
+        qtd = qtd + 1
+        leia n
+    se qtd > 0:
+        escreva soma / qtd
+
+Repare no **padrão**: lê-se **antes** do laço e **de novo no fim de cada volta**. Se o usuário digitar 4, 6, 8, -1: soma 18, qtd 3, média **6**. O -1 não entra na conta.
+
+### Contar com condição
+Quantos números de 1 a 100 são múltiplos de 7?
+
+    c = 0
+    para i de 1 até 100:
+        se i mod 7 = 0:
+            c = c + 1
+    escreva c
+
+Resposta: 14 (7, 14, ..., 98). Dá para conferir: 100 div 7 = 14.
+
+### Sequência de Fibonacci
+Cada termo é a soma dos dois anteriores: 0, 1, 1, 2, 3, 5, 8, 13...
+
+    a = 0
+    b = 1
+    para i de 1 até 6:
+        escreva a
+        c = a + b
+        a = b
+        b = c
+
+| volta | mostra | c | a (depois) | b (depois) |
+|---|---|---|---|---|
+| 1 | 0 | 1 | 1 | 1 |
+| 2 | 1 | 2 | 1 | 2 |
+| 3 | 1 | 3 | 2 | 3 |
+| 4 | 2 | 5 | 3 | 5 |
+| 5 | 3 | 8 | 5 | 8 |
+| 6 | 5 | 13 | 8 | 13 |
+
+Mostra 0, 1, 1, 2, 3, 5. Repare na "dança" das três variáveis: c guarda a soma, a recebe b, b recebe c.
+
+### Número primo
+Um número é **primo** se só tem dois divisores: 1 e ele mesmo. Testamos se algum número entre 2 e n - 1 divide n.
+
+    leia n
+    primo = verdadeiro
+    se n < 2:
+        primo = falso
+    para d de 2 até n - 1:
+        se n mod d = 0:
+            primo = falso
+    escreva primo
+
+- Com n = 7: d vai de 2 a 6 e nenhum divide 7. Continua verdadeiro. **Primo**.
+- Com n = 9: quando d = 3, 9 mod 3 = 0. Vira falso. **Não é primo**.
+
+Uma bandeira (variável lógica) como primo, que começa verdadeira e vira falsa ao achar um problema, é um padrão muito usado.
+
+### Inverter um número
+Para inverter 123 e obter 321:
+
+    leia n
+    inv = 0
+    enquanto n > 0:
+        d = n mod 10
+        inv = inv * 10 + d
+        n = n div 10
+    escreva inv
+
+| n (início) | d | inv | n (depois) |
+|---|---|---|---|
+| 123 | 3 | 3 | 12 |
+| 12 | 2 | 32 | 1 |
+| 1 | 1 | 321 | 0 |
+
+### MDC (máximo divisor comum) pelo algoritmo de Euclides
+O MDC de 48 e 18 é 6. O método de Euclides: repita "troque (a, b) por (b, a mod b)" até b ser 0.
+
+    leia a
+    leia b
+    enquanto b <> 0:
+        r = a mod b
+        a = b
+        b = r
+    escreva a
+
+| a | b | r = a mod b |
+|---|---|---|
+| 48 | 18 | 12 |
+| 18 | 12 | 6 |
+| 12 | 6 | 0 |
+| 6 | 0 | (para) |
+
+Mostra **6**. Esse é um dos algoritmos mais antigos da história, com mais de 2 mil anos.
+
+### Encontrar o menor valor entre n leituras
+Igual ao do maior, invertendo a comparação:
+
+    leia n
+    menor = n
+    para i de 2 até 5:
+        leia n
+        se n < menor:
+            menor = n
+    escreva menor
+
+## 12. Quando um laço termina cedo: pare e continue
+- **pare** (break) encerra o laço no mesmo instante. Use quando já achou o que procurava.
+- **continue** pula o resto da volta atual e vai direto para a próxima.
+
+Exemplo: mostrar os números de 1 a 10, pulando os múltiplos de 3:
+
+    para i de 1 até 10:
+        se i mod 3 = 0:
+            continue
+        escreva i
+
+Mostra 1, 2, 4, 5, 7, 8, 10.
+
+## 13. Preview: laços e vetores
+Quando aprendermos vetores, o para será o par perfeito: ele percorre as posições 0, 1, 2... de uma lista. Quase todo programa real percorre listas de dados.
+
+## 14. Como evitar laços infinitos e erros de um
+Antes de rodar, faça três perguntas:
+1. **Qual variável controla o laço?** (a da condição)
+2. **O que a faz mudar** a cada volta?
+3. **Chega ao valor que faz a condição virar falsa**, ou pode passar direto (por exemplo, subir de 2 em 2 e nunca valer exatamente 9)?
+
+Para o erro de um, teste **o primeiro valor e o último** do laço.
+
+## 15. Resumo
 - enquanto: testa antes, pode não rodar nenhuma vez.
 - repita/até: testa depois, roda ao menos uma vez.
 - para: número de voltas conhecido.
 - Padrões: contador (começa em 0), acumulador (começa em 0), produto (começa em 1), maior valor.
 - Laço aninhado: voltas externas vezes voltas internas.`},
-"nucleo6_5":{q:[["Qual a saída?\n    a = 5\n    b = 2\n    a = a + b\n    b = a - b\n    escreva a, b", ["7 e 5", "5 e 2", "7 e 2"], 0, "a = 5 + 2 = 7. b = 7 - 2 = 5. Mostra 7 e 5."], ["Qual a saída?\n    x = 20\n    enquanto x > 5:\n        x = x - 6\n    escreva x", ["2", "8", "14"], 0, "x: 20, depois 14, depois 8, depois 2. Com 2, a condição é falsa. Mostra 2."], ["Qual a saída?\n    c = 0\n    para i de 1 até 5:\n        se i mod 2 = 0:\n            c = c + i\n    escreva c", ["6", "9", "15"], 0, "Só somam os pares: 2 + 4 = 6."], ["Qual a saída?\n    n = 10\n    se n mod 3 = 1:\n        n = n * 2\n    senão:\n        n = n + 1\n    escreva n", ["20", "11", "10"], 0, "10 mod 3 = 1, então a condição é verdadeira: n = 10 * 2 = 20."], ["Quantas vezes 'X' é mostrado?\n    para i de 1 até 3:\n        para j de 1 até i:\n            escreva \"X\"", ["3", "6", "9"], 1, "i = 1: 1 vez. i = 2: 2 vezes. i = 3: 3 vezes. Total 1 + 2 + 3 = 6."], ["Qual a saída?\n    t = 1\n    para i de 1 até 3:\n        t = t * 2 + i\n    escreva t", ["19", "8", "10"], 0, "i = 1: t = 1 * 2 + 1 = 3. i = 2: t = 3 * 2 + 2 = 8. i = 3: t = 8 * 2 + 3 = 19. Mostra 19."], ["Em um teste de mesa, para cada variável usamos:", ["Uma coluna, atualizada a cada atribuição", "Uma única linha para todas", "Uma tabela diferente por volta"], 0, "Uma coluna por variável, registrando o valor após cada atribuição."]],e:[["Faça o teste de mesa e diga a saída:\n    a = 6\n    b = 4\n    se a > b:\n        a = a - b\n    senão:\n        a = a + b\n    b = a * 2\n    escreva a, b", "a > b (6 > 4) é verdadeiro, então a = 6 - 4 = 2. Depois b = 2 * 2 = 4. Mostra **2 e 4**."], ["Faça o teste de mesa:\n    n = 1\n    enquanto n < 50:\n        n = n * 3\n    escreva n", "n: 1, 3, 9, 27, 81. Com 81, 81 < 50 é falso. Mostra **81**."], ["Faça o teste de mesa:\n    s = 0\n    para i de 1 até 4:\n        s = s + i * i\n    escreva s", "i = 1: s = 1. i = 2: s = 1 + 4 = 5. i = 3: s = 5 + 9 = 14. i = 4: s = 14 + 16 = 30. Mostra **30**."], ["Faça o teste de mesa:\n    x = 100\n    c = 0\n    enquanto x >= 10:\n        x = x div 3\n        c = c + 1\n    escreva c, x", "x: 100, 33, 11, 3. c: 1, 2, 3 (quando x = 3 o laço para, pois 3 >= 10 é falso). Passos: 100 div 3 = 33 (c = 1); 33 div 3 = 11 (c = 2); 11 div 3 = 3 (c = 3). Mostra **3 e 3**."], ["Este código deveria mostrar a soma dos números de 1 a 5, mas mostra 10. Qual o erro?\n    soma = 0\n    para i de 1 até 4:\n        soma = soma + i\n    escreva soma", "O laço vai só até 4 (erro de um). 1 + 2 + 3 + 4 = 10. O correto é **para i de 1 até 5**, que dá 15."], ["Quantos números são mostrados?\n    n = 20\n    enquanto n > 0:\n        escreva n\n        n = n - 7", "n: 20, 13, 6, -1. Mostra 20, 13 e 6 e depois para (-1 > 0 é falso). São **3 números**."]],b:`## O que você vai aprender
+"nucleo6_5":{q:[["Qual a saída?\n    a = 5\n    b = 2\n    a = a + b\n    b = a - b\n    escreva a, b", ["7 e 5", "5 e 2", "7 e 2"], 0, "a = 5 + 2 = 7. b = 7 - 2 = 5. Mostra 7 e 5."], ["Qual a saída?\n    x = 20\n    enquanto x > 5:\n        x = x - 6\n    escreva x", ["2", "8", "14"], 0, "x: 20, depois 14, depois 8, depois 2. Com 2, a condição é falsa. Mostra 2."], ["Qual a saída?\n    c = 0\n    para i de 1 até 5:\n        se i mod 2 = 0:\n            c = c + i\n    escreva c", ["6", "9", "15"], 0, "Só somam os pares: 2 + 4 = 6."], ["Qual a saída?\n    n = 10\n    se n mod 3 = 1:\n        n = n * 2\n    senão:\n        n = n + 1\n    escreva n", ["20", "11", "10"], 0, "10 mod 3 = 1, então a condição é verdadeira: n = 10 * 2 = 20."], ["Quantas vezes 'X' é mostrado?\n    para i de 1 até 3:\n        para j de 1 até i:\n            escreva \"X\"", ["3", "6", "9"], 1, "i = 1: 1 vez. i = 2: 2 vezes. i = 3: 3 vezes. Total 1 + 2 + 3 = 6."], ["Qual a saída?\n    t = 1\n    para i de 1 até 3:\n        t = t * 2 + i\n    escreva t", ["19", "8", "10"], 0, "i = 1: t = 1 * 2 + 1 = 3. i = 2: t = 3 * 2 + 2 = 8. i = 3: t = 8 * 2 + 3 = 19. Mostra 19."], ["Em um teste de mesa, para cada variável usamos:", ["Uma coluna, atualizada a cada atribuição", "Uma única linha para todas", "Uma tabela diferente por volta"], 0, "Uma coluna por variável, registrando o valor após cada atribuição."], ["Qual a saída?\n    a = 2\n    b = 3\n    para i de 1 até 3:\n        a = a + b\n        b = a - b\n    escreva a, b", ["12 e 7", "11 e 8", "14 e 11"], 0, "i=1: a=5, b=2. i=2: a=7, b=5. i=3: a=12, b=7. Mostra 12 e 7."], ["Em um teste de mesa de uma chamada de função, o que fazemos?", ["Ignoramos a função", "Resolvemos a função separadamente e substituímos o resultado", "Misturamos as variáveis da função com as de fora"], 1, "A função é resolvida à parte e o valor retornado entra no lugar da chamada. Variáveis internas são locais."], ["Qual a saída?\n    n = 1\n    s = 0\n    enquanto s < 10:\n        s = s + n\n        n = n * 2\n    escreva n, s", ["8 e 15", "16 e 15", "16 e 31"], 1, "n: 1, 2, 4, 8. s: 1, 3, 7, 15. Quando s chega a 15, n já está em 16. Mostra 16 e 15."]],e:[["Faça o teste de mesa e diga a saída:\n    a = 6\n    b = 4\n    se a > b:\n        a = a - b\n    senão:\n        a = a + b\n    b = a * 2\n    escreva a, b", "a > b (6 > 4) é verdadeiro, então a = 6 - 4 = 2. Depois b = 2 * 2 = 4. Mostra **2 e 4**."], ["Faça o teste de mesa:\n    n = 1\n    enquanto n < 50:\n        n = n * 3\n    escreva n", "n: 1, 3, 9, 27, 81. Com 81, 81 < 50 é falso. Mostra **81**."], ["Faça o teste de mesa:\n    s = 0\n    para i de 1 até 4:\n        s = s + i * i\n    escreva s", "i = 1: s = 1. i = 2: s = 1 + 4 = 5. i = 3: s = 5 + 9 = 14. i = 4: s = 14 + 16 = 30. Mostra **30**."], ["Faça o teste de mesa:\n    x = 100\n    c = 0\n    enquanto x >= 10:\n        x = x div 3\n        c = c + 1\n    escreva c, x", "x: 100, 33, 11, 3. c: 1, 2, 3 (quando x = 3 o laço para, pois 3 >= 10 é falso). Passos: 100 div 3 = 33 (c = 1); 33 div 3 = 11 (c = 2); 11 div 3 = 3 (c = 3). Mostra **3 e 3**."], ["Este código deveria mostrar a soma dos números de 1 a 5, mas mostra 10. Qual o erro?\n    soma = 0\n    para i de 1 até 4:\n        soma = soma + i\n    escreva soma", "O laço vai só até 4 (erro de um). 1 + 2 + 3 + 4 = 10. O correto é **para i de 1 até 5**, que dá 15."], ["Quantos números são mostrados?\n    n = 20\n    enquanto n > 0:\n        escreva n\n        n = n - 7", "n: 20, 13, 6, -1. Mostra 20, 13 e 6 e depois para (-1 > 0 é falso). São **3 números**."], ["Faça o teste de mesa:\n    a = 1\n    b = 1\n    para i de 1 até 5:\n        c = a + b\n        a = b\n        b = c\n    escreva b", "i=1: c=2, a=1, b=2. i=2: c=3, a=2, b=3. i=3: c=5, a=3, b=5. i=4: c=8, a=5, b=8. i=5: c=13, a=8, b=13. Mostra **13**."], ["Faça o teste de mesa:\n    x = 5\n    y = 0\n    enquanto x > 0:\n        se x mod 2 = 1:\n            y = y + x\n        x = x - 1\n    escreva y", "x = 5 ímpar: y = 5. x = 4 par: nada. x = 3: y = 8. x = 2: nada. x = 1: y = 9. Mostra **9** (soma dos ímpares de 1 a 5)."], ["Faça o teste de mesa:\n    função g(n):\n        retorne n * 2 - 1\n    r = g(g(3))\n    escreva r", "g(3) = 5. g(5) = 9. r = **9**."], ["Quantas vezes o laço executa?\n    i = 10\n    enquanto i > 0:\n        i = i - 3", "i: 10, 7, 4, 1, -2. As voltas acontecem com i = 10, 7, 4 e 1. O laço executa **4 vezes**."], ["Este código deveria mostrar a soma de 1 a n (para n = 4, o valor 10), mas mostra 6. Ache o erro com um teste de mesa.\n    leia n\n    s = 0\n    i = 1\n    enquanto i < n:\n        s = s + i\n        i = i + 1\n    escreva s", "Com n = 4: i = 1 (s=1), i = 2 (s=3), i = 3 (s=6); quando i = 4, 4 < 4 é falso e o laço para sem somar o 4. O correto é **i <= n**. É o erro de um."]],b:`## O que você vai aprender
 Como **executar um programa no papel**, passo a passo, para descobrir o que ele faz. Essa técnica se chama **teste de mesa** e é a habilidade mais cobrada nas provas de programação: "qual é a saída do trecho abaixo?". Também é como programadores acham erros.
 
 ## 1. A ideia
@@ -1893,7 +2380,115 @@ Teste com n = 3: o laço vai de 1 até 2. soma = 1 + 2 = 3. O esperado era 1 + 2
 - **Sobrescrever**: uma variável guarda só o valor mais recente.
 - **div e mod**: faça a conta da divisão inteira com calma, sem usar vírgula.
 
-## 10. Resumo
+## 10. Montando a tabela quando há muitas variáveis
+Regras práticas para não se perder:
+- Faça **uma coluna para cada variável**, mais uma coluna para a condição do laço ou do se, se ajudar.
+- Escreva uma **linha nova a cada mudança**, copiando os valores que não mudaram.
+- Em laços, numere as **voltas** e registre o valor do teste da condição.
+- **Riscar** o valor antigo e escrever o novo ao lado também vale, se for no papel.
+- Reserve uma coluna **"saída"** para tudo o que o programa mostra.
+
+## 11. Exemplo longo: o algoritmo de primo
+    n = 9
+    primo = verdadeiro
+    para d de 2 até n - 1:
+        se n mod d = 0:
+            primo = falso
+    escreva primo
+
+| d | n mod d | n mod d = 0? | primo |
+|---|---|---|---|
+| (início) | | | verdadeiro |
+| 2 | 1 | não | verdadeiro |
+| 3 | 0 | sim | falso |
+| 4 | 1 | não | falso |
+| 5 | 4 | não | falso |
+| 6 | 3 | não | falso |
+| 7 | 2 | não | falso |
+| 8 | 1 | não | falso |
+
+Mostra **falso**. Observe: depois que primo virou falso, **não volta** a ser verdadeiro, porque nenhuma linha o reatribui.
+
+## 12. Teste de mesa com funções
+Ao encontrar uma chamada de função, **resolva a função separadamente** e substitua o resultado.
+
+    função f(x):
+        retorne x * x + 1
+
+    a = f(2)
+    b = f(a)
+    escreva a, b
+
+- f(2) = 2 x 2 + 1 = 5, então a = 5.
+- f(5) = 5 x 5 + 1 = 26, então b = 26.
+
+Mostra **5 e 26**.
+
+Atenção à regra de escopo: as variáveis dentro da função (como x) **não têm relação** com variáveis de mesmo nome fora dela. Se fora também existisse um x, seriam coisas diferentes.
+
+## 13. Um exemplo de prova, comentado
+**Enunciado:** qual o valor impresso?
+
+    v = 1
+    para i de 1 até 5:
+        se i mod 2 = 0:
+            v = v + i
+        senão:
+            v = v * i
+    escreva v
+
+| i | i mod 2 | operação | v |
+|---|---|---|---|
+| (início) | | | 1 |
+| 1 | 1 | v * 1 | 1 |
+| 2 | 0 | v + 2 | 3 |
+| 3 | 1 | v * 3 | 9 |
+| 4 | 0 | v + 4 | 13 |
+| 5 | 1 | v * 5 | 65 |
+
+Resposta: **65**.
+
+**Dica de prova:** o erro mais comum aqui é trocar a operação de uma das voltas. Preencha a coluna "operação" **antes** de calcular o valor.
+
+## 14. Laço com duas condições de parada
+    n = 1
+    s = 0
+    enquanto n <= 10 e s < 20:
+        s = s + n
+        n = n + 1
+    escreva n, s
+
+| n | s | n <= 10 e s < 20? |
+|---|---|---|
+| 1 | 0 | sim |
+| 2 | 1 | sim |
+| 3 | 3 | sim |
+| 4 | 6 | sim |
+| 5 | 10 | sim |
+| 6 | 15 | sim |
+| 7 | 21 | não |
+
+Na volta com n = 6, s vira 21 e n vira 7. Na checagem, s < 20 é falso, e o laço termina. Mostra **7 e 21**.
+
+## 15. Depuração com "prints"
+Programadores usam uma versão do teste de mesa dentro do próprio código: colocam comandos escreva em pontos estratégicos para **ver os valores das variáveis enquanto o programa roda**.
+
+    soma = 0
+    para i de 1 até 3:
+        soma = soma + i
+        escreva "i=", i, " soma=", soma
+
+O que aparece mostra se cada volta se comporta como esperado. Há também **depuradores** (debuggers) nas ferramentas de programação, que executam linha por linha e mostram as variáveis.
+
+## 16. Estratégia para a prova
+1. **Leia o código inteiro antes** para entender a ideia (contar? somar? procurar?).
+2. **Anote o valor inicial** de cada variável.
+3. Para laços curtos, faça a tabela completa. Para laços longos (100 voltas), **procure o padrão** depois de 3 ou 4 voltas.
+4. Confira o **último passo**: o laço executou a volta final? A condição de parada vale?
+5. Releia a pergunta: ela pede a **saída**, o **valor de uma variável** ou a **quantidade de voltas**?
+6. Sempre que der, **desconfie da resposta que parece óbvia demais**: as provas gostam de pegadinhas de fronteira.
+
+## 17. Resumo
 - Teste de mesa é simular o código no papel, uma linha por vez.
 - Monte uma coluna por variável e atualize a cada atribuição.
 - Em laços, uma linha da tabela para cada volta.
