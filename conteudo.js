@@ -929,13 +929,15 @@ Erros: **de sintaxe** (código mal escrito, não compila), **de execução** (ac
 3. Faça o teste de mesa de: \`x = 1; enquanto x < 20: x = x * 2; escreva x\`. (Resposta: 32.)
 4. Negue: "Se o servidor cai, então o backup é acionado." (Resposta: o servidor cai e o backup não é acionado.)
 5. Monte a tabela-verdade de (P ou Q) → R e diga em quais linhas é falsa.`},
-"nucleo6_0":{q:[["Qual destas características NÃO é exigida de um algoritmo?", ["Ser finito", "Ser escrito em Java", "Ter passos precisos"], 1, "Um algoritmo é independente de linguagem. Ele pode ser escrito em português, em fluxograma ou em qualquer linguagem. O que ele precisa é ser finito, preciso e ordenado."], ["No algoritmo 'leia A; leia B; escreva A + B', o que é a ENTRADA?", ["O valor A + B mostrado", "Os valores A e B lidos", "A palavra escreva"], 1, "A entrada são os dados que chegam ao algoritmo: os valores de A e B. A soma é a saída."], ["Qual símbolo de fluxograma representa uma DECISÃO?", ["Retângulo", "Losango", "Elipse"], 1, "O losango tem duas saídas (sim e não). O retângulo é processamento e a elipse marca início e fim."], ["Um programa roda sem mostrar erro, mas calcula a média somando as notas e esquece de dividir. Que tipo de erro é esse?", ["Erro de sintaxe", "Erro de lógica", "Erro de execução"], 1, "O programa funciona, mas faz a coisa errada. Isso é erro de lógica, o mais difícil de achar."], ["Qual é a primeira coisa a fazer ao receber um problema para resolver?", ["Escrever o código direto", "Entender o que se pede e identificar entradas e saídas", "Pesquisar a linguagem mais rápida"], 1, "Sem entender o problema e separar entrada e saída, é fácil resolver a coisa errada."], ["Por que a ORDEM dos passos de um algoritmo importa?", ["Porque o computador executa um passo depois do outro, na sequência escrita", "Porque o computador escolhe o melhor passo sozinho", "Não importa, o resultado é sempre o mesmo"], 0, "O computador segue as instruções na ordem. Trocar a ordem muda o resultado, como servir o café antes de passar a água."]],e:[["Escreva, em passos numerados, um algoritmo para **trocar uma lâmpada queimada** que inclua uma decisão (um 'se').", "Uma resposta possível:\n1. Desligue o interruptor.\n2. Pegue uma lâmpada nova.\n3. Se a lâmpada queimada estiver quente, espere esfriar.\n4. Desrosqueie a lâmpada queimada.\n5. Rosqueie a lâmpada nova.\n6. Ligue o interruptor.\n7. Se a lâmpada acender, termine. Senão, verifique se a lâmpada é a correta e repita a partir do passo 4.\n\nO importante é ter passos claros, em ordem, e pelo menos uma decisão (os passos 3 e 7)."], ["Para o problema 'ler dois números e mostrar a soma', diga qual é a entrada, o processamento e a saída.", "Entrada: os dois números. Processamento: somar os dois. Saída: o resultado da soma."], ["Escreva em pseudocódigo o algoritmo que lê o **valor de um produto** e a **quantidade comprada** e mostra o **total a pagar**.", "    leia valor\n    leia quantidade\n    total = valor * quantidade\n    escreva total\n\nTeste: valor 12 e quantidade 3 dão total 36."], ["Escreva em pseudocódigo o algoritmo que lê a idade de uma pessoa e mostra 'Maior de idade' se ela tiver 18 anos ou mais, ou 'Menor de idade' caso contrário.", "    leia idade\n    se idade >= 18:\n        escreva \"Maior de idade\"\n    senão:\n        escreva \"Menor de idade\"\n\nTeste com 18: é maior de idade (a condição usa >=). Teste com 17: menor."], ["Este algoritmo tem um erro de lógica. Qual? \n    leia nota1\n    leia nota2\n    media = nota1 + nota2 / 2\n    escreva media", "O erro é a falta de parênteses. A divisão por 2 é feita primeiro, só na nota2, e depois somada à nota1. O certo é media = (nota1 + nota2) / 2. Exemplo: com 8 e 6, o código errado dá 8 + 3 = 11, e o certo dá 14 / 2 = 7. Repare que o programa roda sem avisar: é um erro de lógica."]],b:`## Antes de começar
-Esta aula é para quem **nunca programou**. Não vamos usar nenhuma linguagem de programação ainda. Vamos aprender a **pensar em passos**, que é a base de tudo. Se você entender esta aula, as próximas ficam muito mais fáceis. Leia devagar e, nos exemplos, imagine-se executando cada passo.
+"nucleo6_0":{q:[["Qual destas características NÃO é exigida de um algoritmo?", ["Ser finito", "Ser escrito em Java", "Ter passos precisos"], 1, "Um algoritmo é independente de linguagem. Ele pode ser escrito em português, em fluxograma ou em qualquer linguagem. O que ele precisa é ser finito, preciso e ordenado."], ["No algoritmo 'leia A; leia B; escreva A + B', o que é a ENTRADA?", ["O valor A + B mostrado", "Os valores A e B lidos", "A palavra escreva"], 1, "A entrada são os dados que chegam ao algoritmo: os valores de A e B. A soma é a saída."], ["Qual símbolo de fluxograma representa uma DECISÃO?", ["Retângulo", "Losango", "Elipse"], 1, "O losango tem duas saídas (sim e não). O retângulo é processamento e a elipse marca início e fim."], ["Um programa roda sem mostrar erro, mas calcula a média somando as notas e esquece de dividir. Que tipo de erro é esse?", ["Erro de sintaxe", "Erro de lógica", "Erro de execução"], 1, "O programa funciona, mas faz a coisa errada. Isso é erro de lógica, o mais difícil de achar."], ["Qual é a primeira coisa a fazer ao receber um problema para resolver?", ["Escrever o código direto", "Entender o que se pede e identificar entradas e saídas", "Pesquisar a linguagem mais rápida"], 1, "Sem entender o problema e separar entrada e saída, é fácil resolver a coisa errada."], ["Por que a ORDEM dos passos de um algoritmo importa?", ["Porque o computador executa um passo depois do outro, na sequência escrita", "Porque o computador escolhe o melhor passo sozinho", "Não importa, o resultado é sempre o mesmo"], 0, "O computador segue as instruções na ordem. Trocar a ordem muda o resultado, como servir o café antes de passar a água."], ["Quais são as três ideias que formam qualquer algoritmo?", ["Entrada, saída e erro", "Sequência, decisão e repetição", "Variável, constante e função"], 1, "Todo algoritmo combina sequência (um passo depois do outro), decisão (se/senão) e repetição (enquanto/para)."], ["'Repita somar 1 para sempre' viola qual característica de um algoritmo?", ["Ser finito", "Ser preciso", "Ter entrada"], 0, "Um algoritmo precisa terminar em algum momento. Repetir para sempre não termina."], ["Qual a diferença entre compilador e interpretador?", ["O compilador traduz o programa inteiro antes de executar; o interpretador traduz e executa linha por linha", "O compilador só serve para Java", "O interpretador cria o algoritmo"], 0, "São duas formas de traduzir o código para a máquina. A compilação é feita antes; a interpretação, durante a execução."], ["O programa deveria mostrar 'Aprovado' para média 6 ou mais, mas usa 'media > 6'. Com média exatamente 6, o que acontece?", ["Mostra Aprovado", "Mostra Reprovado", "Dá erro de sintaxe"], 1, "6 > 6 é falso, então cai no senão. É um erro de lógica no caso de fronteira: o certo era >=."]],e:[["Escreva, em passos numerados, um algoritmo para **trocar uma lâmpada queimada** que inclua uma decisão (um 'se').", "Uma resposta possível:\n1. Desligue o interruptor.\n2. Pegue uma lâmpada nova.\n3. Se a lâmpada queimada estiver quente, espere esfriar.\n4. Desrosqueie a lâmpada queimada.\n5. Rosqueie a lâmpada nova.\n6. Ligue o interruptor.\n7. Se a lâmpada acender, termine. Senão, verifique se a lâmpada é a correta e repita a partir do passo 4.\n\nO importante é ter passos claros, em ordem, e pelo menos uma decisão (os passos 3 e 7)."], ["Para o problema 'ler dois números e mostrar a soma', diga qual é a entrada, o processamento e a saída.", "Entrada: os dois números. Processamento: somar os dois. Saída: o resultado da soma."], ["Para o problema 'calcular o preço final de uma compra com frete', diga uma possível entrada, processamento e saída.", "Entrada: o valor da compra e o valor do frete. Processamento: somar os dois. Saída: o preço final."], ["Escreva em pseudocódigo o algoritmo que lê o **valor de um produto** e a **quantidade comprada** e mostra o **total a pagar**.", "    leia valor\n    leia quantidade\n    total = valor * quantidade\n    escreva total\n\nTeste: valor 12 e quantidade 3 dão total 36."], ["Escreva em pseudocódigo o algoritmo que lê a idade de uma pessoa e mostra 'Maior de idade' se ela tiver 18 anos ou mais, ou 'Menor de idade' caso contrário.", "    leia idade\n    se idade >= 18:\n        escreva \"Maior de idade\"\n    senão:\n        escreva \"Menor de idade\"\n\nTeste com 18: é maior de idade (a condição usa >=). Teste com 17: menor."], ["Este algoritmo tem um erro de lógica. Qual?\n    leia nota1\n    leia nota2\n    media = nota1 + nota2 / 2\n    escreva media", "O erro é a falta de parênteses. A divisão por 2 é feita primeiro, só na nota2, e depois somada à nota1. O certo é media = (nota1 + nota2) / 2. Exemplo: com 8 e 6, o código errado dá 8 + 3 = 11, e o certo dá 14 / 2 = 7. Repare que o programa roda sem avisar: é um erro de lógica."], ["Escreva o algoritmo que lê o **raio de um círculo** e mostra sua área (área = 3.14 * raio * raio).", "    leia raio\n    area = 3.14 * raio * raio\n    escreva area\n\nTeste: raio 2 dá 3.14 * 2 * 2 = 12.56."], ["Escreva um algoritmo que lê a **quantidade de pessoas** e o **valor total da conta** de um restaurante e mostra quanto cada um paga (dividindo igualmente).", "    leia pessoas\n    leia conta\n    cada = conta / pessoas\n    escreva cada\n\nTeste: 4 pessoas e conta 120 dão 30 cada. Atenção a um caso extremo: se pessoas for 0, a divisão é impossível. Um algoritmo melhor testaria: se pessoas > 0."], ["Escreva um algoritmo que lê um número e mostra se ele é **positivo ou negativo** (considere zero como positivo, para simplificar).", "    leia n\n    se n >= 0:\n        escreva \"Positivo\"\n    senão:\n        escreva \"Negativo\"\n\nTeste com 5, 0 e -3."], ["Descreva em linguagem comum o algoritmo para **fazer um sanduíche**, incluindo uma decisão e uma repetição.", "Uma resposta possível:\n1. Lave as mãos.\n2. Pegue duas fatias de pão.\n3. Se quiser queijo, coloque uma fatia de queijo.\n4. Enquanto houver tomate para colocar (até 3 fatias), coloque uma fatia de tomate.\n5. Feche o sanduíche com a segunda fatia.\n6. Sirva.\n\nO passo 3 é a decisão e o passo 4 é a repetição."]],b:`## Antes de começar
+Esta aula é para quem **nunca programou**. Não vamos usar nenhuma linguagem de programação ainda. Vamos aprender a **pensar em passos**, que é a base de tudo o que vem depois. Se você entender bem esta aula, o resto do curso fica muito mais fácil.
+
+Como estudar: leia com calma, **pare em cada exemplo e execute-o de cabeça ou no papel**, e só depois siga adiante. No fim há exercícios com resposta. Faça todos antes de olhar a resposta. Programar se aprende fazendo, e não só lendo.
 
 ## 1. O que é um algoritmo
 Um **algoritmo** é uma lista de passos, em ordem, que leva de um ponto de partida a um resultado. Você já usa algoritmos todos os dias sem perceber.
 
-**Exemplo 1: fazer um café (versão simples)**
+**Exemplo 1: fazer um café**
 1. Ferva a água.
 2. Coloque o pó no filtro.
 3. Despeje a água quente sobre o pó.
@@ -955,12 +957,39 @@ Repare em três coisas:
 5. Se o saldo for suficiente, retire as notas. Senão, mostre a mensagem "Saldo insuficiente".
 6. Retire o cartão.
 
-Aqui apareceu algo novo no passo 5: uma **decisão**. O caminho muda conforme uma condição. Guarde isso, vamos usar muito.
+Aqui apareceu algo novo no passo 5: uma **decisão**. O caminho muda conforme uma condição.
 
-## 2. Por que o computador precisa de algoritmos
+**Exemplo 3: atravessar a rua**
+1. Pare na calçada.
+2. Olhe para os dois lados.
+3. Enquanto vier carro, espere.
+4. Quando a rua estiver livre, atravesse.
+
+Aqui apareceu outra ideia nova: uma **repetição** ("enquanto vier carro, espere"). Você fica repetindo o passo 3 até a condição mudar.
+
+Guarde isto, porque é o coração de toda a programação: **todo algoritmo, por mais complexo que seja, é feito de três ideias combinadas**:
+- **Sequência**: fazer um passo depois do outro.
+- **Decisão**: escolher um caminho conforme uma condição (se... senão).
+- **Repetição**: repetir passos enquanto uma condição valer.
+
+Até um programa gigante como um banco online ou um jogo é só isso, combinado milhares de vezes.
+
+## 2. Por que o computador precisa de passos tão detalhados
 Uma pessoa entende "faça um café". Um computador **não entende nada sozinho**. Ele só faz exatamente o que mandamos, instrução por instrução, e **não adivinha**. Se faltar um passo, ele erra ou trava.
 
-Veja a diferença. Peça a alguém: "diga qual é o maior entre dois números". A pessoa olha e responde. Para o computador, você precisa dizer:
+Uma brincadeira ajuda a sentir isso. Imagine que você precisa dar instruções a um robô muito obediente, mas muito literal, para ele **passar manteiga no pão**. Se você disser "passe manteiga no pão", ele pode ficar parado, porque não sabe o que é manteiga, onde está, nem como "passar". Você teria que dizer:
+1. Vá até a geladeira.
+2. Abra a porta.
+3. Pegue o pote de manteiga.
+4. Feche a porta.
+5. Coloque o pote sobre a mesa.
+6. Pegue a faca.
+7. Retire um pouco de manteiga com a faca.
+8. Espalhe a manteiga na superfície do pão.
+
+E ainda assim o robô poderia perguntar: "abrir a porta como?". Esse é o desafio de escrever algoritmos: **dividir o problema em passos tão pequenos que não restem dúvidas**.
+
+Veja um exemplo de computador: "diga qual é o maior entre dois números". Uma pessoa olha e responde. Para o computador você precisa dizer:
 1. Receba o primeiro número e chame-o de A.
 2. Receba o segundo número e chame-o de B.
 3. Se A for maior que B, o resultado é A.
@@ -975,79 +1004,166 @@ Quase todo algoritmo segue este ciclo:
 - **Processamento**: o que fazemos com eles (contas, comparações, decisões).
 - **Saída**: o resultado mostrado ou guardado.
 
-**Exemplo: calcular a média de duas notas**
-- Entrada: nota1 e nota2.
-- Processamento: somar as duas e dividir por 2.
-- Saída: a média.
+Exemplos para você identificar:
+
+| situação | entrada | processamento | saída |
+|---|---|---|---|
+| calculadora | dois números e a operação | fazer a conta | o resultado |
+| caixa eletrônico | cartão, senha e valor | verificar senha e saldo | notas e extrato |
+| GPS | origem e destino | calcular o melhor caminho | a rota |
+| média escolar | as notas | somar e dividir | a média |
 
 Quando for resolver qualquer problema, faça sempre estas três perguntas: **o que entra? o que preciso fazer? o que deve sair?** Isso já resolve metade do problema.
 
 ## 4. Características de um bom algoritmo
-- **Finito**: termina em algum momento. Um algoritmo que nunca acaba não serve.
+- **Finito**: termina em algum momento. Um algoritmo que nunca acaba não serve. Exemplo de algoritmo que **não** é finito: "some 1 ao número, e repita isso para sempre".
 - **Preciso**: cada passo é claro, sem duplo sentido. "Coloque sal a gosto" não é preciso; "coloque 1 colher de chá de sal" é.
 - **Ordenado**: os passos têm uma ordem definida.
 - **Correto**: para as mesmas entradas, dá o resultado certo.
+- **Geral**: serve para qualquer valor de entrada, e não só para um caso específico. Um algoritmo que só calcula 2 + 3 é pouco útil. Um que lê dois números quaisquer e soma é geral.
 
-## 5. As três formas de escrever um algoritmo
-**1) Descrição narrativa**: em português comum, como nos exemplos acima. Simples, mas pode ficar vago.
+## 5. As formas de escrever um algoritmo
+### 5.1 Descrição narrativa
+É escrever em português comum, como nos exemplos acima. É fácil, mas pode ficar vago e longo.
 
-**2) Fluxograma**: desenho com formas ligadas por setas.
-- Elipse: início e fim.
-- Paralelogramo: entrada e saída de dados.
-- Retângulo: um cálculo ou ação.
-- Losango: uma decisão (sai uma seta para "sim" e outra para "não").
+### 5.2 Fluxograma
+É um desenho com formas ligadas por setas. Cada forma tem um significado:
+- **Elipse (oval)**: início e fim.
+- **Paralelogramo**: entrada e saída de dados (leitura e escrita).
+- **Retângulo**: um cálculo ou ação (processamento).
+- **Losango**: uma decisão. Sai uma seta para "sim" e outra para "não".
+- **Setas**: mostram a ordem.
 
-**3) Pseudocódigo**: um texto parecido com programa, mas em português. É o que usaremos. Exemplo:
+Para o problema "ler um número e dizer se é maior que 10", o fluxograma, descrito em texto, seria:
+1. [Elipse] Início
+2. [Paralelogramo] Ler N
+3. [Losango] N > 10?
+4. Se sim: [Paralelogramo] Escrever "Maior que 10"
+5. Se não: [Paralelogramo] Escrever "Não é maior que 10"
+6. [Elipse] Fim
 
-    leia A
-    leia B
-    se A > B:
-        escreva A
+### 5.3 Pseudocódigo
+É um texto parecido com um programa, mas em português e sem as regras rígidas de uma linguagem. **É o que usaremos.** O mesmo problema fica assim:
+
+    leia N
+    se N > 10:
+        escreva "Maior que 10"
     senão:
-        escreva B
+        escreva "Não é maior que 10"
 
-Leia assim: "leia dois valores; se A for maior que B, mostre A; senão, mostre B". As palavras **leia** e **escreva** são entrada e saída. O recuo (as linhas empurradas para a direita) mostra o que pertence ao **se** e ao **senão**.
+Leia assim: "leia um valor e guarde em N; se N for maior que 10, mostre 'Maior que 10'; senão, mostre 'Não é maior que 10'".
+
+As palavras **leia** e **escreva** são entrada e saída. O **recuo** (as linhas empurradas para a direita) mostra o que pertence ao se e ao senão. Em muitas linguagens, esse recuo é só para organizar; em Python ele é obrigatório.
 
 ## 6. Algoritmo, programa e linguagem
 - **Algoritmo**: a ideia, a receita. Independe de tecnologia.
 - **Linguagem de programação** (Java, Python, JavaScript, C...): a forma de escrever a receita para o computador entender.
 - **Programa**: o algoritmo escrito em uma linguagem.
 
-Quem sabe pensar o algoritmo consegue escrevê-lo em qualquer linguagem. Por isso começamos por aqui.
+Quem sabe pensar o algoritmo consegue escrevê-lo em qualquer linguagem. Por isso começamos por aqui. Veja o mesmo algoritmo (somar dois números) em três formas:
 
-## 7. Três tipos de erro (cai em prova)
-- **Erro de sintaxe**: escrever fora das regras da linguagem, como esquecer um símbolo. O programa nem começa a rodar.
-- **Erro de execução**: o programa começa, mas quebra no meio, por exemplo ao dividir um número por zero.
-- **Erro de lógica**: o programa roda sem reclamar, mas **faz a coisa errada**. É o mais difícil de achar, porque o computador não avisa. Exemplo: somar em vez de multiplicar.
+    Pseudocódigo:   leia a, leia b, escreva a + b
+    Python:         print(int(input()) + int(input()))
+    Java:           System.out.println(a + b);
 
-## 8. Como resolver um problema (método)
-1. **Leia** o problema com calma e entenda o que se pede.
-2. Identifique **entradas** e **saídas**.
+A ideia é a mesma. Só muda a escrita.
+
+## 7. Como o computador executa o programa
+O computador executa **uma instrução de cada vez, de cima para baixo**, na ordem em que estão escritas, a não ser que uma decisão ou uma repetição mude o caminho. Ele não "olha o todo" como nós. É como seguir uma receita com o dedo, linha por linha.
+
+Como o computador só entende código de máquina (zeros e uns), o programa que escrevemos precisa ser traduzido:
+- **Compilador**: traduz o programa **inteiro** antes de executar (C, C++).
+- **Interpretador**: traduz e executa **linha por linha** (Python, JavaScript em geral).
+- **Java**: compila para um formato intermediário (bytecode), que a JVM (máquina virtual) executa. Por isso o mesmo programa roda em Windows, Linux e Mac.
+
+## 8. Três tipos de erro (cai em prova)
+- **Erro de sintaxe**: escrever fora das regras da linguagem, como esquecer um símbolo ou digitar errado uma palavra. O programa nem começa a rodar, e a linguagem avisa onde está o erro.
+- **Erro de execução**: o programa começa, mas quebra no meio, por exemplo ao dividir um número por zero ou abrir um arquivo que não existe.
+- **Erro de lógica**: o programa roda sem reclamar, mas **faz a coisa errada**. É o mais difícil de achar, porque o computador não avisa. Exemplo: somar em vez de multiplicar, ou usar > onde deveria ser >=.
+
+Chamamos o ato de procurar e corrigir erros de **depuração** (debug). A palavra "bug" (inseto) vem de um defeito real, quando um inseto travou um computador antigo.
+
+## 9. Como resolver um problema (método em 6 passos)
+1. **Leia** o problema com calma, duas vezes se precisar, e entenda o que se pede.
+2. Identifique as **entradas** e as **saídas**.
 3. Resolva **à mão** um exemplo pequeno e anote os passos que você fez.
-4. Escreva esses passos em ordem (o algoritmo).
-5. **Teste** com valores diferentes, inclusive os "extremos" (zero, negativo, número igual).
+4. **Generalize**: troque os números do exemplo por variáveis.
+5. **Escreva** o algoritmo.
+6. **Teste** com valores diferentes, inclusive os "extremos" (zero, negativo, números iguais).
 
-## 9. Exemplo completo, passo a passo
+## 10. Três exemplos completos, passo a passo
+### Exemplo A: desconto
 **Problema:** ler o preço de um produto e mostrar o preço com 10% de desconto.
-
-1. Entrada: preço. Saída: preço com desconto.
-2. À mão, com preço 200: desconto = 10% de 200 = 20. Preço final = 200 − 20 = 180.
-3. Algoritmo:
+- Entrada: preço. Saída: preço com desconto.
+- À mão, com preço 200: o desconto é 10% de 200 = 20. Preço final = 200 - 20 = 180.
+- Generalizando: desconto = preço x 0,10; final = preço - desconto.
 
     leia preco
     desconto = preco * 0.10
     final = preco - desconto
     escreva final
 
-4. Teste com 50: desconto 5, final 45. Certo. Teste com 0: desconto 0, final 0. Faz sentido.
+- Teste com 50: desconto 5, final 45. Teste com 0: final 0. Faz sentido.
 
-## 10. Resumo
+### Exemplo B: troco
+**Problema:** ler o valor de uma compra e o valor pago, e mostrar o troco.
+- Entrada: compra e pago. Saída: troco.
+- À mão: compra 37, pago 50. Troco = 50 - 37 = 13.
+
+    leia compra
+    leia pago
+    troco = pago - compra
+    escreva troco
+
+- Dúvida: e se pago for menor que compra? O troco seria negativo. Um algoritmo melhor trata isso com uma decisão:
+
+    leia compra
+    leia pago
+    se pago >= compra:
+        escreva pago - compra
+    senão:
+        escreva "Valor insuficiente"
+
+Repare como **testar um caso extremo nos levou a melhorar o algoritmo**.
+
+### Exemplo C: aprovado ou reprovado
+**Problema:** ler duas notas e dizer "Aprovado" se a média for 6 ou mais, senão "Reprovado".
+- Entrada: nota1 e nota2. Processamento: média = (nota1 + nota2) / 2 e depois a comparação. Saída: o texto.
+
+    leia nota1
+    leia nota2
+    media = (nota1 + nota2) / 2
+    se media >= 6:
+        escreva "Aprovado"
+    senão:
+        escreva "Reprovado"
+
+- Teste: 5 e 7 dão média 6, que é aprovado (a condição usa >=). 4 e 6 dão média 5, que é reprovado.
+
+## 11. Erros de iniciante para evitar
+- **Querer escrever antes de entender.** Sempre resolva um exemplo à mão primeiro.
+- **Passos grandes demais.** "Calcule tudo" não é um passo. Quebre em partes.
+- **Esquecer um caso especial** (zero, número negativo, valores iguais).
+- **Não testar.** Todo algoritmo deve ser testado com pelo menos três valores diferentes.
+- **Achar que o computador entende o que você quis dizer.** Ele só faz o que está escrito.
+
+## 12. Glossário da aula
+- **Algoritmo**: sequência finita e ordenada de passos para resolver um problema.
+- **Pseudocódigo**: algoritmo escrito em texto, parecido com código.
+- **Fluxograma**: algoritmo desenhado com formas e setas.
+- **Entrada / saída**: dados que chegam / resultado que sai.
+- **Sintaxe**: as regras de escrita de uma linguagem.
+- **Depuração (debug)**: achar e corrigir erros.
+- **Compilador / interpretador**: tradutores do código para o computador.
+
+## 13. Resumo
 - Algoritmo é uma sequência finita, precisa e ordenada de passos.
+- Todo algoritmo é feito de sequência, decisão e repetição.
 - Todo algoritmo tem entrada, processamento e saída.
 - Pode ser escrito em texto, fluxograma ou pseudocódigo.
-- Há decisões (se) e, como veremos, repetições.
+- O computador executa uma instrução por vez, de cima para baixo, e não adivinha nada.
 - Erros podem ser de sintaxe, de execução ou de lógica.
-- Para resolver: entender, separar entrada e saída, fazer um exemplo à mão, escrever e testar.`},
+- Para resolver: entender, separar entrada e saída, fazer um exemplo à mão, generalizar, escrever e testar.`},
 "nucleo6_1":{q:[["Depois de 'x = 4' e 'x = x * 3', quanto vale x?", ["4", "12", "7"], 1, "Primeiro calcula-se o lado direito: 4 * 3 = 12. Depois o 12 é guardado em x."], ["Qual destes valores é do tipo TEXTO?", ["25", "\"25\"", "25.0"], 1, "Tudo o que está entre aspas é texto, mesmo que pareça número."], ["Qual é o tipo mais adequado para guardar 'verdadeiro' ou 'falso'?", ["Inteiro", "Real", "Lógico"], 2, "O tipo lógico (booleano) só aceita dois valores: verdadeiro ou falso."], ["O que o sinal = faz na programação?", ["Compara se dois valores são iguais", "Guarda o valor da direita na variável da esquerda", "Soma os dois lados"], 1, "É a atribuição. A comparação de igualdade usa outro símbolo, como == em várias linguagens."], ["Qual nome de variável é INVÁLIDO na maioria das linguagens?", ["nota2", "total_final", "2nota"], 2, "Nomes não podem começar com número."], ["Depois de 'a = 5', 'b = 9', 'a = b', 'b = a', quanto valem a e b?", ["a = 9 e b = 9", "a = 5 e b = 9", "a = 9 e b = 5"], 0, "Depois de a = b, a vale 9 e o 5 foi perdido. Depois b = a, b recebe 9. Os dois valem 9."], ["No pseudocódigo, 'escreva \"7\" + \"3\"' mostra o quê?", ["10", "73", "Erro"], 1, "Com aspas são textos. Somar textos significa juntar um depois do outro: 73."]],e:[["Qual o valor final de y?\n    y = 10\n    y = y - 4\n    y = y * 2", "y = 10. Depois y = 10 - 4 = 6. Depois y = 6 * 2 = **12**."], ["Escreva um algoritmo que leia o **lado de um quadrado** e mostre sua **área**.", "    leia lado\n    area = lado * lado\n    escreva area\n\nTeste: lado 5 dá área 25."], ["Escreva um algoritmo que leia uma **temperatura em Celsius** e mostre em Fahrenheit. Fórmula: F = C * 9 / 5 + 32.", "    leia c\n    f = c * 9 / 5 + 32\n    escreva f\n\nTeste: 100 graus Celsius dão 212 Fahrenheit. A multiplicação e a divisão vêm antes da soma."], ["Faça o teste de mesa da troca de valores com a = 3 e b = 8, usando aux. Quanto valem a e b no final?", "aux = a (aux=3). a = b (a=8). b = aux (b=3). No final, **a = 8 e b = 3**."], ["Escreva um algoritmo que leia o **nome** e a **idade** de uma pessoa e mostre a frase 'Maria tem 20 anos' (com os valores lidos).", "    leia nome\n    leia idade\n    escreva nome, \" tem \", idade, \" anos\"\n\nSe digitarem Maria e 20, aparece: Maria tem 20 anos."]],b:`## O que você vai aprender
 Como o computador guarda informações enquanto trabalha: as **variáveis**. Também veremos os **tipos de dados**, o sinal de **atribuição** (que confunde quase todo iniciante) e como ler e mostrar valores.
 
