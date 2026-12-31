@@ -103,6 +103,8 @@ const S=[
 ["bas","Disciplinas básicas","#868e96",["Português: interpretação e gramática","Redação oficial","Raciocínio lógico","Direito Constitucional","Direito Administrativo e Lei 8.112","Inglês técnico"]]
 ].map(([id,n,c,t])=>({id,n,c,t}));
 const C=[
+["TRF-2 (alvo principal)","Foco","Analista Judiciário, Tecnologia da Informação (RJ e ES). Cadastro de reserva válido até 26/11/2028. Salário em torno de R$ 16 mil (2026). Novo edital previsto para 2027, sem data.","AOCP (edital 1/2024)","Alvo"],
+["TJRJ (extras)","Foco","Analista Judiciário, Analista de Sistemas e Infraestrutura. Prova em 02/2026, válido até 06/2028. Aceita tecnólogo. Exige legislação do RJ e discursiva.","FGV (edital 01/2025)","Extras"],
 ["TCE-RJ","Controle","Auditor de Controle Externo e Organizacional em TI","Banca a definir","Previsto"],
 ["TJs, TRFs, TRTs e TREs","Tribunais","Analista Judiciário: Análise de Sistemas, Infraestrutura, Segurança, Dados e Suporte","FGV, Cebraspe, FCC","Recorrente"],
 ["TCU e CGU","Controle","Auditor Federal de Controle Externo em TI","Cebraspe","Recorrente"],
@@ -202,7 +204,7 @@ const BAS=[
 ["Legislação Especial do Rio de Janeiro (TJRJ)","W",[["Lei Estadual 10.633/2024","W"],["Decreto-Lei 220/1975 e Decreto 2.479/1979: Estatuto dos Funcionários Públicos Civis do Estado do Rio de Janeiro","W"],["Lei Estadual 9.748/2022: Quadro Único de Pessoal do Poder Judiciário","W"],["Código de Normas da Corregedoria Geral da Justiça, parte judicial, Livro I: estrutura e funcionamento, função correicional, recursos, deveres e custas judiciais","W"],["Regimento Interno do TJRJ: competência do Tribunal Pleno, do Órgão Especial e do Conselho da Magistratura","W"],["Resolução Órgão Especial 3/2025: estrutura organizacional do Poder Judiciário","W"]]]];
 const ASb=k=>BAS.map((d,i)=>({id:'bas'+i+'_',n:d[0],c:COL[i%COL.length],t:d[2].map(x=>x[0]),g:d[2].map(x=>x[1]),dt:d[1]})).filter(d=>k=='all'||d.dt.includes(LT[k]));
 const ASk=k=>(k=='nucleo'?N:X[k]).map((d,i)=>({id:k+i+'_',n:d[0],c:COL[i%COL.length],t:d[1].map(x=>Array.isArray(x)?x[0]:x),g:d[1].map(x=>Array.isArray(x)?x[1]:'')}));
-const AS=()=>[...ASb(st.alvo||'bb'),...ASk('nucleo'),...ASk(st.alvo||'bb')];
+const AS=()=>[...ASb(st.alvo||'trf2'),...ASk('nucleo'),...ASk(st.alvo||'trf2')];
 function basicos(sub){
  if(sub&&BAS[+sub]){const x=ASb('all')[+sub],ok=i=>L[x.id+i];
   $('#v-basicos').innerHTML=`<button class="back" id="bb">← Todas as matérias básicas</button><h1>${x.n}</h1><p class="sub">${x.dt.split('').map(c=>`<small class="tag" style="margin-right:4px">${LB[c]}</small>`).join('')} ${pct(x)}% concluído · ${x.t.filter((_,i)=>ok(i)).length} de ${x.t.length} aulas prontas</p><div class="bar" style="margin-bottom:18px"><i style="width:${pct(x)}%;background:${x.c}"></i></div><div class="tiles">${x.t.map((t,i)=>`<div class="tile ${ok(i)?'':'off'}" data-l="${ok(i)?x.id+'-'+i:''}"><div><div class="nm">${i+1}</div><div class="tt">${t}</div></div><div><span class="tag ${ok(i)?'s':'p'}">${ok(i)?'Aula pronta':'Em breve'}</span><label class="topic" style="border:0;padding:8px 0 0;align-items:center"><input type="checkbox" data-k="${x.id+i}" ${st.done[x.id+i]?'checked':''}><span>Concluído</span></label></div></div>`).join('')}</div>`;
@@ -240,7 +242,7 @@ function painel(){
  let cd='Defina a data da sua prova-alvo.';if(st.exam.d){const n=Math.ceil((new Date(st.exam.d)-new Date())/864e5);cd=n>=0?`<b style="font:800 40px 'Bricolage Grotesque'">${n}</b> dias para ${st.exam.n||'a prova'}`:'Data já passou. Escolha o próximo alvo.'}
  $('#v-painel').innerHTML=`<h1>Bom estudo, futuro servidor.</h1><p class="sub">Seu progresso fica salvo neste navegador.</p>
  <div class="hero"><div class="ring">${ringSVG(tot(),150,14,'#7fe3c4')}<span>${tot()}%</span></div>
- <div><h2 style="margin:0;font-size:26px">Edital: ${ED[st.alvo||"bb"]}</h2><p>${next?`Próxima matéria sugerida: <b>${next.n}</b> (${pct(next)}%)`:'Todas as matérias concluídas!'}</p>
+ <div><h2 style="margin:0;font-size:26px">Edital: ${ED[st.alvo||"trf2"]}</h2><p>${next?`Próxima matéria sugerida: <b>${next.n}</b> (${pct(next)}%)`:'Todas as matérias concluídas!'}</p>
  <div class="stats"><div><b>${st.log[today(new Date())]||0} min</b><small>hoje</small></div><div><b>${streak()} dias</b><small>sequência</small></div><div><b>${Math.round(wk/6)/10} h</b><small>na semana</small></div></div></div></div>
  <div class="two" style="margin-top:16px">
  <div class="card"><h3>Foco (Pomodoro)</h3><div class="timer" id="tm">${fmt(tleft)}</div><div class="row"><button class="btn" id="go">${tm?'Pausar':'Iniciar'}</button><button class="btn g" id="rs">Reiniciar</button><button class="btn g" id="add">+15 min manual</button></div></div>
@@ -262,10 +264,10 @@ function materias(id){
  $('#v-materias').innerHTML=`<h1>Matérias</h1><p class="sub">Biblioteca de aulas-base. Estude só o que o seu edital (aba Editais) pede.</p><div class="grid">${S.map(s=>`<button class="card sc" data-id="${s.id}"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="font-size:18px"><i class="dot" style="background:${s.c}"></i>${s.n}</h3><div class="ring" style="width:54px;height:54px">${ringSVG(pct(s),54,6,s.c)}<span style="font-size:13px;font-family:inherit">${pct(s)}%</span></div></div><span style="color:var(--mut)">${s.t.length} tópicos · ${s.t.filter((_,i)=>L[s.id+i]).length} aulas na plataforma</span></button>`).join('')}</div>`;
  document.querySelectorAll('.sc').forEach(b=>b.onclick=()=>materias(b.dataset.id));
 }
-let cf='Todos';
+let cf='Foco';
 function concursos(){
- const ty=['Todos',...new Set(C.map(c=>c[1]))];
- $('#v-concursos').innerHTML=`<h1>Concursos de TI</h1><p class="sub">Levantamento de dez/2026. Confirme sempre no edital oficial.</p><div class="chips">${ty.map(t=>`<button class="chip ${t==cf?'on':''}" data-t="${t}">${t}</button>`).join('')}</div>
+ const ty=['Foco','Todos',...[...new Set(C.map(c=>c[1]))].filter(t=>t!='Foco')];
+ $('#v-concursos').innerHTML=`<h1>Concursos de TI</h1><p class="sub">Foco no TRF-2 e no TJRJ. Os demais concursos (aba Todos) são só referência. Levantamento de dez/2026; confirme sempre no edital oficial.</p><div class="chips">${ty.map(t=>`<button class="chip ${t==cf?'on':''}" data-t="${t}">${t}</button>`).join('')}</div>
  <div class="grid">${C.filter(c=>cf=='Todos'||c[1]==cf).map(c=>`<div class="card"><span class="tag ${/Recorrente/.test(c[4])?'s':/Prev|Auto|Banca|Prova/.test(c[4])?'p':''}">${c[4]}</span><h3 style="margin:10px 0 6px;font-size:18px">${c[0]}</h3><p style="margin:0 0 8px">${c[2]}</p><small style="color:var(--mut)">Banca: ${c[3]}</small></div>`).join('')}</div>
  <p class="sub" style="margin-top:20px">Acompanhe: <a target="_blank" rel="noopener" href="https://www.pciconcursos.com.br/concursos/">PCI Concursos</a>, <a target="_blank" rel="noopener" href="https://blog.grancursosonline.com.br/concursos-ti/">Gran Cursos</a> e <a target="_blank" rel="noopener" href="https://www.estrategiaconcursos.com.br/blog/concursos-ti/">Estratégia</a>.</p>`;
  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{cf=b.dataset.t;concursos()});
