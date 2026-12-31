@@ -571,34 +571,364 @@ Também aceita **placeholders** (variáveis substituídas nos scripts) e **callb
 - Diferenciar **versionada** (uma vez, em ordem) de **repetível** (quando o checksum muda, por último).
 - Usar **baseline** para bancos legados e conhecer a tabela **flyway_schema_history**.
 - Saber que o Flyway **migra o esquema**, enquanto o SGBD (PostgreSQL, MySQL etc.) é quem armazena os dados.`},
-"nucleo1_0":{q:[["Qual o resultado de 7 mod 3?",["2","1","3"],1,"mod é o resto da divisão: 7 dividido por 3 dá 2 e sobra 1."],["A condicional P → Q é falsa somente quando:",["P é falsa e Q é verdadeira","P é verdadeira e Q é falsa","P e Q são falsas"],1,"A implicação só é falsa quando a premissa é verdadeira e a conclusão é falsa."],["Na recursão, o caso base serve para:",["Repetir indefinidamente","Encerrar as chamadas recursivas","Declarar variáveis"],1,"Sem caso base a função chamaria a si mesma sem parar."]],b:`## O que é um algoritmo
-Uma **sequência finita e ordenada de passos** que resolve um problema. Todo algoritmo é feito de três estruturas básicas:
-- **Sequência**: os comandos executam um após o outro.
-- **Decisão**: SE condição ENTÃO ... SENÃO ... (também ESCOLHA/CASO).
-- **Repetição**: PARA (número conhecido de vezes), ENQUANTO (testa antes) e REPITA...ATÉ (testa depois, executa ao menos uma vez).
+"nucleo1_0":{q:[
+["Qual o valor de 17 mod 5?",["3","2","4"],1,"17 dividido por 5 dá 3 e sobra 2. O mod devolve o resto, que é 2."],
+["Qual o resultado de 17 div 5 (divisão inteira)?",["3","2","3,4"],0,"A divisão inteira descarta a parte decimal: 5 cabe 3 vezes em 17."],
+["A condicional P → Q (se P então Q) é falsa somente quando:",["P é falsa e Q é verdadeira","P é verdadeira e Q é falsa","P e Q são falsas"],1,"Uma promessa só é quebrada quando a condição acontece (P verdadeira) e a consequência não (Q falsa)."],
+["Qual a negação de 'Todo aluno passou'?",["Nenhum aluno passou","Algum aluno não passou","Todo aluno não passou"],1,"A negação de 'todo' é 'existe pelo menos um que não'. Basta um contraexemplo para derrubar o 'todo'."],
+["Qual a negação de (A e B), pela lei de De Morgan?",["não A e não B","não A ou não B","A ou B"],1,"De Morgan: não (A e B) = (não A) ou (não B). Troca e por ou e nega cada parte."],
+["O que será impresso?\n    s = 0\n    para i de 1 até 4:\n        s = s + i\n    escreva s",["4","10","24"],1,"s acumula 1+2+3+4 = 10."],
+["O que será impresso?\n    x = 10\n    enquanto x > 3:\n        x = x - 4\n    escreva x",["2","3","-2"],0,"x vai de 10 para 6, depois 2. Com 2 a condição x > 3 é falsa e o laço para. Imprime 2."],
+["Na recursão fatorial(n) = n * fatorial(n-1), o que acontece se não existir caso base?",["Retorna 1 sempre","As chamadas não terminam (estouro de pilha)","O resultado fica 0"],1,"Sem o caso base (por exemplo n = 0 devolve 1), a função chama a si mesma indefinidamente até estourar a pilha."],
+["Quantas linhas de saída tem este trecho?\n    para i de 1 até 3:\n        para j de 1 até 4:\n            escreva i, j",["7","12","3"],1,"O laço interno roda 4 vezes para cada uma das 3 voltas do externo: 3 x 4 = 12."],
+["Qual o resultado da expressão 2 + 3 * 4 ^ 2 ?",["400","50","98"],1,"Precedência: potência primeiro (4^2 = 16), depois multiplicação (3*16 = 48), depois soma (2+48 = 50)."]
+],b:`## Para que serve este tema
+Todo concurso de TI cobra, de um jeito ou de outro, a sua capacidade de **pensar passo a passo**: ler um trecho de código ou de pseudocódigo e dizer o que ele imprime, escolher a estrutura certa para um problema, avaliar proposições lógicas. Aqui você aprende do zero, sem precisar saber programar antes. Leia na ordem, faça os exemplos à mão (papel e caneta) e só depois vá aos exercícios.
 
-## Variáveis, tipos e operadores
-- Tipos básicos: inteiro, real, caractere/texto e lógico (verdadeiro ou falso).
-- **Aritméticos**: soma, subtração, multiplicação, divisão, **div** (divisão inteira) e **mod** (resto).
-- **Relacionais**: igual, diferente, maior, menor, maior ou igual, menor ou igual.
-- **Lógicos**: E, OU, NÃO. O E só é verdadeiro se os dois lados forem verdadeiros. O OU só é falso se os dois lados forem falsos.
-- Precedência: parênteses, depois NÃO, depois multiplicação e divisão, depois soma e subtração, depois relacionais, depois E, depois OU.
+## 1. O que é um algoritmo
+Um **algoritmo** é uma sequência finita e ordenada de instruções que resolve um problema. Uma receita de bolo é um algoritmo: tem entradas (ingredientes), passos em ordem e uma saída (o bolo).
 
-## Representação e teste de mesa
-Algoritmos se escrevem em **pseudocódigo** (portugol) ou **fluxograma** (losango = decisão, retângulo = processamento, paralelogramo = entrada e saída). O **teste de mesa** é simular o algoritmo à mão, anotando o valor das variáveis a cada passo. Cai muito em prova.
+Um bom algoritmo tem estas propriedades (caem em prova):
+- **Finito**: termina depois de um número limitado de passos.
+- **Bem definido**: cada passo é claro, sem ambiguidade.
+- **Entrada**: zero ou mais valores fornecidos.
+- **Saída**: pelo menos um resultado.
+- **Efetivo**: cada passo é simples o bastante para ser executado.
 
-Exemplo: soma = 0; PARA i DE 1 ATÉ 5: soma = soma + i. No fim, soma vale 15.
+**Exemplo em linguagem natural** (trocar uma lâmpada):
+1. Desligue o interruptor.
+2. Se a lâmpada estiver quente, espere.
+3. Remova a lâmpada queimada.
+4. Rosqueie a nova.
+5. Ligue o interruptor.
 
-## Funções, parâmetros e recursão
-- Passagem **por valor**: a função recebe uma cópia. **Por referência**: a função altera a variável original.
-- **Recursão**: a função chama a si mesma. Precisa de um **caso base** (condição de parada). Exemplo: fatorial(n) = n × fatorial(n-1), com fatorial(0) = 1.
+Repare que o passo 2 tem uma decisão ("se"). Isso é uma **estrutura condicional**, que veremos adiante.
 
-## Lógica proposicional (cai em Matemática e Raciocínio Lógico)
-- Conectivos: negação (~), conjunção (E), disjunção (OU), condicional (se...então) e bicondicional (se e somente se).
-- A condicional P → Q é **falsa apenas** quando P é verdadeira e Q é falsa.
-- Equivalências importantes: P → Q equivale a ~P OU Q e também a ~Q → ~P (contrapositiva).
-- Negação de P → Q: P E ~Q.
-- **De Morgan**: ~(P E Q) = ~P OU ~Q, e ~(P OU Q) = ~P E ~Q.`},
+## 2. Como um computador "pensa": entrada, processamento, saída
+Todo programa segue o ciclo **entrada → processamento → saída**:
+- **Entrada**: dados que chegam (teclado, arquivo, sensor).
+- **Processamento**: cálculos e decisões.
+- **Saída**: resultado mostrado ou gravado.
+
+Para escrever algoritmos usamos **pseudocódigo**, uma escrita parecida com português estruturado, sem a rigidez de uma linguagem real. Nesta aula usaremos estas palavras: **leia** (entrada), **escreva** (saída), **se / senão**, **enquanto**, **para**, **função / retorne**.
+
+## 3. Variáveis e tipos de dados
+Uma **variável** é um nome que guarda um valor na memória. Pense numa **caixa etiquetada**: a etiqueta é o nome, o conteúdo é o valor, e o conteúdo pode mudar.
+
+    idade = 17
+    nome = "Maria"
+    altura = 1.62
+    ativo = verdadeiro
+
+O sinal **=** na programação é de **atribuição**: "guarde o valor da direita na variável da esquerda". Não é igualdade matemática. Por isso isto é válido:
+
+    x = 5
+    x = x + 1
+    escreva x
+
+Leia a linha 2 como: "pegue o valor atual de x (5), some 1 e guarde de volta em x". Imprime **6**.
+
+### Tipos de dados primitivos
+- **Inteiro** (int): números sem parte decimal, como 7, 0, -12.
+- **Real** (float/double): números com parte decimal, como 3.14.
+- **Caractere / texto** (char, string): "A", "olá mundo".
+- **Lógico** (booleano): apenas **verdadeiro** ou **falso**.
+
+O **tipo** define que valores a variável aceita e que operações são permitidas. Somar dois números dá um número; "somar" dois textos normalmente os **concatena**: "ab" + "cd" = "abcd".
+
+**Constante** é um valor que não muda durante a execução (como PI = 3.14159).
+
+### Regras para nomes de variáveis
+Em geral: começam com letra ou sublinhado, não têm espaço, não podem ser uma palavra reservada. Linguagens como Java e C diferenciam maiúsculas de minúsculas: nota e Nota são variáveis diferentes.
+
+## 4. Operadores
+### Aritméticos
+- \`+\` soma, \`-\` subtração, \`*\` multiplicação, \`/\` divisão.
+- **div**: divisão inteira (17 div 5 = 3).
+- **mod** (ou % em C/Java/Python): resto da divisão (17 mod 5 = 2).
+- \`^\` ou \`**\`: potência.
+
+O **mod** é muito cobrado. Usos clássicos:
+- Testar se um número é par: n mod 2 = 0.
+- Testar se é múltiplo de 3: n mod 3 = 0.
+- Ciclos: o dia da semana "depois de 10 dias" é (dia + 10) mod 7.
+
+### Precedência
+Ordem de execução, do primeiro para o último:
+1. Parênteses
+2. Potência
+3. Multiplicação, divisão, div e mod (da esquerda para a direita)
+4. Soma e subtração (da esquerda para a direita)
+
+Exemplo: 2 + 3 * 4 = **14** (e não 20). Já (2 + 3) * 4 = **20**.
+
+### Relacionais (comparam e devolvem lógico)
+\`=\` (ou \`==\`) igual, \`<>\` (ou \`!=\`) diferente, \`<\`, \`>\`, \`<=\`, \`>=\`.
+Exemplo: 5 > 3 é **verdadeiro**; 5 = 3 é **falso**.
+
+### Lógicos
+- **e** (and): verdadeiro só se os dois lados forem verdadeiros.
+- **ou** (or): verdadeiro se pelo menos um lado for verdadeiro.
+- **não** (not): inverte o valor.
+
+Exemplo: (idade >= 18 e possuiCNH) só é verdadeiro se a pessoa for maior de idade **e** tiver CNH.
+
+### Curto-circuito
+Em A e B, se A é falso, o resultado já é falso e B **nem é avaliado**. Em A ou B, se A é verdadeiro, B nem é avaliado. Isso evita erros como: \`se (x <> 0 e 10 / x > 2)\`. Se x for 0, a divisão não chega a ocorrer.
+
+## 5. Lógica proposicional (parte cobrada em provas)
+Uma **proposição** é uma frase declarativa que pode ser classificada como **verdadeira (V)** ou **falsa (F)**, nunca as duas. "Brasília é a capital do Brasil" é proposição. "Que horas são?" e "Feche a porta" não são (pergunta e ordem).
+
+### Conectivos e tabelas-verdade
+Sejam P e Q proposições.
+
+| P | Q | não P | P e Q | P ou Q | P → Q | P ↔ Q | P ou exclusivo Q |
+|---|---|---|---|---|---|---|---|
+| V | V | F | V | V | V | V | F |
+| V | F | F | F | V | F | F | V |
+| F | V | V | F | V | V | F | V |
+| F | F | V | F | F | V | V | F |
+
+Como memorizar:
+- **e**: só é V quando os dois são V.
+- **ou**: só é F quando os dois são F.
+- **→ (se... então)**: só é F quando P é V e Q é F. (Promessa quebrada.)
+- **↔ (se e somente se)**: V quando os dois têm o **mesmo** valor.
+- **ou exclusivo**: V quando os valores são **diferentes**.
+
+### Equivalências importantes
+- **Contrapositiva**: P → Q é equivalente a **não Q → não P**.
+- **Condicional como "ou"**: P → Q é equivalente a **não P ou Q**.
+- **Dupla negação**: não (não P) = P.
+
+Exemplo: "Se chove, a rua molha" é equivalente a "Se a rua não molha, não chove" e a "Não chove ou a rua molha".
+
+### Negações (as mais cobradas)
+- não (P e Q) = **não P ou não Q** (De Morgan).
+- não (P ou Q) = **não P e não Q** (De Morgan).
+- não (P → Q) = **P e não Q**.
+- não (Todo A é B) = **Algum A não é B**.
+- não (Algum A é B) = **Nenhum A é B**.
+- não (Nenhum A é B) = **Algum A é B**.
+
+Exemplo: negar "Maria é médica e João é engenheiro" dá "Maria **não** é médica **ou** João **não** é engenheiro".
+
+### Tautologia, contradição e contingência
+- **Tautologia**: sempre verdadeira, qualquer que seja o valor das proposições. Ex.: P ou não P.
+- **Contradição**: sempre falsa. Ex.: P e não P.
+- **Contingência**: às vezes V, às vezes F.
+
+### Como montar uma tabela-verdade
+Com **n** proposições simples, há **2^n** linhas. Para 3 proposições, são 8 linhas. Monte colunas intermediárias, uma para cada pedaço da expressão, e resolva de dentro para fora.
+
+## 6. Estruturas de um algoritmo
+Todo algoritmo, por mais complexo, é feito de apenas três ideias combinadas: **sequência, decisão e repetição**.
+
+### 6.1 Sequência
+Instruções executadas uma após a outra, de cima para baixo.
+
+    leia a
+    leia b
+    soma = a + b
+    escreva soma
+
+### 6.2 Decisão (condicional)
+Executa um bloco **só se** a condição for verdadeira.
+
+    leia nota
+    se nota >= 7:
+        escreva "Aprovado"
+    senão:
+        escreva "Reprovado"
+
+Com várias faixas, encadeamos:
+
+    se nota >= 9:
+        escreva "A"
+    senão se nota >= 7:
+        escreva "B"
+    senão:
+        escreva "C"
+
+**Atenção à ordem**: as condições são testadas de cima para baixo e **só o primeiro bloco verdadeiro roda**. Se você testar nota >= 7 antes de nota >= 9, quem tirou 10 cairia no "B".
+
+Existe ainda o **escolha/caso** (switch), que compara uma variável com vários valores fixos.
+
+### 6.3 Repetição (laços)
+Repete um bloco. Há três formas.
+
+**enquanto** (testa antes; pode não executar nenhuma vez):
+
+    n = 1
+    enquanto n <= 3:
+        escreva n
+        n = n + 1
+
+Imprime 1, 2, 3. Se n começasse em 5, não imprimiria nada.
+
+**repita... até** / **faça... enquanto** (testa depois; executa **pelo menos uma vez**).
+
+**para** (quando sabemos quantas voltas):
+
+    para i de 1 até 5:
+        escreva i * i
+
+Imprime 1, 4, 9, 16, 25.
+
+#### Os três cuidados clássicos com laços
+1. **Laço infinito**: a condição nunca fica falsa (esqueceu de atualizar a variável).
+2. **Erro de um** (off-by-one): rodar uma volta a mais ou a menos. Teste com o menor caso.
+3. **Variável sem inicializar**: acumuladores precisam começar com um valor definido (soma = 0, produto = 1).
+
+### Padrões que aparecem sempre
+**Acumulador (soma)**:
+
+    soma = 0
+    para i de 1 até 10:
+        soma = soma + i
+    escreva soma
+
+Resultado: 55.
+
+**Contador**:
+
+    pares = 0
+    para i de 1 até 20:
+        se i mod 2 = 0:
+            pares = pares + 1
+    escreva pares
+
+Resultado: 10.
+
+**Maior valor**:
+
+    maior = v[0]
+    para i de 1 até n-1:
+        se v[i] > maior:
+            maior = v[i]
+
+**Laços aninhados**: um laço dentro de outro. O interno completa **todas** as voltas a cada volta do externo. Total de execuções = voltas externas x voltas internas.
+
+## 7. Vetores e matrizes
+Um **vetor** (array) guarda vários valores do mesmo tipo, acessados por um **índice**. Na maioria das linguagens (Java, C, Python, JavaScript) o índice **começa em 0**.
+
+    v = [10, 20, 30, 40]
+    v[0] vale 10
+    v[3] vale 40
+    tamanho = 4
+
+Acessar v[4] é erro (fora dos limites).
+
+Percorrer um vetor:
+
+    para i de 0 até tamanho-1:
+        escreva v[i]
+
+Uma **matriz** é um vetor de vetores (linhas e colunas). m[1][2] é a linha 1, coluna 2 (contando a partir de 0). Percorrer exige dois laços aninhados.
+
+## 8. Funções (sub-rotinas)
+Uma **função** é um bloco com nome que recebe **parâmetros**, faz algo e pode **retornar** um valor. Serve para reaproveitar e organizar.
+
+    função quadrado(x):
+        retorne x * x
+
+    escreva quadrado(5)
+
+Imprime 25. Conceitos:
+- **Parâmetro**: variável da definição (x).
+- **Argumento**: valor passado na chamada (5).
+- **Escopo**: onde a variável existe. Variável criada dentro da função é **local** e não existe fora dela.
+- **Passagem por valor**: a função recebe uma **cópia** do valor; mudar a cópia não altera o original.
+- **Passagem por referência**: recebe o próprio endereço; alterações afetam o original. (Em Java, objetos e vetores são passados por cópia da referência, então mexer no conteúdo afeta o original.)
+
+## 9. Recursão
+**Recursão** é quando uma função **chama a si mesma** para resolver uma versão menor do mesmo problema. Toda função recursiva precisa de:
+1. **Caso base**: situação mais simples, que retorna direto e **encerra** as chamadas.
+2. **Passo recursivo**: chamada a si mesma com um problema **menor**, caminhando para o caso base.
+
+**Fatorial**: n! = n x (n-1) x ... x 1, com 0! = 1.
+
+    função fatorial(n):
+        se n = 0:
+            retorne 1
+        retorne n * fatorial(n - 1)
+
+Execução de fatorial(3), em ordem:
+- fatorial(3) pede 3 * fatorial(2)
+- fatorial(2) pede 2 * fatorial(1)
+- fatorial(1) pede 1 * fatorial(0)
+- fatorial(0) retorna **1** (caso base)
+- volta: fatorial(1) = 1 * 1 = 1
+- volta: fatorial(2) = 2 * 1 = 2
+- volta: fatorial(3) = 3 * 2 = **6**
+
+As chamadas ficam empilhadas na **pilha de execução** (call stack). Sem caso base, a pilha enche e ocorre **estouro de pilha** (stack overflow).
+
+**Fibonacci**: 0, 1, 1, 2, 3, 5, 8, 13...
+
+    função fib(n):
+        se n <= 1:
+            retorne n
+        retorne fib(n - 1) + fib(n - 2)
+
+A versão recursiva simples é **muito lenta** porque recalcula os mesmos valores várias vezes (cresce de forma exponencial). A versão iterativa (com laço) é linear.
+
+Recursão x iteração: tudo que se faz com um, faz-se com o outro. Recursão deixa o código mais curto em problemas como árvores; iteração costuma gastar menos memória.
+
+## 10. Como "rodar o código na cabeça" (teste de mesa)
+Em provas é comum aparecer um trecho e a pergunta "o que é impresso?". O método é o **teste de mesa**: desenhe uma tabela com uma coluna por variável e uma linha por passo.
+
+    a = 2
+    b = 5
+    enquanto a < b:
+        a = a + 1
+        b = b - 1
+    escreva a, b
+
+| passo | a | b | a < b? |
+|---|---|---|---|
+| início | 2 | 5 | V |
+| 1ª volta | 3 | 4 | V |
+| 2ª volta | 4 | 3 | F |
+
+Imprime **4 e 3**. Faça sempre assim, sem tentar adivinhar de cabeça.
+
+## 11. Fluxogramas
+Representação gráfica do algoritmo. Símbolos básicos:
+- **Elipse (terminador)**: início e fim.
+- **Paralelogramo**: entrada e saída de dados.
+- **Retângulo**: processamento (cálculo, atribuição).
+- **Losango**: decisão, com duas saídas (sim/não).
+- **Setas**: sentido do fluxo.
+
+## 12. Do código-fonte à execução
+- **Compilador**: traduz o programa inteiro para linguagem de máquina **antes** de executar (C, C++). Gera um executável.
+- **Interpretador**: lê e executa **linha a linha** (Python, JavaScript em geral).
+- **Híbrido**: Java compila para **bytecode**, que a **JVM** (máquina virtual) interpreta/compila em tempo de execução, o que permite rodar em várias plataformas.
+
+Erros: **de sintaxe** (código mal escrito, não compila), **de execução** (acontecem rodando, como dividir por zero) e **de lógica** (roda, mas faz a coisa errada, os mais difíceis de achar).
+
+## 13. Paradigmas, em uma linha cada
+- **Estruturado**: sequência, decisão e repetição, sem saltos desordenados.
+- **Orientado a objetos**: o programa é um conjunto de objetos com dados e comportamentos (veremos em Java).
+- **Funcional**: baseia-se em funções puras, sem alterar estado.
+
+## 14. Resumo para revisar antes da prova
+- Algoritmo: finito, bem definido, com entrada e saída.
+- "=" é atribuição; mod é resto; div é divisão inteira.
+- P → Q só é falso em V → F; contrapositiva é equivalente; negação de "todo" é "algum não".
+- De Morgan: troca e/ou e nega os dois lados.
+- Laços: enquanto (pode não rodar), repita (roda ao menos uma vez), para (nº conhecido).
+- Vetores começam no índice 0.
+- Recursão exige caso base e passo que se aproxima dele.
+- Para saber o que o código imprime: teste de mesa.
+
+## 15. Faça você mesmo (antes do quiz)
+1. Escreva um algoritmo que leia 3 números e mostre o maior.
+2. Escreva um algoritmo que leia n e some os números pares de 1 a n.
+3. Faça o teste de mesa de: \`x = 1; enquanto x < 20: x = x * 2; escreva x\`. (Resposta: 32.)
+4. Negue: "Se o servidor cai, então o backup é acionado." (Resposta: o servidor cai e o backup não é acionado.)
+5. Monte a tabela-verdade de (P ou Q) → R e diga em quais linhas é falsa.`},
 "nucleo1_1":{q:[["Qual estrutura segue a regra LIFO (último a entrar, primeiro a sair)?",["Fila","Pilha","Lista encadeada"],1,"A pilha remove sempre o elemento inserido mais recentemente."],["A busca binária exige que o vetor esteja:",["Ordenado","Sem repetições","Vazio"],0,"Ela divide o intervalo ao meio, o que só funciona com dados ordenados."],["O percurso em ordem (esquerda, raiz, direita) de uma árvore binária de busca produz:",["Os valores ordenados","Os valores em ordem inversa","Os valores por nível"],0,"Na ABB, esquerda tem menores e direita tem maiores, então em ordem sai crescente."]],b:`## Vetor (array)
 Elementos em posições contíguas da memória. **Acesso por índice em tempo constante**, O(1). Inserir ou remover no meio custa O(n), porque é preciso deslocar elementos.
 
@@ -718,4 +1048,125 @@ O **DOM** é a representação da página em árvore, que o JavaScript manipula.
 - **Superconjunto** do JavaScript com **tipagem estática**, compilado (transpilado) para JavaScript pelo tsc. Os erros de tipo aparecem **antes** de executar.
 - Recursos: tipos (string, number, boolean), **any** (desliga a checagem), **unknown** (exige verificação), **interface** e **type**, **enum**, **generics** e tuplas.
 - **TypeScript 4.0** trouxe: tuplas variádicas, rótulos em elementos de tupla, inferência de propriedades de classe pelo construtor e unknown permitido na variável do catch.`}
+,"bas0_0":{q:[["Leia o texto: O atendimento digital reduziu filas nas agências, mas não eliminou a necessidade de atendimento presencial. Muitos idosos ainda dependem de ajuda para usar aplicativos e, por isso, o serviço presencial continua sendo procurado. Para o gestor, o desafio não é escolher entre um canal ou outro, e sim integrá-los de modo que o cidadão seja atendido sem precisar repetir informações. | Qual alternativa expressa a ideia central do texto?",["O atendimento digital acabou com o atendimento presencial.","O desafio é integrar os atendimentos digital e presencial, sem que o cidadão repita informações.","Os idosos devem aprender a usar aplicativos."],1,"A ideia central é a tese que abrange o texto todo, e a última frase a revela. A primeira alternativa contradiz o texto. A terceira é recomendação que o texto não faz (extrapolação)."],["No mesmo texto, segundo o autor, por que o serviço presencial continua sendo procurado?",["Porque o atendimento digital é caro","Porque muitos idosos dependem de ajuda para usar aplicativos","Porque as filas aumentaram"],1,"É questão de recorrência: a resposta está no texto, introduzida por 'por isso'. 'Caro' e 'filas aumentaram' não aparecem (as filas até diminuíram)."],["No mesmo texto, do trecho reduziu filas é correto inferir que:",["Antes do atendimento digital, as filas eram maiores","Todos os cidadãos migraram para o digital","O atendimento presencial vai acabar"],0,"Reduzir pressupõe que havia mais. As outras alternativas extrapolam: o texto diz que o presencial não foi eliminado."],["No mesmo texto, que valor tem a palavra mas no primeiro período?",["Adição","Oposição (adversativo)","Explicação"],1,"O mas opõe os dois fatos: houve redução de filas, porém o presencial continua necessário."],["Qual afirmativa EXTRAPOLA o texto?",["O governo deve fechar as agências presenciais","Integrar canais exige que o cidadão não precise repetir informações","As filas nas agências diminuíram"],0,"O texto não recomenda fechar agências, aliás defende o contrário. As outras duas estão sustentadas por trechos."],["Na frase Que ótimo, mais uma reunião às 18h de sexta, o autor usa:",["Sentido literal, elogiando","Ironia: quer dizer o contrário do que diz","Linguagem técnica"],1,"A ironia diz o oposto do que pensa. O contexto (reunião tardia numa sexta) revela a crítica."],["Alternativas com palavras como sempre, nunca, apenas e todos exigem atenção porque:",["Estão sempre corretas","Costumam generalizar além do que o texto afirma","Indicam inferência segura"],1,"Termos absolutos costumam ser armadilhas de generalização: basta uma exceção no texto para a alternativa cair."]],b:`## O que é interpretar um texto
+Compreender e interpretar são etapas diferentes:
+- **Compreensão**: entender o que o texto diz **de forma explícita**, o que está escrito.
+- **Interpretação**: concluir o que o texto diz **de forma implícita**, o que se pode deduzir a partir de pistas do texto.
+
+Interpretar **não é inventar**. A regra mais importante da prova: toda conclusão precisa ter **base em um trecho do texto**. Quando a conclusão vem da sua cabeça, e não do texto, ela é **extrapolação**, e é exatamente isso que as bancas usam para derrubar candidatos. Inferência nasce do texto. Extrapolação nasce da opinião do leitor.
+
+## Antes de ler: o método de leitura ativa
+Leitura ativa significa ler perguntando e marcando, e não passando o olho. Passo a passo:
+1. **Leia o comando da questão primeiro.** Ele diz o que caçar: ideia central, informação explícita, inferência, sentido de uma palavra, finalidade, função de um trecho, "incorreto" ou "exceto".
+2. **Observe o título** (quando houver) e a fonte. O título costuma resumir o assunto.
+3. **Primeira leitura, inteira e sem pressa**: ache o assunto, a posição do autor e o tom (crítico, neutro, irônico, persuasivo).
+4. **Segunda leitura, com lápis**: marque os conectivos (mas, porém, portanto, pois), as palavras de avaliação (apenas, meramente, robusto, suposto), os exemplos e a conclusão.
+5. **Volte ao comando** e procure a resposta **no texto**, nunca na memória ou na opinião.
+6. **Elimine as alternativas** com base em trechos. Para cada uma, pergunte: o texto diz isso, permite concluir isso, ou contradiz isso?
+
+## Estrutura do texto: tema e ideia central
+- **Tema**: o assunto amplo. Exemplo: atendimento ao público.
+- **Ideia central (tese)**: o que o texto **afirma** sobre o tema. Exemplo: o atendimento melhora quando há padronização e linguagem clara.
+- **Tópico frasal**: a frase que resume o parágrafo, em geral no começo (às vezes no fim).
+- Em textos **dissertativos**, a tese costuma aparecer na introdução ou na conclusão, e os parágrafos do meio trazem **argumentos**.
+
+Comandos típicos de ideia central: assinale o que melhor resume o texto; a finalidade do texto é; o autor defende que.
+Como acertar:
+- Escolha a alternativa que **abrange o texto inteiro**, não a que traz só um detalhe ou um exemplo.
+- Uma alternativa pode estar **verdadeira** e ainda assim não ser a ideia central, porque trata só de uma parte.
+- Desconfie da alternativa que **acrescenta** algo (opinião, recomendação) que o texto não diz.
+
+## Os tipos de questão mais comuns
+1. **Informação explícita (recorrência)**: a resposta está no texto, às vezes com **outras palavras** (paráfrase). Enunciados: segundo o texto, conforme o autor, de acordo com o que foi dito. Localize o trecho e compare.
+2. **Ideia central e finalidade**: ver acima.
+3. **Inferência**: o que se pode concluir do texto sem que esteja escrito. Enunciados: infere-se, depreende-se, subentende-se, é correto concluir.
+4. **Sentido de palavras e expressões** no contexto: substituição por sinônimo sem alterar o sentido, expressões como em tese e na prática, e palavras que elogiam, criticam ou ironizam.
+5. **Estrutura e função de trechos**: para que serve o exemplo, o parêntese, a pergunta retórica, a citação.
+6. **Coesão e coerência**: a que se refere o pronome, que relação o conectivo estabelece, o que o texto perderia se um trecho fosse retirado.
+7. **Estratégias argumentativas**: como o autor tenta convencer.
+8. **Reescrita**: a nova frase mantém o sentido da original?
+9. **Ambiguidade**: frase que admite mais de uma leitura (a mãe da Ana disse que ela estava cansada: quem estava cansada?).
+
+## Inferência: como "provar" o implícito
+Uma inferência **segura** tem três características:
+- Está **sustentada por pistas** do texto: vocabulário, conectivos, exemplos, comparações, causa e consequência.
+- Pode ser dita numa frase curta: logo, o autor sugere que...
+- **Não contradiz** nenhuma parte do texto.
+
+### Pressupostos e subentendidos
+- **Pressuposto**: informação que a **própria forma da frase** já garante, mesmo sem ser dita. Marcas: verbos como deixar de, continuar, voltar a, passar a; advérbios como já, ainda, mais; e o verbo reduzir ou aumentar.
+  - O atendimento digital reduziu as filas pressupõe que antes havia mais filas.
+  - Ele deixou de fumar pressupõe que ele fumava.
+  - Ela ainda mora aqui pressupõe que ela morava aqui antes.
+- **Subentendido**: conclusão que o leitor tira do **contexto**, mais aberta e mais arriscada. A banca só aceita quando há apoio forte no texto.
+
+### Inferência x extrapolação (exemplo)
+Texto: Poucas pessoas aderiram ao novo sistema no primeiro mês.
+- Inferência válida: o sistema teve baixa adesão inicial.
+- Extrapolação: o sistema é ruim. (O texto não diz o motivo da baixa adesão.)
+
+## Conectivos e o valor que dão ao texto
+O conectivo mostra a **relação lógica** entre as ideias. Trocar um conectivo por outro de valor diferente **muda o sentido**, e é assim que a banca cobra reescrita.
+- **Adversativos** (oposição): mas, porém, contudo, todavia, entretanto, no entanto.
+- **Concessivos** (admite algo, mas não é obstáculo): embora, ainda que, mesmo que, apesar de. Exemplo: Embora houvesse avanços, persistiam falhas.
+- **Conclusivos**: portanto, logo, assim, por isso, por conseguinte.
+- **Explicativos**: pois (depois do verbo), porque, que.
+- **Causais**: porque, já que, visto que, como (no início da oração).
+- **Aditivos**: e, além disso, também, nem.
+- **Condicionais**: se, caso, desde que, a menos que.
+- **Finais**: para, a fim de que.
+Atenção: **concessão não é causa**. Como há avanços, persistem falhas trocaria a concessão pela causa e muda o sentido.
+
+## Coesão e coerência
+- **Coesão**: os mecanismos que ligam as partes do texto: pronomes (ele, isso, esse, tal), elipse (omissão de um termo já dito), sinônimos, repetição, conectivos. A banca cobra muito a **referência pronominal**: a que o pronome retoma. Regra prática: o pronome costuma retomar o termo **mais próximo** que combina em gênero e número, mas confira pelo sentido.
+- **Coerência**: o texto **faz sentido como um todo**: ideias que não se contradizem e que se encadeiam. Um texto pode ter coesão e faltar coerência.
+
+## Sentido figurado, ironia e tom
+- **Linguagem denotativa**: sentido literal. **Conotativa**: sentido figurado (metáfora, comparação).
+- **Ironia**: dizer o contrário do que se pensa. Pista: contraste entre o elogio e o contexto negativo. Exemplo: Que ótimo, mais uma reunião às 18h de sexta.
+- **Tom do autor**: crítico, neutro, irônico, persuasivo. Aparece nos **adjetivos e advérbios** (apenas, meramente, infelizmente, felizmente).
+- **Modalizadores** mostram o grau de certeza: certamente, talvez, possivelmente, deve, pode.
+
+## Estratégias argumentativas
+- **Exemplificação**: casos concretos para ilustrar a ideia.
+- **Argumento de autoridade**: citar especialista, lei ou pesquisa.
+- **Dados e estatísticas**.
+- **Comparação e analogia**.
+- **Causa e consequência**.
+- **Contra-argumentação**: apresentar a objeção e respondê-la.
+- **Pergunta retórica**: pergunta que não espera resposta, usada para provocar reflexão.
+
+## Tipos e gêneros textuais, na leitura
+- **Tipos** (modos de organizar o texto): **narração** (fatos no tempo), **descrição** (características), **exposição/dissertação** (explicar um tema), **argumentação** (defender uma tese) e **injunção** (instruir, com verbos no imperativo ou infinitivo e expressões como deve e recomenda-se).
+- **Gêneros** (formatos): notícia, reportagem, editorial, artigo de opinião, crônica, carta, e-mail, ofício, texto legal, divulgação científica, charge, tirinha e infográfico.
+- Para **charges e tirinhas**: leia a imagem **junto** com o texto, observe expressões das personagens e o contexto, e procure a crítica ou o humor que nasce do contraste.
+- Em **textos legais e oficiais**, a linguagem é formal e impessoal, e a pergunta costuma ser sobre a regra enunciada.
+
+## Exemplo resolvido, passo a passo
+Texto:
+    O atendimento digital reduziu filas nas agências, mas não eliminou a necessidade de atendimento presencial. Muitos idosos ainda dependem de ajuda para usar aplicativos e, por isso, o serviço presencial continua sendo procurado. Para o gestor, o desafio não é escolher entre um canal ou outro, e sim integrá-los de modo que o cidadão seja atendido sem precisar repetir informações.
+
+**Mapa do texto**: o 1º período traz um contraste (mas): redução de filas x permanência do presencial. O 2º explica a causa (por isso). O 3º revela a **tese**: o desafio é integrar os canais (note a estrutura não é... e sim..., que marca a posição do autor).
+- **Ideia central?** Integrar o atendimento digital e o presencial, sem o cidadão repetir informações. Alternativas que falam só dos idosos, ou só das filas, são detalhes.
+- **Por que o presencial é procurado?** Porque muitos idosos dependem de ajuda para usar aplicativos. É informação explícita.
+- **Inferência de reduziu filas**: antes havia mais filas (pressuposto).
+- **Extrapolação**: fechar agências, ou concluir que idosos são os únicos que procuram o presencial. O texto diz muitos idosos, não só idosos.
+
+## Armadilhas mais comuns nas alternativas
+- **Extrapolação**: afirma algo que o texto não permite concluir.
+- **Generalização**: sempre, nunca, apenas, todos, ninguém. Basta uma exceção para cair.
+- **Reducionismo**: toma uma parte como se fosse o todo (típico de ideia central).
+- **Inversão**: troca causa por consequência ou o sujeito da ação.
+- **Distorção**: muda um detalhe (um número, um prazo, um modalizador: pode virou deve).
+- **Alternativa verdadeira que não responde ao comando**: está certa no mundo real, mas o comando pedia o que o texto diz.
+- **Ignorar o comando negativo**: incorreta, exceto, não se infere.
+
+## Como as bancas costumam cobrar
+- **FGV**: gramática dentro de um contexto, e interpretação com inferência, reescrita, ambiguidade e estrutura do texto. Não é banca de decoreba isolada.
+- **Cesgranrio**: tradicionalmente um português mais voltado a gramática (concordância, regência, pontuação), junto com interpretação.
+- **Vunesp**: sentido de palavras no contexto, coesão e lacunas que combinam gramática e sentido.
+- **Cebraspe**: julgamento de itens como certo ou errado, em que uma palavra trocada muda o julgamento.
+
+## Como treinar
+Faça questões **da banca do seu edital**, em ritmo de prova. Para cada erro, anote: o que o comando pedia, que trecho provava a resposta certa e por que a sua alternativa era uma armadilha (extrapolação, generalização, reducionismo...). Releia esse caderno toda semana. Interpretação se aprende pela prática: este conteúdo ensina o método, e as questões o consolidam.`}
 };
