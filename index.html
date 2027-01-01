@@ -70,7 +70,7 @@ nav a{padding:8px 10px;font-size:13px;white-space:nowrap}.logo,.sp,.tg{display:n
 <div class="app">
 <nav aria-label="Navegação principal">
  <div class="logo">Rota<b>TI</b></div>
- <a href="#painel">Painel</a><a href="#basicos">Básicos</a><a href="#especificos">Específicos</a><a href="#concursos">Concursos</a><a href="#roadmap">Roadmap</a><a href="#recursos">Recursos</a>
+ <a href="#painel">Painel</a><a href="#basicos">Básicos</a><a href="#especificos">Específicos</a><a href="#concursos">Concursos</a><a href="#simulados">Simulados</a><a href="#roadmap">Roadmap</a><a href="#recursos">Recursos</a>
  <div class="sp"></div><button class="tg" id="tg">Alternar tema</button>
 </nav>
 <main>
@@ -80,12 +80,14 @@ nav a{padding:8px 10px;font-size:13px;white-space:nowrap}.logo,.sp,.tg{display:n
 <section class="view" id="v-editais"></section>
 <section class="view" id="v-materias"></section>
 <section class="view" id="v-concursos"></section>
+<section class="view" id="v-simulados"></section>
 <section class="view" id="v-roadmap"></section>
 <section class="view" id="v-recursos"></section>
 <section class="view" id="v-aula"></section>
 </main>
 </div>
 <script src="conteudo.js"></script>
+<script src="simulados.js"></script>
 <script>
 const L=window.LESSONS||{};
 const S=[
@@ -164,7 +166,7 @@ trf3:[["Analista de Sistemas: governança e gestão",["PETI e PDTI","COBIT 2019,
 ["Técnico: Tecnologia da Informação (JFMS)",["Windows Server e Linux","Redes e Wi-Fi","Armazenamento, backup e SQL","Lógica de programação","Cibersegurança e Service Desk"]]]};
 X.tjpb=[["Fundamentos de TI (comum a todas as especialidades)",["Arquitetura de computadores; sistemas operacionais; redes e protocolos TCP/IP; bancos de dados; computação em nuvem","Engenharia de software: ciclo de vida, requisitos, arquitetura e integração, Scrum e Kanban, qualidade e testes","Segurança: CID, controle de acesso, gestão de riscos e incidentes, continuidade de negócios, LGPD, ISO/IEC 27001, 27002 e 27005","Governança e gestão de TI: COBIT 2019 e ITIL 4, planejamento estratégico, projetos, processos e serviços, indicadores, contratações de TIC","Gestão de dados e IA: modelagem e governança de dados, SQL, BI, fundamentos de IA, aprendizado de máquina e IA generativa","Transformação digital no Judiciário: governo digital, automação, interoperabilidade, PJe, PDPJ-Br e acessibilidade digital","Normas de TIC: Resoluções CNJ 370/2021, 396/2021, 468/2022 e 615/2025","Gestão documental: MoReq-Jus, metadados, ciclo de vida, preservação, RDC-Arq e Resolução CNJ 522/2023","PDTI 2024-2026 do TJPB"]]];
 I.trf2={sub:"AOCP · edital 1/2024 · Analista Judiciário, Tecnologia da Informação (RJ e ES) · cadastro de reserva · válido até 26/11/2028",nota:"Li o Anexo II inteiro (cargo 411). Salário atual do Analista: cerca de R$ 16.040 (reajuste de 2026). Um site informa 40 questões (10 gerais e 30 específicas): confirme no edital. Novo edital previsto no orçamento de 2027, sem data.",url:"https://www10.trf2.jus.br/portal/wp-content/uploads/sites/28/2024/04/anexo-ii.pdf"};
-I.tjrj={sub:"FGV · edital 01/2025 · prova em 01/02/2026 · 70 questões + discursiva · válido até junho de 2028",nota:"Extras para quem estuda pelo TRF-2. A legislação do RJ está na aba Básicos e foi conferida no edital. Os conteúdos de Analista de Sistemas vêm de resumos de sites: o Anexo I de TI não foi lido, e a retificação de 27/10/2025 alterou partes dele. Só pode concorrer com graduação na área; o tecnólogo é aceito.",url:"https://conhecimento.fgv.br/sites/default/files/concursos/edital-de-abertura-tjrj-analista-judiciario-final-23.10.pdf"};
+I.tjrj={sub:"FGV · edital 01/2025 · prova em 01/02/2026 · 70 questões + discursiva · válido até junho de 2028",nota:"Extras para quem estuda pelo TRF-2. A legislação do RJ está na aba Básicos e foi conferida no edital. Li o Anexo I de Analista de Sistemas (22 itens) no edital de abertura. A retificação de 27/10/2025 não foi lida e pode ter alterado partes dele. Outras especialidades de TI do edital (Gestão de TIC, Infraestrutura, Negócios, Projetos, Segurança, IA e Dados) não foram estudadas aqui. Só pode concorrer com graduação na área; o tecnólogo é aceito.",url:"https://conhecimento.fgv.br/sites/default/files/concursos/edital-de-abertura-tjrj-analista-judiciario-final-23.10.pdf"};
 X.trf2=[["Hardware e arquitetura de computadores",["Hardware: placa-mãe, memórias, processadores e periféricos","Arquiteturas RISC e CISC; organização do processador e da memória","Concorrência, paralelismo e computação distribuída; taxonomia de Flynn; SMP e MPP","Clusters e grids; balanceamento de carga; avaliação de desempenho"]],
 ["Engenharia de software e arquitetura",["Processos, métodos e práticas; operação e manutenção de software","Design Patterns; arquiteturas multicamadas e cliente-servidor; SOA; microsserviços","CMMI-DEV e MPS.BR SW; DevOps e DevSecOps","UML 2.5","Scrum, XP, RUP, Lean e Kanban","Engenharia de requisitos: levantamento, documentação, verificação e validação","Testes: TDD, refatoração, tipos e estratégias"]],
 ["Java, integração e contêineres",["Spring Cloud, Spring Boot, Spring Eureka, MapStruct e Swagger","JPA 2.0, Hibernate 4.3+ e Hibernate Envers","SSO, Keycloak e OAuth2 (RFC 6749)","Mensageria: message broker, RabbitMQ, evento negocial, webhook e APIs reversas","Git","Docker, Kubernetes e Rancher","Desenvolvimento web e mobile: linguagens, bibliotecas e frameworks; PHP, Java e Microsoft .NET","XML, XML Schema e JSON"]],
@@ -176,8 +178,7 @@ X.trf2=[["Hardware e arquitetura de computadores",["Hardware: placa-mãe, memór
 ["Planejamento e governança de TI",["COBIT 2019: requisitos da informação, recursos, domínios, processos e objetivos de controle","PMBOK 6: projetos, ciclo de vida, grupos de processos e áreas de conhecimento","ITIL v4: processos e funções de estratégia, desenho, transição, operação e melhoria"]],
 ["Legislação do setor",["Normativos da Plataforma Digital do Poder Judiciário (PDPJ-Br)","Resolução CNJ 522/2023: modelo de requisitos para gestão de processos e documentos","Resolução CNJ 335/2020: política para o processo judicial eletrônico","Portarias CNJ 252/2020, 253/2020 e 131/2021 (governança, desenvolvimento e revisão de código da PDPJ-Br)","Resolução CNJ 396/2021 e Portaria CNJ 162/2021: Estratégia Nacional de Segurança Cibernética"]]];
 X.tjrj=[["Prova discursiva e títulos",["Discursiva: 1 questão de 20 pontos, mínimo de 8; manuscrita; abrange o conteúdo específico da sua especialidade","Avaliação de títulos (até 6 pontos): doutorado 3, mestrado 2 e pós lato sensu de 360 horas 0,5 (máximo 1), na área do cargo"]],
-["Analista de Sistemas (resumo de sites, conferir no Anexo I)",["Engenharia de software: CMMI-DEV, MR-MPS-SW, Scrum, Kanban e RUP","Orientação a objetos; padrões MVC e DDD; UML","Java 17+, .NET 8+ e PHP 8+","Web services: SOAP e REST","Controle de versão: Git e SVN","Bancos de dados: modelagem relacional e dimensional, SQL, MySQL, SQL Server, PostgreSQL e Oracle","Pontos de função","COBIT 2019 e ITIL 4","Arquitetura de software e ferramentas CASE; arquitetura da PDPJ-Br"]],
-["Base comum de TI (resumo de sites)",["Computação em nuvem: características, modelos, tipos e LGPD","Arquitetura de TI: infraestrutura, banco de dados e aplicações","Redes: modelo OSI e TCP/IP; sistemas operacionais: processos e memória","Governança: PMBOK 7ª edição, Scrum e Kanban","Segurança: confidencialidade, integridade, disponibilidade e LGPD","Noções de Direito Constitucional e Administrativo; normativos da PDPJ-Br; crimes contra a administração"]]];
+["Analista de Sistemas (Anexo I do edital 01/2025, 22 itens)",["Computação em nuvem e arquitetura de TI (item 1 do edital)", "Redes: modelo OSI e TCP/IP (item 1)", "Sistemas operacionais: processos e memória (item 1)", "Governança e gestão de projetos (item 1)", "Segurança da informação: confidencialidade, integridade e disponibilidade (item 1)", "LGPD: Lei 13.709/2018 (item 1)", "Conceitos de engenharia de software (item 2)", "CMMI-DEV e MR-MPS-SW (item 3)", "Scrum, RUP e métodos ágeis (item 3)", "Orientação a objetos (item 4)", "Padrões MVC e DDD (item 5)", "Ferramentas CASE e UML (item 6)", "Arquitetura de software: cliente-servidor, internet e dispositivos móveis (item 7)", "Engenharia de requisitos (item 8)", "Análise de negócios (item 9)", "Linguagens Java, .NET e PHP (item 10)", "Web Services: SOAP e REST (item 11)", "Controle de versão: SVN e Git (item 12)", "Bancos transacionais e analíticos: OLTP e OLAP (item 13)", "Modelagem de dados relacional e dimensional (item 14)", "SQL (item 15)", "SGBDs: MySQL, SQL Server, PostgreSQL e Oracle (item 16)", "Medição de software por pontos de função (item 17)", "COBIT 2019 (item 18)", "ITIL 4 (item 19)", "Desenvolvimento para máquinas virtuais, contêineres e nuvem (item 20)", "Práticas DevSecOps (item 21)", "Arquitetura de desenvolvimento da PDPJ-Br: microsserviços, APIs REST, Spring, autenticação, mensageria e CI/CD (item 22)"]]];
 const BAS=[
 ["Língua Portuguesa","BGTP2W",[["Compreensão e interpretação de textos de gêneros variados","BTP2W"],["Tipos e gêneros textuais","P2W"],["Ortografia oficial","BP2W"],["Coesão textual: referenciação, substituição e repetição, conectores e sequenciação","TP2W"],["Coerência e argumentação","T"],["Tempos e modos verbais","P2W"],["Classes de palavras: emprego e classificação","BP2W"],["Coordenação e subordinação entre orações e entre termos; sintaxe da oração e do período","BP2W"],["Sinais de pontuação","BP2W"],["Concordância verbal e nominal","BTP2W"],["Regência verbal e nominal","BTP2W"],["Crase","BTP2W"],["Colocação dos pronomes átonos: próclise, mesóclise e ênclise","BP2W"],["Reescrita de frases e parágrafos: significação das palavras, substituição de trechos, reorganização de orações e níveis de formalidade","PW"],["Redação oficial","TP2"],["Semântica e estilística: figuras de linguagem, sinonímia, antonímia, polissemia, denotação e conotação","2"]]],
 ["Língua Inglesa","BG",[["Vocabulário fundamental e aspectos gramaticais básicos para compreensão de textos","B"]]],
@@ -219,7 +220,7 @@ function especificos(sub){
   document.querySelectorAll('#v-especificos .tile').forEach(t=>t.onclick=()=>{if(t.dataset.l)location.hash='#aula-'+t.dataset.l});
   document.querySelectorAll('#v-especificos .tile label').forEach(l=>l.onclick=e=>e.stopPropagation());
   document.querySelectorAll('#v-especificos input').forEach(c=>c.onchange=()=>{st.done[c.dataset.k]=c.checked;save();especificos(sub)});return}
- const A=E.filter(g=>f=='comum'?g.dt=='2W':g.dt==(f=='trf2'?'2':'W')),nota={comum:'<b>Comum aos dois concursos.</b> Estude uma vez só: vale para o TRF-2 e para o TJRJ. (Dado do TRF-2: Anexo II lido. O Anexo I de TI do TJRJ não foi lido; confira no edital.)',trf2:'<b>Só TRF-2.</b> Conteúdos do Anexo II do edital 1/2024 que o TJRJ não tem na minha leitura. O TJRJ não foi lido por inteiro, então confira no edital dele.',tjrj:'<b>Só TJRJ.</b> Conteúdos exclusivos do TJRJ (edital 01/2025). Esta parte vem de resumos de sites. Confira no Anexo I do edital.'}[f];
+ const A=E.filter(g=>f=='comum'?g.dt=='2W':g.dt==(f=='trf2'?'2':'W')),nota={comum:'<b>Comum aos dois concursos.</b> Estude uma vez só: vale para o TRF-2 e para o TJRJ. (TRF-2: Anexo II lido. TJRJ: Anexo I de Analista de Sistemas lido no edital de abertura; a retificação de 27/10/2025 não.)',trf2:'<b>Só TRF-2.</b> Conteúdos do Anexo II do edital 1/2024 que o TJRJ não tem na minha leitura. Para o TJRJ, li só o Anexo I de Analista de Sistemas; confira o edital dele.',tjrj:'<b>Só TJRJ.</b> Conteúdos exclusivos do TJRJ (edital 01/2025). Analista de Sistemas: os 22 itens do Anexo I do edital de abertura. Vários são aulas da aba Comum, repetidas aqui para você seguir a ordem do edital. Confira a retificação de 27/10/2025.'}[f];
  $('#v-especificos').innerHTML=`<h1>Conhecimentos específicos</h1><p class="sub">Matérias de TI. O que é igual nos dois concursos aparece uma vez, na aba Comum.</p><div class="chips">${['comum','trf2','tjrj'].map(c=>`<button class="chip ${c==f?'on':''}" data-e="${c}">${CATS[c]}</button>`).join('')}</div><div class="card" style="margin-bottom:16px">${nota}</div><div class="tiles">${A.map(x=>`<div class="tile" data-i="${x.k}"><div><div class="nm">${espPct(x)}%</div><div class="tt">${x.n}</div></div><div><small class="tag" style="margin-right:3px">${x.kind}</small><div style="color:var(--mut);font-size:13px;margin-top:6px">${espVis(x).length} conteúdos · ${espVis(x).filter(i=>L[x.id+i]).length} aulas prontas</div></div></div>`).join('')}</div>`;
  document.querySelectorAll('#v-especificos .chip').forEach(b=>b.onclick=()=>{st.ef=b.dataset.e;save();especificos()});
  document.querySelectorAll('#v-especificos .tile').forEach(t=>t.onclick=()=>{location.hash='#especificos-'+t.dataset.i})}
@@ -291,11 +292,91 @@ function aula(h){const [,id,n]=h.split('-'),i=+n,m=id.match(/^(nucleo|trf2|tjrj|
  $('#ab').onclick=()=>{location.hash=back;if(!m)setTimeout(()=>materias(id),0)};
  $('#dn').onclick=()=>{st.done[id+i]=!st.done[id+i];save();aula(h)};
  document.querySelectorAll('.qo').forEach(b=>b.onclick=()=>{const q=a.q[b.dataset.q],ok=+b.dataset.o==q[2];document.querySelectorAll(`.qo[data-q="${b.dataset.q}"]`).forEach(x=>{x.classList.remove('ok','no');if(+x.dataset.o==q[2])x.classList.add('ok')});if(!ok)b.classList.add('no');$('#qe'+b.dataset.q).textContent=(ok?'Correto. ':'Errado. ')+q[3]})}
+/* ===== SIMULADOS ===== */
+const SQ=(window.SIM&&window.SIM.q||[]).map((r,i)=>({id:i,m:r[0],q:r[1],o:r[2],c:r[3],x:r[4],tg:r[5]||''}));
+const TIM=['Hardware e Arquitetura de Computadores','Inteligência Artificial e Dados','Banco de Dados','Redes de Computadores','Sistemas Operacionais','Engenharia de Software','Programação e Orientação a Objetos','Segurança da Informação','Governança e Gestão de TI','Arquitetura, Nuvem e DevOps'];
+const BASM=['Língua Portuguesa','Raciocínio Lógico-Matemático','Direito Constitucional','Direito Administrativo','Ética e Integridade'],LEGM=['Legislação Especial do TJRJ','Direitos da Pessoa com Deficiência'];
+const GER_A=[[['Língua Portuguesa'],2],[['Raciocínio Lógico-Matemático'],2],[['Direito Administrativo'],1],[['Direito Constitucional'],1],[['Direito Penal'],1],[['Sustentabilidade'],1],[['Gestão Estratégica'],1],[['Direitos Humanos e Acessibilidade'],1]];
+const TI_A=[['Hardware e Arquitetura de Computadores',2],['Inteligência Artificial e Dados',2],['Engenharia de Software',5],['Programação e Orientação a Objetos',5],['Arquitetura, Nuvem e DevOps',5],['Redes de Computadores',3],['Segurança da Informação',2],['Governança e Gestão de TI',3],['Banco de Dados',3]].map(([m,k])=>[[m],k]);
+const TI_F=[['Banco de Dados',9],['Arquitetura, Nuvem e DevOps',4],['Programação e Orientação a Objetos',6],['Engenharia de Software',5],['Redes de Computadores',1],['Sistemas Operacionais',1],['Segurança da Informação',3],['Governança e Gestão de TI',3]].map(([m,k])=>[[m],k]);
+const FIX=[
+ {c:'TRF-2',b:'AOCP · 40 questões',tag:'A',seed:11,S:4,min:120,blocks:[{p:GER_A,t:10,f:BASM.concat(['Sustentabilidade','Gestão Estratégica','Direitos Humanos e Acessibilidade','Direito Penal'])},{p:TI_A,t:30,f:TIM}]},
+ {c:'TJRJ',b:'FGV · 70 questões',tag:'F',seed:23,S:4,min:210,blocks:[{p:[[['Língua Portuguesa'],20]],t:20,f:['Língua Portuguesa']},{p:[[['Legislação Especial do TJRJ'],5],[['Direitos da Pessoa com Deficiência'],4],[['Ética e Integridade'],1]],t:10,f:LEGM.concat(['Ética e Integridade'])},{p:TI_F,t:32,f:TIM},{p:[[['Direito Constitucional'],3],[['Direito Administrativo'],3],[['Direito Penal'],2]],t:8,f:['Direito Constitucional','Direito Administrativo','Direito Penal']}]}];
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const shufR=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const SIMS=[];
+FIX.forEach(cf=>{const r=rng(cf.seed),used=new Set(),ok=q=>!cf.tag||q.tg==''||q.tg==cf.tag;
+ for(let n=0;n<cf.S;n++){let ids=[];
+  cf.blocks.forEach(bl=>{let got=[];bl.p.forEach(([ms,k])=>{const c=shufR(SQ.filter(q=>ms.includes(q.m)&&ok(q)&&!used.has(q.id)),r).slice(0,k);c.forEach(q=>used.add(q.id));got=got.concat(c)});
+   if(got.length<bl.t){const c=shufR(SQ.filter(q=>bl.f.includes(q.m)&&ok(q)&&!used.has(q.id)),r).slice(0,bl.t-got.length);c.forEach(q=>used.add(q.id));got=got.concat(c)}
+   ids=ids.concat(got)});
+  ids=shufR(ids,r).map(q=>q.id);SIMS.push({n:cf.c+' · Simulado '+(n+1),c:cf.c,b:cf.b,min:cf.min,ids})}});
+let SS=null;
+const qfmt=t=>t.split('\n').reduce((o,l)=>{if(l.startsWith('    ')){o.h+=(o.c?'':'<pre style="background:var(--ac2);padding:10px 12px;border-radius:10px;overflow:auto;margin:8px 0;font-size:14px">')+esc(l.slice(4))+'\n';o.c=1}else{if(o.c){o.h+='</pre>';o.c=0}o.h+=(l?'<div style="margin:4px 0">'+esc(l)+'</div>':'<div style="height:6px"></div>')}return o},{h:'',c:0}),qf=t=>{const o=qfmt(t);return o.h+(o.c?'</pre>':'')};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function simStart(parts,tag,min,nome){
+ const ok=q=>!tag||q.tg==''||q.tg==tag;let qs=[];
+ parts.forEach(([ms,k])=>{qs=qs.concat(shuf(SQ.filter(q=>ms.includes(q.m)&&ok(q))).slice(0,k))});
+ if(!qs.length)return;
+ qs=shuf(qs).map(q=>{const idx=shuf(q.o.map((_,i)=>i));return {...q,ord:idx,ok:idx.indexOf(q.c)}});
+ SS={nome,qs,ans:{},i:0,t0:Date.now(),min,done:false};simulados()}
+function simFixed(k){const sm=SIMS[k];const qs=sm.ids.map(id=>{const q=SQ[id],idx=shuf(q.o.map((_,i)=>i));return {...q,ord:idx,ok:idx.indexOf(q.c)}});
+ SS={nome:sm.n,qs,ans:{},i:0,t0:Date.now(),min:sm.min,done:false};simulados()}
+function simTimer(){clearInterval(window._st);if(!SS||SS.done||!SS.min)return;
+ window._st=setInterval(()=>{if(!SS||SS.done||location.hash!='#simulados'){clearInterval(window._st);return}
+  const r=SS.min*60-Math.floor((Date.now()-SS.t0)/1000),e=document.getElementById('sim-t');
+  if(r<=0){clearInterval(window._st);simEnd();return}if(e)e.textContent=String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0')},1000)}
+function simEnd(){if(!SS||SS.done)return;SS.done=true;clearInterval(window._st);
+ const por={};let ac=0;SS.qs.forEach((q,i)=>{const o=SS.ans[i]===q.ok;por[q.m]=por[q.m]||[0,0];por[q.m][1]++;if(o){ac++;por[q.m][0]++}});
+ SS.ac=ac;SS.por=por;SS.dur=Math.round((Date.now()-SS.t0)/1000);
+ st.sim=(st.sim||[]);st.sim.unshift({d:new Date().toISOString().slice(0,10),n:SS.nome,a:ac,t:SS.qs.length,por});st.sim=st.sim.slice(0,30);save();simulados()}
+function simulados(){
+ const V=$('#v-simulados'),L2='ABCDE';
+ if(!SQ.length){V.innerHTML='<h1>Simulados</h1><p class="sub">Arquivo simulados.js não encontrado. Envie-o ao GitHub junto com os outros.</p>';return}
+ if(!SS){
+  const hist=(st.sim||[]).slice(0,8);
+  const cnt=m=>SQ.filter(q=>q.m==m).length;
+  V.innerHTML=`<h1>Simulados</h1><p class="sub">Questões originais, escritas no padrão das provas do TRF-2 (AOCP) e do TJRJ (FGV). Não são questões copiadas de provas antigas. ${SQ.length} questões no banco.</p>
+  ${['TRF-2','TJRJ'].map(c=>{const L0=SIMS.map((x,k)=>[x,k]).filter(([x])=>x.c==c);return `<h2 style="margin:22px 0 6px">${c==='TRF-2'?'TRF-2 · Analista Judiciário, TI (AOCP)':'TJRJ · Analista de Sistemas (FGV)'}</h2><p class="sub">${c==='TRF-2'?'40 questões: 10 de conhecimentos gerais e 30 de específicos, como na prova.':'70 questões, com a mesma divisão da prova: 20 de Português, 10 de Legislação, PcD e Ética, 32 de TI e 8 de Direito.'}</p><div class="grid">${L0.map(([x,k])=>{const h=(st.sim||[]).find(z=>z.n==x.n);return `<div class="card"><span class="tag">${x.b}</span><h3 style="margin:10px 0 6px">Simulado ${k-SIMS.findIndex(y=>y.c==c)+1}</h3><p style="margin:0 0 12px"><small>${x.ids.length} questões · ${x.min} min (tempo de treino)</small></p>${h?`<p style="margin:0 0 12px">Última nota: <b>${h.a}/${h.t}</b></p>`:''}<button class="btn" data-p="${k}">${h?'Refazer':'Começar'}</button></div>`}).join('')}</div>`}).join('')}
+  <h2 style="margin-top:28px">Treino por matéria</h2><p class="sub">Sem cronômetro. Escolha a matéria e o número de questões.</p>
+  <div class="chips" id="sm">${TIM.concat(BASM,LEGM).map(m=>`<button class="chip" data-m="${m}">${m} (${cnt(m)})</button>`).join('')}</div>
+  <div class="chips"><button class="chip on" data-k="5">5 questões</button><button class="chip" data-k="10">10</button><button class="chip" data-k="20">20</button></div>
+  <button class="btn g" id="sgo">Treinar a matéria escolhida</button>
+  <h2 style="margin-top:28px">Seu histórico</h2>${hist.length?`<div class="card"><table style="width:100%;border-collapse:collapse">${hist.map(h=>`<tr><td style="padding:6px 0">${h.d}</td><td>${esc(h.n)}</td><td style="text-align:right"><b>${h.a}/${h.t}</b> (${Math.round(h.a/h.t*100)}%)</td></tr>`).join('')}</table></div>`:'<p class="sub">Você ainda não fez nenhum simulado.</p>'}`;
+  let sm=null,sk=5;
+  V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>simFixed(+b.dataset.p));
+  V.querySelectorAll('#sm .chip').forEach(b=>b.onclick=()=>{sm=b.dataset.m;V.querySelectorAll('#sm .chip').forEach(x=>x.classList.toggle('on',x==b))});
+  V.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sk=+b.dataset.k;V.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x==b))});
+  $('#sgo').onclick=()=>{if(sm)simStart([[[sm],sk]],'',0,'Treino: '+sm);else alert('Escolha uma matéria.')};
+  return}
+ if(!SS.done){
+  const q=SS.qs[SS.i],n=SS.qs.length,ans=Object.keys(SS.ans).length;
+  V.innerHTML=`<button class="back" id="sx">← Abandonar</button><h1 style="font-size:22px">${esc(SS.nome)}</h1>
+  <p class="sub">${SS.min?`Tempo restante: <b id="sim-t">${(r=>String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'))(Math.max(0,SS.min*60-Math.floor((Date.now()-SS.t0)/1000)))}</b> · `:''}Respondidas: ${ans}/${n}</p>
+  <div class="chips">${SS.qs.map((_,i)=>`<button class="chip${i==SS.i?' on':''}" data-g="${i}" style="${SS.ans[i]!==undefined&&i!=SS.i?'border-color:var(--ok)':''}">${i+1}</button>`).join('')}</div>
+  <div class="card"><span class="tag">${esc(q.m)}</span><div style="font-size:17px;margin:14px 0"><b>${SS.i+1}.</b> ${qf(q.q)}</div>
+  ${q.ord.map((oi,k)=>`<button class="chip" data-o="${k}" style="display:block;width:100%;text-align:left;margin:8px 0;border-radius:12px;padding:12px 14px;${SS.ans[SS.i]===k?'background:var(--ac);color:#fff;border-color:var(--ac)':''}"><b>${L2[k]})</b> ${esc(q.o[oi])}</button>`).join('')}</div>
+  <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn g" id="sp" ${SS.i==0?'disabled':''}>← Anterior</button><button class="btn g" id="sn" ${SS.i==n-1?'disabled':''}>Próxima →</button><div style="flex:1"></div><button class="btn" id="sf">Finalizar e corrigir</button></div>`;
+  V.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{SS.i=+b.dataset.g;simulados()});
+  V.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{SS.ans[SS.i]=+b.dataset.o;simulados()});
+  $('#sp').onclick=()=>{SS.i--;simulados()};$('#sn').onclick=()=>{SS.i++;simulados()};
+  $('#sx').onclick=()=>{if(confirm('Abandonar este simulado? O progresso será perdido.')){SS=null;simulados()}};
+  $('#sf').onclick=()=>{const f=n-ans;if(!f||confirm('Há '+f+' questão(ões) sem resposta. Finalizar mesmo assim?'))simEnd()};
+  simTimer();return}
+ const n=SS.qs.length,pc=Math.round(SS.ac/n*100),mm=Math.floor(SS.dur/60);
+ V.innerHTML=`<h1>Resultado</h1><p class="sub">${esc(SS.nome)} · tempo usado: ${mm} min ${SS.dur%60} s</p>
+ <div class="card"><div style="font-size:42px;font-weight:800">${SS.ac}/${n} <small style="font-size:18px;color:var(--mut)">(${pc}%)</small></div>
+ <h3>Por matéria</h3>${Object.entries(SS.por).map(([m,v])=>`<p style="margin:8px 0">${esc(m)}: <b>${v[0]}/${v[1]}</b><span style="display:block;height:8px;border-radius:9px;background:var(--ac2);margin-top:4px"><span style="display:block;height:8px;border-radius:9px;width:${Math.round(v[0]/v[1]*100)}%;background:var(--ok)"></span></span></p>`).join('')}</div>
+ <div style="display:flex;gap:10px;margin:16px 0;flex-wrap:wrap"><button class="btn" id="sr">Novo simulado</button><button class="btn g" id="se">Refazer só os erros</button></div>
+ <h2>Correção</h2>${SS.qs.map((q,i)=>{const a=SS.ans[i],ok=a===q.ok;return `<div class="card" style="margin-bottom:12px;border-left:5px solid ${ok?'var(--ok)':'var(--warn)'}"><span class="tag">${esc(q.m)}</span> <b>${ok?'Acertou':a===undefined?'Em branco':'Errou'}</b><div style="margin:10px 0"><b>${i+1}.</b> ${qf(q.q)}</div>${q.ord.map((oi,k)=>`<p style="margin:4px 0;${k==q.ok?'color:var(--ok);font-weight:600':k==a?'color:#d64545':''}">${L2[k]}) ${esc(q.o[oi])}${k==q.ok?' ✔':k==a?' ✘ (sua resposta)':''}</p>`).join('')}<p style="margin:10px 0 0;color:var(--mut)"><b>Comentário:</b> ${esc(q.x)}</p></div>`}).join('')}`;
+ $('#sr').onclick=()=>{SS=null;simulados()};
+ $('#se').onclick=()=>{const er=SS.qs.filter((q,i)=>SS.ans[i]!==q.ok);if(!er.length){alert('Você não errou nenhuma questão.');return}
+  const nm='Revisão de erros';SS={nome:nm,qs:er.map(q=>{const idx=shuf(q.o.map((_,i)=>i));return {...q,ord:idx,ok:idx.indexOf(q.c)}}),ans:{},i:0,t0:Date.now(),min:0,done:false};simulados()}}
 function route(){const h=(location.hash||'#painel').slice(1),hv=h.startsWith('aula-')?'aula':h.startsWith('basicos')?'basicos':h.startsWith('especificos')?'especificos':h,hl=(hv=='basicos'||h.startsWith('aula-bas'))?'basicos':(hv=='especificos'||/^aula-(nucleo|trf2|tjrj)/.test(h))?'especificos':(hv=='aula'?'materias':h);document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id=='v-'+hv));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.hash=='#'+hl));
  if(hv=='aula'){scrollTo(0,0);return aula(h)}
  if(hv=='basicos'){scrollTo(0,0);return basicos(h.split('-')[1])}
  if(hv=='especificos'){scrollTo(0,0);return especificos(h.split('-')[1])}
- ({painel,editais:especificos,materias:()=>materias(),concursos,roadmap,recursos}[h]||painel)()}
+ ({painel,editais:especificos,materias:()=>materias(),concursos,simulados,roadmap,recursos}[h]||painel)()}
 addEventListener('hashchange',route);
 $('#tg').onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).getPropertyValue('--bg').trim()=='#0b1224';r.dataset.t=d?'light':'dark'};
 route();
