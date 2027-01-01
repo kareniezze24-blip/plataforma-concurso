@@ -70,7 +70,7 @@ nav a{padding:8px 10px;font-size:13px;white-space:nowrap}.logo,.sp,.tg{display:n
 <div class="app">
 <nav aria-label="Navegação principal">
  <div class="logo">Rota<b>TI</b></div>
- <a href="#painel">Painel</a><a href="#basicos">Básicos</a><a href="#especificos">Específicos</a><a href="#concursos">Concursos</a><a href="#simulados">Simulados</a><a href="#roadmap">Roadmap</a><a href="#recursos">Recursos</a>
+ <a href="#painel">Painel</a><a href="#basicos">Básicos</a><a href="#especificos">Específicos</a><a href="#simulados">Simulados</a><a href="#recursos">Provas antigas</a>
  <div class="sp"></div><button class="tg" id="tg">Alternar tema</button>
 </nav>
 <main>
@@ -88,6 +88,7 @@ nav a{padding:8px 10px;font-size:13px;white-space:nowrap}.logo,.sp,.tg{display:n
 </div>
 <script src="conteudo.js"></script>
 <script src="simulados.js"></script>
+<script src="discursivas.js"></script>
 <script>
 const L=window.LESSONS||{};
 const S=[
@@ -282,8 +283,11 @@ function concursos(){
 }
 function roadmap(){$('#v-roadmap').innerHTML=`<h1>Roadmap de 4 anos</h1><p class="sub">Cada matéria da faculdade vira base de uma disciplina de concurso.</p><div class="tl">${R.map(r=>`<div class="card"><span class="tag">${r[3]}</span><h3 style="margin:8px 0 4px">${r[0]}: ${r[1]}</h3><p style="margin:0">${r[2]}</p></div>`).join('')}</div>
 <h2>Método semanal</h2><div class="card"><ol style="margin:0;padding-left:20px"><li>Teoria do tópico (aula ou livro).</li><li>20 a 40 questões do tópico.</li><li>Registrar erros e o motivo.</li><li>Revisar erros após 1, 7 e 30 dias.</li><li>Atualizar o progresso no domingo.</li></ol></div>`}
-function recursos(){const L=[["CS50x (Harvard, legendas em PT)","https://cs50.harvard.edu/x/"],["Curso em Vídeo","https://www.cursoemvideo.com/"],["freeCodeCamp","https://www.freecodecamp.org/"],["Cartilha de Segurança (CERT.br)","https://cartilha.cert.br/"],["MDN Web Docs","https://developer.mozilla.org/pt-BR/"],["Pro Git (livro gratuito)","https://git-scm.com/book/pt-br/v2"],["Cursos gratuitos de concursos (Estratégia)","https://www.estrategiaconcursos.com.br/cursosPorConcurso/cursos-online-gratuitos/"],["Cursos gratuitos de concursos (Gran)","https://blog.grancursosonline.com.br/cursos-gratuitos-para-concursos/"],["Cursa: catálogo de TI gratuito","https://cursa.app/cursos-online-informatica-ti-gratuito"],["Escola Virtual Gov","https://www.escolavirtual.gov.br/"],["QConcursos","https://www.qconcursos.com/"],["PCI Concursos: provas","https://www.pciconcursos.com.br/provas/"],["Beecrowd","https://judge.beecrowd.net/pt"],["LeetCode","https://leetcode.com/"]];
-$('#v-recursos').innerHTML=`<h1>Recursos</h1><p class="sub">Gratuitos primeiro. Cursos pagos só quando o edital sair.</p><div class="grid">${L.map(l=>`<a class="card" style="text-decoration:none;font-weight:600" target="_blank" rel="noopener" href="${l[1]}">${l[0]}</a>`).join('')}</div>`}
+function recursos(){const G=[
+["TRF-2 · AOCP (2024)",[["Página oficial de provas e gabaritos do TRF-2","https://www.trf2.jus.br/node/39853"],["Prova de Analista Judiciário, TI (411), Tipo 1","https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/concursos-e-estagios/concurso-2024/provas-e-gabaritos/analista-judiciario-area-apoio-especializado-tecnologia-da-informacao-411-1-e-411-2-m511-tipo-1.pdf"],["Gabarito definitivo (confira se vale para o seu tipo de prova)","https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/concursos-e-estagios/concurso-2024/provas-e-gabaritos/trf2-2024-gabarito-definitivo.pdf"],["Edital 1/2024","https://static.trf2.jus.br/nas-internet/documento/transparencia/gestao-de-pessoas/concursos-e-estagios/concurso-2024/edital_de_concurso_publico_n_1_2024.pdf"]]],
+["TJRJ · FGV (2026)",[["Página do concurso na FGV (provas, gabaritos e resultados)","https://conhecimento.fgv.br/concursos/tjrjservidores25/01"],["Edital de abertura 01/2025","https://conhecimento.fgv.br/sites/default/files/concursos/edital-de-abertura-tjrj-analista-judiciario-final-23.10.pdf"],["Prova de Analista de Sistemas (cópia no QConcursos)","https://arquivos.qconcursos.com/prova/arquivo_prova/145547/fgv-2026-tj-rj-analista-judiciario-tecnologia-da-informacao-analista-de-sistemas-prova.pdf"]]],
+["Provas de TI da FGV em outros tribunais (mesmo estilo)",[["TJ-DF, Análise de Sistemas","https://conhecimento.fgv.br/sites/default/files/concursos/analista_judiciario_-_analise_de_sistemasns_asa_tipo_1.pdf"],["TJ-RN, Análise de Sistemas","https://conhecimento.fgv.br/sites/default/files/concursos/analista-jud-apoio-especializado-especialidade-tecnologia-de-informacao-analise-de-sistemasaj-ti-tipo-1.pdf"],["TJ-RR, Desenvolvimento de Sistemas","https://conhecimento.fgv.br/sites/default/files/concursos/cns102t01-analista-judiciario-desenvolvimento-de-sistemas.pdf"],["TJ-MT, Tecnologia da Informação","https://conhecimento.fgv.br/sites/default/files/concursos/cns102-analista-judiciario-analista-de-ti-t02.pdf"]]]];
+$('#v-recursos').innerHTML=`<h1>Provas antigas</h1><p class="sub">Links oficiais para você fazer as provas reais, no tempo da prova, depois de estudar e de treinar nos simulados. Os links são de sites externos e podem mudar.</p>${G.map(g=>`<h2 style="margin:22px 0 8px">${g[0]}</h2><div class="grid">${g[1].map(l=>`<a class="card" style="text-decoration:none;font-weight:600" target="_blank" rel="noopener" href="${l[1]}">${l[0]}</a>`).join('')}</div>`).join('')}`}
 const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const md=t=>{const r=t.split('\n').reduce((o,l)=>{const f=x=>esc(x).replace(/`(.+?)`/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');if(l.startsWith('    ')){o.c();o.h+='<pre class="cd">'+esc(l.slice(4))+'</pre>'}else if(l.startsWith('|')){if(!o.l){o.l='table';o.h+='<div class="tw"><table>'}if(/^\|[-| ]+\|$/.test(l.trim()))return o;const cs=l.trim().replace(/^\||\|$/g,'').split('|'),first=!o.tr;o.tr=1;o.h+='<tr>'+cs.map(c=>first?'<th>'+f(c.trim())+'</th>':'<td>'+f(c.trim())+'</td>').join('')+'</tr>'}else if(l.startsWith('### ')){o.c();o.h+='<h3>'+f(l.slice(4))+'</h3>'}else if(l.startsWith('## ')){o.c();o.h+='<h2>'+f(l.slice(3))+'</h2>'}else if(/^(- |\d+\. )/.test(l)){const ol=/^\d/.test(l);if(!o.l){o.l=ol?'ol':'ul';o.h+='<'+o.l+'>'}o.h+='<li>'+f(l.replace(/^(- |\d+\. )/,''))+'</li>'}else if(l.trim()){o.c();o.h+='<p>'+f(l)+'</p>'}else o.c();return o},{h:'',l:'',tr:0,c(){if(this.l=='table'){this.h+='</table></div>';this.tr=0;this.l=''}else if(this.l){this.h+='</'+this.l+'>';this.l=''}}});r.c();return r.h};
 function aula(h){const [,id,n]=h.split('-'),i=+n,m=id.match(/^(nucleo|trf2|tjrj|bb|tjto|tcego|trf3|bas)(\d+)_$/),s=m?(m[1]=='bas'?ASb('all')[+m[2]]:ASk(m[1])[+m[2]]):S.find(x=>x.id==id),a=L[id+i],back=m?(m[1]=='bas'?'#basicos-'+m[2]:'#especificos-'+ESP().findIndex(g=>g.id==id)):'#materias';if(!a){location.hash=back;return}
@@ -330,7 +334,27 @@ function simEnd(){if(!SS||SS.done)return;SS.done=true;clearInterval(window._st);
  const por={};let ac=0;SS.qs.forEach((q,i)=>{const o=SS.ans[i]===q.ok;por[q.m]=por[q.m]||[0,0];por[q.m][1]++;if(o){ac++;por[q.m][0]++}});
  SS.ac=ac;SS.por=por;SS.dur=Math.round((Date.now()-SS.t0)/1000);
  st.sim=(st.sim||[]);st.sim.unshift({d:new Date().toISOString().slice(0,10),n:SS.nome,a:ac,t:SS.qs.length,por});st.sim=st.sim.slice(0,30);save();simulados()}
+let DS=null,DSH=false;
+function discursiva(){
+ const V=$('#v-simulados'),D=(window.DISC||[])[DS];st.disc=st.disc||{};const tx=st.disc[DS]||'';
+ if(!DSH){
+  V.innerHTML=`<button class="back" id="dx">← Voltar aos simulados</button><h1 style="font-size:22px">Discursiva · ${esc(D.t)}</h1><p class="sub">Vale 20 pontos; na prova do TJRJ o mínimo é 8. Escreva sua resposta antes de ver a resposta-modelo. O texto fica salvo neste navegador.</p>
+  <div class="card"><p style="margin:0 0 12px">${esc(D.ctx)}</p><b>Responda:</b><ol style="margin:8px 0 0 20px">${D.pede.map(p=>`<li>${esc(p[0])} <small style="color:var(--mut)">(${p[1]} pontos)</small></li>`).join('')}</ol></div>
+  <textarea id="dt" style="width:100%;min-height:320px;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit" placeholder="Escreva sua resposta aqui. Inclua código quando pedido.">${esc(tx)}</textarea>
+  <div style="margin-top:14px"><button class="btn" id="dv">Ver critérios e resposta-modelo</button></div>`;
+  $('#dt').oninput=e=>{st.disc[DS]=e.target.value;save()};
+  $('#dx').onclick=()=>{DS=null;simulados()};$('#dv').onclick=()=>{DSH=true;discursiva()};return}
+ st.discsc=st.discsc||{};const ck=st.discsc[DS]||[];
+ V.innerHTML=`<button class="back" id="dx">← Voltar aos simulados</button><h1 style="font-size:22px">Correção · ${esc(D.t)}</h1>
+ <div class="card"><h3 style="margin-top:0">Critérios (marque o que a sua resposta cumpriu)</h3>${D.crit.map((c,i)=>`<label style="display:block;margin:8px 0"><input type="checkbox" data-c="${i}" ${ck.includes(i)?'checked':''}> ${esc(c)}</label>`).join('')}<p style="margin:12px 0 0"><b id="dsc"></b></p><p style="color:var(--mut);margin:6px 0 0"><small>Autoavaliação: a banca pontua por itens e pode ser mais rigorosa. Compare com a pontuação de cada pergunta acima e seja honesto.</small></p></div>
+ <h2 style="margin-top:22px">Resposta-modelo</h2><div class="card">${qf(D.m)}</div>
+ <h2 style="margin-top:22px">Sua resposta</h2><div class="card"><pre style="white-space:pre-wrap;margin:0;font:inherit">${esc(tx)||'(em branco)'}</pre></div>
+ <div style="margin-top:14px"><button class="btn g" id="dr">Voltar à resposta para editar</button></div>`;
+ const upd=()=>{const n=V.querySelectorAll('[data-c]:checked').length;$('#dsc').textContent='Itens cumpridos: '+n+' de '+D.crit.length};upd();
+ V.querySelectorAll('[data-c]').forEach(c=>c.onchange=()=>{st.discsc[DS]=[...V.querySelectorAll('[data-c]:checked')].map(x=>+x.dataset.c);save();upd()});
+ $('#dx').onclick=()=>{DS=null;DSH=false;simulados()};$('#dr').onclick=()=>{DSH=false;discursiva()}}
 function simulados(){
+ if(DS!==null)return discursiva();
  const V=$('#v-simulados'),L2='ABCDE';
  if(!SQ.length){V.innerHTML='<h1>Simulados</h1><p class="sub">Arquivo simulados.js não encontrado. Envie-o ao GitHub junto com os outros.</p>';return}
  if(!SS){
@@ -338,6 +362,7 @@ function simulados(){
   const cnt=m=>SQ.filter(q=>q.m==m).length;
   V.innerHTML=`<h1>Simulados</h1><p class="sub">Questões originais, escritas no padrão das provas do TRF-2 (AOCP) e do TJRJ (FGV). Não são questões copiadas de provas antigas. ${SQ.length} questões no banco.</p>
   ${['TRF-2','TJRJ'].map(c=>{const L0=SIMS.map((x,k)=>[x,k]).filter(([x])=>x.c==c);return `<h2 style="margin:22px 0 6px">${c==='TRF-2'?'TRF-2 · Analista Judiciário, TI (AOCP)':'TJRJ · Analista de Sistemas (FGV)'}</h2><p class="sub">${c==='TRF-2'?'40 questões: 10 de conhecimentos gerais e 30 de específicos, como na prova.':'70 questões, com a mesma divisão da prova: 20 de Português, 10 de Legislação, PcD e Ética, 32 de TI e 8 de Direito.'}</p><div class="grid">${L0.map(([x,k])=>{const h=(st.sim||[]).find(z=>z.n==x.n);return `<div class="card"><span class="tag">${x.b}</span><h3 style="margin:10px 0 6px">Simulado ${k-SIMS.findIndex(y=>y.c==c)+1}</h3><p style="margin:0 0 12px"><small>${x.ids.length} questões · ${x.min} min (tempo de treino)</small></p>${h?`<p style="margin:0 0 12px">Última nota: <b>${h.a}/${h.t}</b></p>`:''}<button class="btn" data-p="${k}">${h?'Refazer':'Começar'}</button></div>`}).join('')}</div>`}).join('')}
+  <h2 style="margin:28px 0 6px">Discursiva do TJRJ</h2><p class="sub">A prova real tem uma questão discursiva de 20 pontos (a de 2026 foi sobre Spring Boot, JPA e REST com PostgreSQL). Aqui há 12 propostas de temas variados, com critérios e resposta-modelo. As três primeiras são as mais próximas do tema da prova.</p><div class="grid">${(window.DISC||[]).map((d,k)=>`<div class="card"><span class="tag">Discursiva ${k+1}</span><h3 style="margin:10px 0 6px">${esc(d.t)}</h3><p style="margin:0 0 12px"><small>20 pontos${(st.disc||{})[k]?' · rascunho salvo':''}</small></p><button class="btn" data-d="${k}">Abrir</button></div>`).join('')}</div>
   <h2 style="margin-top:28px">Treino por matéria</h2><p class="sub">Sem cronômetro. Escolha a matéria e o número de questões.</p>
   <div class="chips" id="sm">${TIM.concat(BASM,LEGM).map(m=>`<button class="chip" data-m="${m}">${m} (${cnt(m)})</button>`).join('')}</div>
   <div class="chips"><button class="chip on" data-k="5">5 questões</button><button class="chip" data-k="10">10</button><button class="chip" data-k="20">20</button></div>
@@ -345,6 +370,7 @@ function simulados(){
   <h2 style="margin-top:28px">Seu histórico</h2>${hist.length?`<div class="card"><table style="width:100%;border-collapse:collapse">${hist.map(h=>`<tr><td style="padding:6px 0">${h.d}</td><td>${esc(h.n)}</td><td style="text-align:right"><b>${h.a}/${h.t}</b> (${Math.round(h.a/h.t*100)}%)</td></tr>`).join('')}</table></div>`:'<p class="sub">Você ainda não fez nenhum simulado.</p>'}`;
   let sm=null,sk=5;
   V.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>simFixed(+b.dataset.p));
+  V.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{DS=+b.dataset.d;DSH=false;simulados()});
   V.querySelectorAll('#sm .chip').forEach(b=>b.onclick=()=>{sm=b.dataset.m;V.querySelectorAll('#sm .chip').forEach(x=>x.classList.toggle('on',x==b))});
   V.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sk=+b.dataset.k;V.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x==b))});
   $('#sgo').onclick=()=>{if(sm)simStart([[[sm],sk]],'',0,'Treino: '+sm);else alert('Escolha uma matéria.')};
